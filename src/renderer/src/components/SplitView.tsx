@@ -1,0 +1,174 @@
+import { useRef, useState, useCallback } from 'react'
+import { LayoutNode, SplitNode, DropZone } from '../types'
+import { useWorkspaceStore } from '../store/workspaceStore'
+import TerminalPane from './TerminalPane'
+
+function getDropZone(cx: number, cy: number, w: number, h: number): DropZone {
+  if (w < 120 || h < 120) return 'center'
+  const mx = cx / w
+  const my = cy / h
+  if (my < 0.25) return 'top'
+  if (my > 0.75) return 'bottom'
+  if (mx < 0.25) return 'left'
+  if (mx > 0.75) return 'right'
+  return 'center'
+}
+
+function PaneDropTarget({
+  paneId,
+  terminalId,
+  children
+}: {
+  paneId: string
+  terminalId: string
+  children: React.ReactNode
+}) {
+  const draggedTerminalId = useWorkspaceStore((s) => s.draggedTerminalId)
+  const splitPane = useWorkspaceStore((s) => s.splitPane)
+  const closePaneById = useWorkspaceStore((s) => s.closePaneById)
+  const ref = useRef<HTMLDivElement>(null)
+  const [zone, setZone] = useState<DropZone | null>(null)
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    if (!ref.current) return
+    const rect = ref.current.getBoundingClientRect()
+    const cx = e.clientX - rect.left
+    const cy = e.clientY - rect.top
+    setZone(getDropZone(cx, cy, rect.width, rect.height))
+    e.preventDefault()
+  }, [])
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    if (!ref.current?.contains(e.relatedTarget as Node)) setZone(null)
+  }, [])
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    const z = zone
+    setZone(null)
+    if (!z || z === 'center') return
+    const s = useWorkspaceStore.getState()
+    if (s.draggedTerminalId) {
+      splitPane(paneId, z)
+    }
+  }, [zone, paneId, splitPane])
+
+  const showOverlay = draggedTerminalId && zone && zone !== 'center'
+
+  return (
+    <div
+      ref={ref}
+      className="pane-drop-target"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {children}
+      {showOverlay && <div className={`drop-overlay drop-${zone}`} />}
+    </div>
+  )
+}
+
+function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
+  const setSplitWeight = useWorkspaceStore((s) => s.setSplitWeight)
+  const gutterRef = useRef<HTMLDivElement>(null)
+  const [dragging, setDragging] = useState(false)
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    const gutter = gutterRef.current
+    if (!gutter) return
+    const parent = gutter.parentElement
+    if (!parent) return
+
+    const parentRect = parent.getBoundingClientRect()
+    const isHorizontal = splitNode.dir === 'h'
+    const totalSize = isHorizontal ? parentRect.width : parentRect.height
+
+    setDragging(true)
+
+    const onMouseMove = (e: MouseEvent) => {
+      const pos = isHorizontal ? e.clientX - parentRect.left : e.clientY - parentRect.top
+      const ratio = Math.max(0.1, Math.min(0.9, pos / totalSize))
+      setSplitWeight(splitNode.id, ratio)
+    }
+
+    const onMouseUp = () => {
+      setDragging(false)
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+    document.body.style.cursor = isHorizontal ? 'col-resize' : 'row-resize'
+    document.body.style.userSelect = 'none'
+  }, [splitNode.id, splitNode.dir, setSplitWeight])
+
+  return (
+    <div
+      ref={gutterRef}
+      className={`split-gutter${dragging ? ' dragging' : ''}`}
+      onMouseDown={handleMouseDown}
+    />
+  )
+}
+
+function SplitPane({ node }: { node: LayoutNode }) {
+  const closePaneById = useWorkspaceStore((s) => s.closePaneById)
+
+  if (node.type === 'split') {
+    const w = node.weights[0]
+    return (
+      <div className={`split-${node.dir}`} key={node.id}>
+        <div style={{ display: 'flex', flex: w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
+          <SplitPane key={node.children[0].id} node={node.children[0]} />
+        </div>
+        <SplitGutter splitNode={node} />
+        <div style={{ display: 'flex', flex: 1 - w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
+          <SplitPane key={node.children[1].id} node={node.children[1]} />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <PaneDropTarget paneId={node.id} terminalId={node.terminalId}>
+      <div className="pane-container">
+        <div className="pane-toolbar">
+          <button
+            className="pane-close-btn"
+            onClick={() => closePaneById(node.id)}
+            title="Close terminal pane"
+          >
+            ×
+          </button>
+        </div>
+        <div className="pane-terminal">
+          <TerminalPane terminalId={node.terminalId} visible />
+        </div>
+      </div>
+    </PaneDropTarget>
+  )
+}
+
+export default function SplitView({ workspaceId }: { workspaceId: string }) {
+  const layout = useWorkspaceStore((s) => s.layouts[workspaceId])
+
+  if (!layout) {
+    return (
+      <div className="empty-state">
+        <div className="icon">&gt;_</div>
+        <p>No terminals open</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="split-view">
+      <SplitPane node={layout} />
+    </div>
+  )
+}

@@ -1,0 +1,39 @@
+import { contextBridge, ipcRenderer } from 'electron'
+
+const api = {
+  workspace: {
+    list: () => ipcRenderer.invoke('workspace:list'),
+    create: (name: string) => ipcRenderer.invoke('workspace:create', name),
+    delete: (id: string) => ipcRenderer.invoke('workspace:delete', id),
+    update: (id: string, updates: Record<string, unknown>) =>
+      ipcRenderer.invoke('workspace:update', id, updates)
+  },
+  terminal: {
+    create: (workspaceId: string, terminalId: string) =>
+      ipcRenderer.invoke('terminal:create', workspaceId, terminalId),
+    write: (terminalId: string, data: string) =>
+      ipcRenderer.invoke('terminal:write', terminalId, data),
+    resize: (terminalId: string, cols: number, rows: number) =>
+      ipcRenderer.invoke('terminal:resize', terminalId, cols, rows),
+    kill: (terminalId: string) =>
+      ipcRenderer.invoke('terminal:kill', terminalId),
+    onData: (callback: (terminalId: string, data: string) => void) => {
+      const listener = (_e: Electron.IpcRendererEvent, terminalId: string, data: string) =>
+        callback(terminalId, data)
+      ipcRenderer.on('terminal:data', listener)
+      return () => ipcRenderer.removeListener('terminal:data', listener)
+    },
+    onExit: (callback: (terminalId: string, exitCode: number, signal: number) => void) => {
+      const listener = (
+        _e: Electron.IpcRendererEvent,
+        terminalId: string,
+        exitCode: number,
+        signal: number
+      ) => callback(terminalId, exitCode, signal)
+      ipcRenderer.on('terminal:exit', listener)
+      return () => ipcRenderer.removeListener('terminal:exit', listener)
+    }
+  }
+}
+
+contextBridge.exposeInMainWorld('electronAPI', api)

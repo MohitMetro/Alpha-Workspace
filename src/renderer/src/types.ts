@@ -1,0 +1,54 @@
+export interface Workspace {
+  id: string
+  name: string
+  directory: string
+  createdAt: number
+}
+
+export interface TerminalTab {
+  id: string
+  name: string
+  workspaceId: string
+}
+
+export type SplitDir = 'h' | 'v'
+export type DropZone = 'left' | 'right' | 'top' | 'bottom' | 'center'
+
+export interface PaneNode {
+  type: 'pane'
+  id: string
+  terminalId: string
+}
+
+export interface SplitNode {
+  type: 'split'
+  id: string
+  dir: SplitDir
+  children: [LayoutNode, LayoutNode]
+  weights: [number, number]
+}
+
+export type LayoutNode = PaneNode | SplitNode
+
+export interface ElectronAPI {
+  workspace: {
+    list: () => Promise<Workspace[]>
+    create: (name: string) => Promise<Workspace>
+    delete: (id: string) => Promise<boolean>
+    update: (id: string, updates: Partial<Workspace>) => Promise<Workspace>
+  }
+  terminal: {
+    create: (workspaceId: string, terminalId: string) => Promise<boolean>
+    write: (terminalId: string, data: string) => Promise<boolean>
+    resize: (terminalId: string, cols: number, rows: number) => Promise<boolean>
+    kill: (terminalId: string) => Promise<boolean>
+    onData: (callback: (terminalId: string, data: string) => void) => () => void
+    onExit: (callback: (terminalId: string, exitCode: number, signal: number) => void) => () => void
+  }
+}
+
+declare global {
+  interface Window {
+    electronAPI: ElectronAPI
+  }
+}

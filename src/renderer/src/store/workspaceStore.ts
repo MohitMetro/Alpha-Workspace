@@ -1,0 +1,263 @@
+import { create } from 'zustand'
+import { Workspace, TerminalTab, LayoutNode, SplitNode, DropZone } from '../types'
+
+function genId(): string {
+  return Math.random().toString(36).substring(2, 10)
+}
+
+function makePane(tid: string): LayoutNode {
+  return { type: 'pane', id: genId(), terminalId: tid }
+}
+
+function makeSplit(dir: 'h' | 'v', a: LayoutNode, b: LayoutNode): LayoutNode {
+  return { type: 'split', id: genId(), dir, children: [a, b], weights: [0.5, 0.5] }
+}
+
+function collectTerminalIds(node: LayoutNode): string[] {
+  if (node.type === 'pane') return [node.terminalId]
+  return [...collectTerminalIds(node.children[0]), ...collectTerminalIds(node.children[1])]
+}
+
+function findPaneByTerminal(node: LayoutNode, tid: string): string | null {
+  if (node.type === 'pane') return node.terminalId === tid ? node.id : null
+  return findPaneByTerminal(node.children[0], tid) || findPaneByTerminal(node.children[1], tid)
+}
+
+function findPaneById(node: LayoutNode, id: string): LayoutNode | null {
+  if (node.type === 'pane') return node.id === id ? node : null
+  return findPaneById(node.children[0], id) || findPaneById(node.children[1], id)
+}
+
+function replaceNode(root: LayoutNode, targetId: string, fn: (n: LayoutNode) => LayoutNode): LayoutNode {
+  if (root.type === 'pane') {
+    return root.id === targetId ? fn(root) : root
+  }
+  return {
+    ...root,
+    children: [replaceNode(root.children[0], targetId, fn), replaceNode(root.children[1], targetId, fn)]
+  }
+}
+
+function replaceSplitNode(root: LayoutNode, targetId: string, fn: (n: SplitNode) => SplitNode): LayoutNode {
+  if (root.type === 'split' && root.id === targetId) {
+    return fn(root)
+  }
+  if (root.type === 'split') {
+    return {
+      ...root,
+      children: [replaceSplitNode(root.children[0], targetId, fn), replaceSplitNode(root.children[1], targetId, fn)]
+    }
+  }
+  return root
+}
+
+function removeNode(root: LayoutNode, targetId: string): LayoutNode | null {
+  if (root.type === 'pane') return root.id === targetId ? null : root
+  const [a, b] = root.children
+  const na = removeNode(a, targetId)
+  const nb = removeNode(b, targetId)
+  if (!na && !nb) return null
+  if (!na) return nb
+  if (!nb) return na
+  return { ...root, children: [na, nb] }
+}
+
+interface WorkspaceState {
+  workspaces: Workspace[]
+  activeWorkspaceId: string | null
+  terminals: TerminalTab[]
+  layouts: Record<string, LayoutNode>
+  loading: boolean
+  draggedTerminalId: string | null
+
+  loadWorkspaces: () => Promise<void>
+  addWorkspace: (name: string) => Promise<void>
+  removeWorkspace: (id: string) => Promise<void>
+  renameWorkspace: (id: string, name: string) => Promise<void>
+  setActiveWorkspace: (id: string) => void
+
+  addTerminal: (workspaceId: string) => string
+  removeTerminal: (id: string) => void
+  renameTerminal: (id: string, name: string) => void
+  setDraggedTerminal: (id: string | null) => void
+
+  splitPane: (targetPaneId: string, zone: DropZone) => void
+  closePaneById: (paneId: string) => void
+  setSplitWeight: (splitId: string, weight: number) => void
+}
+
+export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
+  workspaces: [],
+  activeWorkspaceId: null,
+  terminals: [],
+  layouts: {},
+  loading: false,
+  draggedTerminalId: null,
+
+  loadWorkspaces: async () => {
+    set({ loading: true })
+    try {
+      const workspaces = await window.electronAPI.workspace.list()
+      set({ workspaces, loading: false })
+      if (workspaces.length > 0 && !get().activeWorkspaceId) {
+        set({ activeWorkspaceId: workspaces[0].id })
+      }
+    } catch {
+      set({ loading: false })
+    }
+  },
+
+  addWorkspace: async (name: string) => {
+    const workspace = await window.electronAPI.workspace.create(name)
+    set((s) => ({
+      workspaces: [...s.workspaces, workspace],
+      activeWorkspaceId: workspace.id
+    }))
+  },
+
+  removeWorkspace: async (id: string) => {
+    for (const t of get().terminals) {
+      if (t.workspaceId === id) window.electronAPI.terminal.kill(t.id)
+    }
+    await window.electronAPI.workspace.delete(id)
+    set((s) => {
+      const workspaces = s.workspaces.filter((w) => w.id !== id)
+      const terminals = s.terminals.filter((t) => t.workspaceId !== id)
+      const layouts = { ...s.layouts }
+      delete layouts[id]
+      return {
+        workspaces, terminals, layouts,
+        activeWorkspaceId: s.activeWorkspaceId === id ? workspaces[0]?.id ?? null : s.activeWorkspaceId
+      }
+    })
+  },
+
+  renameWorkspace: async (id: string, name: string) => {
+    await window.electronAPI.workspace.update(id, { name })
+    set((s) => ({
+      workspaces: s.workspaces.map((w) => (w.id === id ? { ...w, name } : w))
+    }))
+  },
+
+  setActiveWorkspace: (id: string) => set({ activeWorkspaceId: id }),
+
+  addTerminal: (workspaceId: string) => {
+    const id = genId()
+    const term: TerminalTab = { id, name: 'Terminal', workspaceId }
+    window.electronAPI.terminal.create(workspaceId, id)
+    set((s) => {
+      const layouts = { ...s.layouts }
+      if (!layouts[workspaceId]) {
+        layouts[workspaceId] = makePane(id)
+      }
+      return { terminals: [...s.terminals, term], layouts }
+    })
+    return id
+  },
+
+  removeTerminal: (id: string) => {
+    window.electronAPI.terminal.kill(id)
+    set((s) => {
+      const root = s.activeWorkspaceId ? s.layouts[s.activeWorkspaceId] : null
+      const paneId = root ? findPaneByTerminal(root, id) : null
+      const layouts = { ...s.layouts }
+      if (paneId && s.activeWorkspaceId) {
+        const next = removeNode(root, paneId)
+        if (next) layouts[s.activeWorkspaceId] = next
+        else delete layouts[s.activeWorkspaceId]
+      }
+      return { terminals: s.terminals.filter((t) => t.id !== id), layouts }
+    })
+  },
+
+  renameTerminal: (id: string, name: string) => {
+    set((s) => ({
+      terminals: s.terminals.map((t) => (t.id === id ? { ...t, name } : t))
+    }))
+  },
+
+  setDraggedTerminal: (id: string | null) => set({ draggedTerminalId: id }),
+
+  splitPane: (targetPaneId: string, zone: DropZone) => {
+    const s = get()
+    const wsId = s.activeWorkspaceId
+    if (!wsId) return
+    const root = s.layouts[wsId]
+    if (!root) return
+    const draggedTid = s.draggedTerminalId
+    if (!draggedTid) return
+
+    const targetPane = findPaneById(root, targetPaneId)
+    if (!targetPane || targetPane.type !== 'pane') return
+    if (targetPane.terminalId === draggedTid) {
+      set({ draggedTerminalId: null })
+      return
+    }
+
+    const draggedNewPane = makePane(draggedTid)
+
+    let newRoot = replaceNode(root, targetPaneId, (pane) => {
+      if (zone === 'left' || zone === 'right') {
+        const dir = 'h'
+        return zone === 'left'
+          ? makeSplit(dir, draggedNewPane, pane)
+          : makeSplit(dir, pane, draggedNewPane)
+      }
+      const dir = 'v'
+      return zone === 'top'
+        ? makeSplit(dir, draggedNewPane, pane)
+        : makeSplit(dir, pane, draggedNewPane)
+    })
+
+    const oldPaneId = findPaneByTerminal(root, draggedTid)
+    if (oldPaneId && oldPaneId !== targetPaneId) {
+      const afterRemove = removeNode(newRoot, oldPaneId)
+      if (afterRemove) newRoot = afterRemove
+    }
+
+    set((s) => {
+      const hasTerminal = s.terminals.some((t) => t.id === draggedTid)
+      return {
+        layouts: { ...s.layouts, [wsId]: newRoot },
+        terminals: hasTerminal ? s.terminals : [...s.terminals, { id: draggedTid, name: 'Terminal', workspaceId: wsId }],
+        draggedTerminalId: null
+      }
+    })
+  },
+
+  closePaneById: (paneId: string) => {
+    const s = get()
+    const wsId = s.activeWorkspaceId
+    if (!wsId) return
+    const root = s.layouts[wsId]
+    if (!root) return
+    const pane = findPaneById(root, paneId)
+    if (!pane || pane.type !== 'pane') return
+    window.electronAPI.terminal.kill(pane.terminalId)
+    const next = removeNode(root, paneId)
+    set((s) => {
+      const layouts = { ...s.layouts }
+      if (next) layouts[wsId] = next
+      else delete layouts[wsId]
+      return {
+        layouts,
+        terminals: s.terminals.filter((t) => t.id !== pane.terminalId)
+      }
+    })
+  },
+
+  setSplitWeight: (splitId: string, weight: number) => {
+    const s = get()
+    const wsId = s.activeWorkspaceId
+    if (!wsId) return
+    const root = s.layouts[wsId]
+    if (!root) return
+    const newRoot = replaceSplitNode(root, splitId, (n) => ({
+      ...n,
+      weights: [weight, 1 - weight]
+    }))
+    set((s) => ({
+      layouts: { ...s.layouts, [wsId]: newRoot }
+    }))
+  }
+}))

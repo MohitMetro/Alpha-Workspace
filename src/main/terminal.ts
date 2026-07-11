@@ -1,0 +1,69 @@
+import * as pty from 'node-pty'
+import * as os from 'os'
+import { EventEmitter } from 'events'
+
+const shell = os.platform() === 'win32'
+  ? (process.env.COMSPEC || 'cmd.exe')
+  : (process.env.SHELL || '/bin/bash')
+
+interface TerminalSession {
+  id: string
+  process: pty.IPty
+  emitter: EventEmitter
+}
+
+const sessions = new Map<string, TerminalSession>()
+
+export function createTerminal(id: string, cwd?: string): TerminalSession {
+  const emitter = new EventEmitter()
+  const proc = pty.spawn(shell, [], {
+    name: 'xterm-color',
+    cols: 80,
+    rows: 24,
+    cwd: cwd || process.env.HOME || process.env.USERPROFILE,
+    env: { ...process.env } as Record<string, string>
+  })
+
+  proc.onData((data) => {
+    emitter.emit('data', data)
+  })
+
+  proc.onExit(({ exitCode, signal }) => {
+    emitter.emit('exit', { exitCode, signal })
+    sessions.delete(id)
+  })
+
+  const session: TerminalSession = { id, process: proc, emitter }
+  sessions.set(id, session)
+  return session
+}
+
+export function writeToTerminal(id: string, data: string): void {
+  const session = sessions.get(id)
+  if (session) {
+    session.process.write(data)
+  }
+}
+
+export function resizeTerminal(id: string, cols: number, rows: number): void {
+  const session = sessions.get(id)
+  if (session) {
+    session.process.resize(cols, rows)
+  }
+}
+
+export function killTerminal(id: string): void {
+  const session = sessions.get(id)
+  if (session) {
+    session.process.kill()
+    sessions.delete(id)
+  }
+}
+
+export function getTerminal(id: string): TerminalSession | undefined {
+  return sessions.get(id)
+}
+
+export function listTerminals(): string[] {
+  return Array.from(sessions.keys())
+}
