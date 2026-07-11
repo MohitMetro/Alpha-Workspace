@@ -25,7 +25,6 @@ function PaneDropTarget({
 }) {
   const draggedTerminalId = useWorkspaceStore((s) => s.draggedTerminalId)
   const splitPane = useWorkspaceStore((s) => s.splitPane)
-  const closePaneById = useWorkspaceStore((s) => s.closePaneById)
   const ref = useRef<HTMLDivElement>(null)
   const [zone, setZone] = useState<DropZone | null>(null)
 
@@ -116,23 +115,36 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
   )
 }
 
-function SplitPane({ node }: { node: LayoutNode }) {
+function findPaneId(layout: LayoutNode, terminalId: string): string | null {
+  if (layout.type === 'pane') return layout.terminalId === terminalId ? layout.id : null
+  return findPaneId(layout.children[0], terminalId) || findPaneId(layout.children[1], terminalId)
+}
+
+function isSplitLayout(node: LayoutNode | undefined): boolean {
+  return node?.type === 'split'
+}
+
+function SplitPane({ node, terminalSet }: { node: LayoutNode; terminalSet: Set<string> }) {
+  const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
   const closePaneById = useWorkspaceStore((s) => s.closePaneById)
+  terminalSet.add(node.type === 'pane' ? node.terminalId : '')
 
   if (node.type === 'split') {
     const w = node.weights[0]
     return (
       <div className={`split-${node.dir}`} key={node.id}>
         <div style={{ display: 'flex', flex: w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-          <SplitPane key={node.children[0].id} node={node.children[0]} />
+          <SplitPane key={node.children[0].id} node={node.children[0]} terminalSet={terminalSet} />
         </div>
         <SplitGutter splitNode={node} />
         <div style={{ display: 'flex', flex: 1 - w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-          <SplitPane key={node.children[1].id} node={node.children[1]} />
+          <SplitPane key={node.children[1].id} node={node.children[1]} terminalSet={terminalSet} />
         </div>
       </div>
     )
   }
+
+  const isFocused = node.terminalId === focusedTerminalId
 
   return (
     <PaneDropTarget paneId={node.id} terminalId={node.terminalId}>
@@ -147,7 +159,7 @@ function SplitPane({ node }: { node: LayoutNode }) {
           </button>
         </div>
         <div className="pane-terminal">
-          <TerminalPane terminalId={node.terminalId} visible />
+          <TerminalPane terminalId={node.terminalId} visible={isFocused} />
         </div>
       </div>
     </PaneDropTarget>
@@ -156,8 +168,13 @@ function SplitPane({ node }: { node: LayoutNode }) {
 
 export default function SplitView({ workspaceId }: { workspaceId: string }) {
   const layout = useWorkspaceStore((s) => s.layouts[workspaceId])
+  const allTerminals = useWorkspaceStore((s) => s.terminals)
+  const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
+  const closePaneById = useWorkspaceStore((s) => s.closePaneById)
 
-  if (!layout) {
+  const wsTerminals = allTerminals.filter((t) => t.workspaceId === workspaceId)
+
+  if (wsTerminals.length === 0) {
     return (
       <div className="empty-state">
         <div className="icon">&gt;_</div>
@@ -166,9 +183,56 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
     )
   }
 
+  const isSplit = isSplitLayout(layout)
+
+  if (isSplit) {
+    const terminalSet = new Set<string>()
+    return (
+      <div className="split-view">
+        <SplitPane node={layout!} terminalSet={terminalSet} />
+      </div>
+    )
+  }
+
   return (
     <div className="split-view">
-      <SplitPane node={layout} />
+      {wsTerminals.map((t) => {
+        const isVisible = t.id === focusedTerminalId
+        const paneId = layout ? findPaneId(layout, t.id) : null
+        const content = (
+          <div className="pane-container">
+            <div className="pane-toolbar">
+              <button
+                className="pane-close-btn"
+                onClick={() => paneId && closePaneById(paneId)}
+                title="Close terminal pane"
+              >
+                ×
+              </button>
+            </div>
+            <div className="pane-terminal">
+              <TerminalPane terminalId={t.id} visible={isVisible} />
+            </div>
+          </div>
+        )
+        return (
+          <div
+            key={t.id}
+            className="pane-fullscreen"
+            style={{
+              opacity: isVisible ? 1 : 0,
+              pointerEvents: isVisible ? 'auto' : 'none',
+              zIndex: isVisible ? 1 : 0
+            }}
+          >
+            {paneId ? (
+              <PaneDropTarget paneId={paneId} terminalId={t.id}>
+                {content}
+              </PaneDropTarget>
+            ) : content}
+          </div>
+        )
+      })}
     </div>
   )
 }

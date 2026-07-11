@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { useWorkspaceStore } from '../store/workspaceStore'
@@ -13,10 +13,42 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<{ term: Terminal; fitAddon: FitAddon } | null>(null)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null)
 
   const terminals = useWorkspaceStore((s) => s.terminals)
+  const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
+  const focusTerminal = useWorkspaceStore((s) => s.focusTerminal)
   const terminal = terminals.find((t) => t.id === terminalId)
   const workspaceId = terminal?.workspaceId ?? ''
+
+  const closeMenu = useCallback(() => setMenuPos(null), [])
+
+  const handleCopy = useCallback(() => {
+    const t = termRef.current?.term
+    if (t) {
+      const sel = t.getSelection()
+      if (sel) navigator.clipboard.writeText(sel)
+    }
+    closeMenu()
+  }, [closeMenu])
+
+  const handlePaste = useCallback(async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (text) window.electronAPI.terminal.write(terminalId, text)
+    } catch {}
+    closeMenu()
+  }, [terminalId, closeMenu])
+
+  useEffect(() => {
+    if (!menuPos) return
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) closeMenu()
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [menuPos, closeMenu])
 
   useEffect(() => {
     if (!containerRef.current || !workspaceId) return
@@ -26,31 +58,32 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     const term = new Terminal({
       cursorBlink: true,
       cursorStyle: 'block',
+      rightClickSelectsWord: false,
       fontSize: 12,
-      fontFamily: '"JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace',
+      fontFamily: '"SF Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace',
       theme: {
-        background: '#0e0e0e',
-        foreground: '#e8e4df',
-        cursor: '#7c5cfc',
-        cursorAccent: '#0e0e0e',
-        selectionBackground: '#7c5cfc',
-        selectionForeground: '#0e0e0e',
-        black: '#2a2a2a',
-        red: '#ff6b9d',
-        green: '#50c878',
-        yellow: '#e0af68',
-        blue: '#7c5cfc',
-        magenta: '#c084fc',
-        cyan: '#4fc9f0',
-        white: '#c8c4bf',
-        brightBlack: '#505050',
-        brightRed: '#ff6b9d',
-        brightGreen: '#50c878',
-        brightYellow: '#e0af68',
-        brightBlue: '#7c5cfc',
-        brightMagenta: '#c084fc',
-        brightCyan: '#4fc9f0',
-        brightWhite: '#f0eee9'
+        background: '#1a1a1a',
+        foreground: '#ffffff',
+        cursor: '#ffffff',
+        cursorAccent: '#1a1a1a',
+        selectionBackground: '#0066d9',
+        selectionForeground: '#ffffff',
+        black: '#222222',
+        red: '#ff453a',
+        green: '#32d74b',
+        yellow: '#ff9f0a',
+        blue: '#0a84ff',
+        magenta: '#bf5af2',
+        cyan: '#5ac8fa',
+        white: '#ffffff',
+        brightBlack: '#8e8e93',
+        brightRed: '#ff453a',
+        brightGreen: '#32d74b',
+        brightYellow: '#ff9f0a',
+        brightBlue: '#0a84ff',
+        brightMagenta: '#bf5af2',
+        brightCyan: '#5ac8fa',
+        brightWhite: '#ffffff'
       },
       allowTransparency: true
     })
@@ -83,11 +116,17 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     })
     resizeObserver.observe(container)
 
-    window.electronAPI.terminal.create(workspaceId, terminalId)
-
     const cleanupData = window.electronAPI.terminal.onData((id, data) => {
       if (id === terminalId) term.write(data)
     })
+
+    const cleanupExit = window.electronAPI.terminal.onExit((id, exitCode) => {
+      if (id === terminalId) {
+        term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
+      }
+    })
+
+    window.electronAPI.terminal.create(workspaceId, terminalId)
 
     let retryAttempts = 0
     const retryFit = () => {
@@ -105,6 +144,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     return () => {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
       cleanupData()
+      cleanupExit()
       resizeObserver.disconnect()
       term.dispose()
       termRef.current = null
@@ -129,5 +169,29 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     }
   }, [visible])
 
-  return <div ref={containerRef} className="terminal-instance" />
+  useEffect(() => {
+    if (focusedTerminalId === terminalId && termRef.current) {
+      termRef.current.term.focus()
+    }
+  }, [focusedTerminalId, terminalId])
+
+  const handleContextMenu = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    focusTerminal(terminalId)
+    setMenuPos({ x: e.clientX, y: e.clientY })
+  }, [terminalId, focusTerminal])
+
+  const hasSelection = !!termRef.current?.term.getSelection()
+
+  return (
+    <>
+      <div ref={containerRef} className="terminal-instance" onClick={() => focusTerminal(terminalId)} onContextMenu={handleContextMenu} />
+      {menuPos && (
+        <div ref={menuRef} className="term-context-menu" style={{ left: menuPos.x, top: menuPos.y }}>
+          <button className="term-context-item" onClick={handleCopy} disabled={!hasSelection}>Copy</button>
+          <button className="term-context-item" onClick={handlePaste}>Paste</button>
+        </div>
+      )}
+    </>
+  )
 }

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, nativeImage } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { v4 as uuid } from 'uuid'
@@ -74,16 +74,31 @@ function createWindow(): void {
 }
 
 function registerIpcHandlers(): void {
+  ipcMain.handle('dialog:selectDirectory', async () => {
+    if (!mainWindow) return null
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openDirectory']
+    })
+    return result.canceled ? null : result.filePaths[0]
+  })
+
+  ipcMain.handle('app:setIcon', (_e, pngDataUrl: string) => {
+    if (mainWindow) {
+      const img = nativeImage.createFromDataURL(pngDataUrl)
+      mainWindow.setIcon(img)
+    }
+  })
+
   ipcMain.handle('workspace:list', () => {
     return readWorkspaces()
   })
 
-  ipcMain.handle('workspace:create', (_e, name: string) => {
+  ipcMain.handle('workspace:create', (_e, name: string, directory?: string) => {
     const workspaces = readWorkspaces()
     const workspace: Workspace = {
       id: uuid(),
       name,
-      directory: join(workspacesDir, uuid()),
+      directory: directory || join(workspacesDir, uuid()),
       createdAt: Date.now()
     }
     if (!existsSync(workspace.directory)) {
@@ -114,17 +129,21 @@ function registerIpcHandlers(): void {
     const ws = workspaces.find((w) => w.id === workspaceId)
     const session = createTerminal(terminalId, ws?.directory)
 
-    session.emitter.on('data', (data: string) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('terminal:data', terminalId, data)
-      }
-    })
+    if (!session.ipcReady) {
+      session.emitter.on('data', (data: string) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('terminal:data', terminalId, data)
+        }
+      })
 
-    session.emitter.on('exit', ({ exitCode, signal }) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('terminal:exit', terminalId, exitCode, signal)
-      }
-    })
+      session.emitter.on('exit', ({ exitCode, signal }) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('terminal:exit', terminalId, exitCode, signal)
+        }
+      })
+
+      session.ipcReady = true
+    }
 
     return true
   })

@@ -1,7 +1,7 @@
 import { useWorkspaceStore } from '../store/workspaceStore'
 
 export default function TerminalTabs() {
-  const { terminals, activeWorkspaceId, addTerminal, removeTerminal, setDraggedTerminal, renameTerminal } =
+  const { terminals, activeWorkspaceId, addTerminal, removeTerminal, setDraggedTerminal, renameTerminal, focusTerminal, focusedTerminalId } =
     useWorkspaceStore()
 
   const wsTerminals = terminals.filter((t) => t.workspaceId === activeWorkspaceId)
@@ -30,8 +30,9 @@ export default function TerminalTabs() {
       {wsTerminals.map((t) => (
         <div
           key={t.id}
-          className="tab-item"
+          className={`tab-item${focusedTerminalId === t.id ? ' active' : ''}`}
           draggable
+          onClick={() => focusTerminal(t.id)}
           onDragStart={(e) => handleDragStart(e, t.id)}
           onDragEnd={handleDragEnd}
           onDoubleClick={() => handleDoubleClick(t.id, t.name)}

@@ -10,11 +10,15 @@ interface TerminalSession {
   id: string
   process: pty.IPty
   emitter: EventEmitter
+  ipcReady?: boolean
 }
 
 const sessions = new Map<string, TerminalSession>()
 
 export function createTerminal(id: string, cwd?: string): TerminalSession {
+  const existing = sessions.get(id)
+  if (existing) return existing
+
   const emitter = new EventEmitter()
   const proc = pty.spawn(shell, [], {
     name: 'xterm-color',

@@ -1,11 +1,16 @@
 import { useState, useRef, useEffect } from 'react'
 import { useWorkspaceStore } from '../store/workspaceStore'
+import Logo from './Logo'
 
-export default function WorkspaceSidebar() {
-  const { workspaces, activeWorkspaceId, addWorkspace, removeWorkspace, renameWorkspace, setActiveWorkspace } =
+interface SidebarProps {
+  open: boolean
+  onToggle: () => void
+  onNewWorkspace: () => void
+}
+
+export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace }: SidebarProps) {
+  const { workspaces, activeWorkspaceId, removeWorkspace, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
-  const [adding, setAdding] = useState(false)
-  const [newName, setNewName] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const editRef = useRef<HTMLInputElement>(null)
@@ -16,28 +21,6 @@ export default function WorkspaceSidebar() {
       editRef.current.select()
     }
   }, [editingId])
-
-  const handleAdd = async () => {
-    if (adding) {
-      const name = newName.trim()
-      if (name) {
-        await addWorkspace(name)
-      }
-      setNewName('')
-      setAdding(false)
-    } else {
-      setAdding(true)
-    }
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      handleAdd()
-    } else if (e.key === 'Escape') {
-      setAdding(false)
-      setNewName('')
-    }
-  }
 
   const handleDoubleClick = (ws: { id: string; name: string }) => {
     setEditingId(ws.id)
@@ -62,25 +45,19 @@ export default function WorkspaceSidebar() {
   }
 
   return (
-    <div className="sidebar">
+    <div className={`sidebar${!open ? ' closed' : ''}`}>
       <div className="sidebar-header">
-        <span>Workspaces</span>
-        <button onClick={handleAdd} title="Add workspace">
-          +
+        <div className="logo-wrapper">
+          <Logo size={20} />
+          <span className="sidebar-title">Alpha Workspace</span>
+        </div>
+        <button className="sidebar-toggle" onClick={onToggle} title="Toggle sidebar">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M9 3L5 7l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       </div>
-      {adding && (
-        <div className="sidebar-input">
-          <input
-            autoFocus
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onBlur={() => { setAdding(false); setNewName('') }}
-            placeholder="Workspace name..."
-          />
-        </div>
-      )}
+      <div className="sidebar-section-label">Workspaces</div>
       <div className="sidebar-list">
         {workspaces.map((ws) => (
           <div
@@ -111,11 +88,19 @@ export default function WorkspaceSidebar() {
             </button>
           </div>
         ))}
-        {workspaces.length === 0 && !adding && (
-          <div style={{ padding: '24px 16px', color: '#50506b', fontSize: 11, textAlign: 'center' }}>
+        {workspaces.length === 0 && (
+          <div className="sidebar-empty">
             No workspaces yet<br />Click + to create one
           </div>
         )}
+      </div>
+      <div className="sidebar-bottom-bar">
+        <button onClick={onNewWorkspace} title="New workspace">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          New Workspace
+        </button>
       </div>
     </div>
   )

@@ -51,6 +51,16 @@ function replaceSplitNode(root: LayoutNode, targetId: string, fn: (n: SplitNode)
   return root
 }
 
+function findFirstPane(node: LayoutNode): string {
+  if (node.type === 'pane') return node.id
+  return findFirstPane(node.children[0])
+}
+
+function findLastPane(node: LayoutNode): string {
+  if (node.type === 'pane') return node.id
+  return findLastPane(node.children[1])
+}
+
 function removeNode(root: LayoutNode, targetId: string): LayoutNode | null {
   if (root.type === 'pane') return root.id === targetId ? null : root
   const [a, b] = root.children
@@ -69,6 +79,7 @@ interface WorkspaceState {
   layouts: Record<string, LayoutNode>
   loading: boolean
   draggedTerminalId: string | null
+  focusedTerminalId: string | null
 
   loadWorkspaces: () => Promise<void>
   addWorkspace: (name: string) => Promise<void>
@@ -80,6 +91,7 @@ interface WorkspaceState {
   removeTerminal: (id: string) => void
   renameTerminal: (id: string, name: string) => void
   setDraggedTerminal: (id: string | null) => void
+  focusTerminal: (id: string | null) => void
 
   splitPane: (targetPaneId: string, zone: DropZone) => void
   closePaneById: (paneId: string) => void
@@ -93,6 +105,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   layouts: {},
   loading: false,
   draggedTerminalId: null,
+  focusedTerminalId: null,
 
   loadWorkspaces: async () => {
     set({ loading: true })
@@ -107,8 +120,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
-  addWorkspace: async (name: string) => {
-    const workspace = await window.electronAPI.workspace.create(name)
+  addWorkspace: async (name: string, directory?: string) => {
+    const workspace = await window.electronAPI.workspace.create(name, directory)
     set((s) => ({
       workspaces: [...s.workspaces, workspace],
       activeWorkspaceId: workspace.id
@@ -144,13 +157,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   addTerminal: (workspaceId: string) => {
     const id = genId()
     const term: TerminalTab = { id, name: 'Terminal', workspaceId }
-    window.electronAPI.terminal.create(workspaceId, id)
     set((s) => {
       const layouts = { ...s.layouts }
-      if (!layouts[workspaceId]) {
+      const existing = layouts[workspaceId]
+      if (!existing) {
         layouts[workspaceId] = makePane(id)
+      } else {
+        const lastId = findLastPane(existing)
+        layouts[workspaceId] = replaceNode(existing, lastId, (pane) =>
+          makeSplit('h', pane, makePane(id))
+        )
       }
-      return { terminals: [...s.terminals, term], layouts }
+      return { terminals: [...s.terminals, term], layouts, focusedTerminalId: id }
     })
     return id
   },
@@ -177,6 +195,23 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   setDraggedTerminal: (id: string | null) => set({ draggedTerminalId: id }),
+
+  focusTerminal: (id: string | null) => {
+    set((s) => {
+      const wsId = s.activeWorkspaceId
+      if (!wsId || !id) return { focusedTerminalId: id }
+      const root = s.layouts[wsId]
+      const hasPane = root ? findPaneByTerminal(root, id) !== null : false
+      if (!hasPane) {
+        if (!root) {
+          return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: makePane(id) } }
+        }
+        const lastId = findLastPane(root)
+        return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: replaceNode(root, lastId, (pane) => makeSplit('h', pane, makePane(id))) } }
+      }
+      return { focusedTerminalId: id }
+    })
+  },
 
   splitPane: (targetPaneId: string, zone: DropZone) => {
     const s = get()
@@ -220,7 +255,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return {
         layouts: { ...s.layouts, [wsId]: newRoot },
         terminals: hasTerminal ? s.terminals : [...s.terminals, { id: draggedTid, name: 'Terminal', workspaceId: wsId }],
-        draggedTerminalId: null
+        draggedTerminalId: null,
+        focusedTerminalId: draggedTid
       }
     })
   },

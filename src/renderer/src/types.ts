@@ -31,9 +31,15 @@ export interface SplitNode {
 export type LayoutNode = PaneNode | SplitNode
 
 export interface ElectronAPI {
+  app: {
+    setIcon: (pngDataUrl: string) => Promise<void>
+  }
+  dialog: {
+    selectDirectory: () => Promise<string | null>
+  }
   workspace: {
     list: () => Promise<Workspace[]>
-    create: (name: string) => Promise<Workspace>
+    create: (name: string, directory?: string) => Promise<Workspace>
     delete: (id: string) => Promise<boolean>
     update: (id: string, updates: Partial<Workspace>) => Promise<Workspace>
   }

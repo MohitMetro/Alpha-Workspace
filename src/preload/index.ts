@@ -1,9 +1,15 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 const api = {
+  app: {
+    setIcon: (pngDataUrl: string) => ipcRenderer.invoke('app:setIcon', pngDataUrl)
+  },
+  dialog: {
+    selectDirectory: () => ipcRenderer.invoke('dialog:selectDirectory')
+  },
   workspace: {
     list: () => ipcRenderer.invoke('workspace:list'),
-    create: (name: string) => ipcRenderer.invoke('workspace:create', name),
+    create: (name: string, directory?: string) => ipcRenderer.invoke('workspace:create', name, directory),
     delete: (id: string) => ipcRenderer.invoke('workspace:delete', id),
     update: (id: string, updates: Record<string, unknown>) =>
       ipcRenderer.invoke('workspace:update', id, updates)

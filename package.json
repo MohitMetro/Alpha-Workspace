@@ -13,6 +13,25 @@
     "typecheck": "tsc --noEmit",
     "postinstall": "electron-builder install-app-deps || echo 'Native rebuild skipped'"
   },
+  "build": {
+    "appId": "com.alpha.workspace",
+    "productName": "Alpha Workspace",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**/*"
+    ],
+    "win": {
+      "icon": "resources/icon.svg"
+    },
+    "mac": {
+      "icon": "resources/icon.svg"
+    },
+    "linux": {
+      "icon": "resources/icon.svg"
+    }
+  },
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/xterm": "^5.5.0",
