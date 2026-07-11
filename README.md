@@ -1,6 +1,6 @@
 # Alpha Workspace
 
-A modern terminal workspace manager built with Electron, React, and TypeScript. Features split panes, drag-to-split, and resizable terminals.
+A modern terminal workspace manager built with Electron, React, and TypeScript. Features split panes, drag-to-split, resizable terminals, and persistent sessions across tab switches.
 
 ## Features
 
