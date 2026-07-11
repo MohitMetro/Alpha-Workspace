@@ -156,7 +156,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   addTerminal: (workspaceId: string) => {
     const id = genId()
-    const term: TerminalTab = { id, name: 'Terminal', workspaceId }
+    const count = get().terminals.filter((t) => t.workspaceId === workspaceId).length + 1
+    const term: TerminalTab = { id, name: `Terminal ${count}`, workspaceId }
     set((s) => {
       const layouts = { ...s.layouts }
       const existing = layouts[workspaceId]
@@ -184,7 +185,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         if (next) layouts[s.activeWorkspaceId] = next
         else delete layouts[s.activeWorkspaceId]
       }
-      return { terminals: s.terminals.filter((t) => t.id !== id), layouts }
+      const remaining = s.terminals.filter((t) => t.id !== id && t.workspaceId === s.activeWorkspaceId)
+      const focusedTerminalId = s.focusedTerminalId === id
+        ? (remaining.length > 0 ? remaining[0].id : null)
+        : s.focusedTerminalId
+      return { terminals: s.terminals.filter((t) => t.id !== id), layouts, focusedTerminalId }
     })
   },
 
@@ -252,9 +257,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     set((s) => {
       const hasTerminal = s.terminals.some((t) => t.id === draggedTid)
+      const termName = hasTerminal
+        ? s.terminals.find((t) => t.id === draggedTid)!.name
+        : `Terminal ${s.terminals.filter((t) => t.workspaceId === wsId).length + 1}`
       return {
         layouts: { ...s.layouts, [wsId]: newRoot },
-        terminals: hasTerminal ? s.terminals : [...s.terminals, { id: draggedTid, name: 'Terminal', workspaceId: wsId }],
+        terminals: hasTerminal ? s.terminals : [...s.terminals, { id: draggedTid, name: termName, workspaceId: wsId }],
         draggedTerminalId: null,
         focusedTerminalId: draggedTid
       }
@@ -275,9 +283,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const layouts = { ...s.layouts }
       if (next) layouts[wsId] = next
       else delete layouts[wsId]
+      const remaining = s.terminals.filter((t) => t.id !== pane.terminalId && t.workspaceId === wsId)
+      const focusedTerminalId = s.focusedTerminalId === pane.terminalId
+        ? (remaining.length > 0 ? remaining[0].id : null)
+        : s.focusedTerminalId
       return {
         layouts,
-        terminals: s.terminals.filter((t) => t.id !== pane.terminalId)
+        terminals: s.terminals.filter((t) => t.id !== pane.terminalId),
+        focusedTerminalId
       }
     })
   },

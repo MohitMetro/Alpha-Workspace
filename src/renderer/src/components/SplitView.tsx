@@ -124,9 +124,15 @@ function isSplitLayout(node: LayoutNode | undefined): boolean {
   return node?.type === 'split'
 }
 
-function SplitPane({ node, terminalSet }: { node: LayoutNode; terminalSet: Set<string> }) {
+function SplitPane({ node, terminalSet, expandedTerminalId, onExpand }: {
+  node: LayoutNode
+  terminalSet: Set<string>
+  expandedTerminalId: string | null
+  onExpand: (id: string | null) => void
+}) {
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
   const closePaneById = useWorkspaceStore((s) => s.closePaneById)
+  const terminals = useWorkspaceStore((s) => s.terminals)
   terminalSet.add(node.type === 'pane' ? node.terminalId : '')
 
   if (node.type === 'split') {
@@ -134,29 +140,45 @@ function SplitPane({ node, terminalSet }: { node: LayoutNode; terminalSet: Set<s
     return (
       <div className={`split-${node.dir}`} key={node.id}>
         <div style={{ display: 'flex', flex: w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-          <SplitPane key={node.children[0].id} node={node.children[0]} terminalSet={terminalSet} />
+          <SplitPane key={node.children[0].id} node={node.children[0]} terminalSet={terminalSet} expandedTerminalId={expandedTerminalId} onExpand={onExpand} />
         </div>
         <SplitGutter splitNode={node} />
         <div style={{ display: 'flex', flex: 1 - w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-          <SplitPane key={node.children[1].id} node={node.children[1]} terminalSet={terminalSet} />
+          <SplitPane key={node.children[1].id} node={node.children[1]} terminalSet={terminalSet} expandedTerminalId={expandedTerminalId} onExpand={onExpand} />
         </div>
       </div>
     )
   }
 
   const isFocused = node.terminalId === focusedTerminalId
+  const term = terminals.find((t) => t.id === node.terminalId)
+  const termName = term?.name ?? 'Terminal'
 
   return (
     <PaneDropTarget paneId={node.id} terminalId={node.terminalId}>
-      <div className="pane-container">
+      <div className={`pane-container${isFocused ? ' focused' : ''}`}>
         <div className="pane-toolbar">
-          <button
-            className="pane-close-btn"
-            onClick={() => closePaneById(node.id)}
-            title="Close terminal pane"
-          >
-            ×
-          </button>
+          <span className="pane-toolbar-label">{termName}</span>
+          <div className="pane-toolbar-actions">
+            <button
+              className="pane-btn pane-expand-btn"
+              onClick={() => onExpand(node.terminalId)}
+              title="Expand to fullscreen"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <button
+              className="pane-btn pane-close-btn"
+              onClick={() => closePaneById(node.id)}
+              title="Close terminal pane"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div className="pane-terminal">
           <TerminalPane terminalId={node.terminalId} visible={isFocused} />
@@ -171,6 +193,7 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
   const allTerminals = useWorkspaceStore((s) => s.terminals)
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
   const closePaneById = useWorkspaceStore((s) => s.closePaneById)
+  const [expandedTerminalId, setExpandedTerminalId] = useState<string | null>(null)
 
   const wsTerminals = allTerminals.filter((t) => t.workspaceId === workspaceId)
 
@@ -185,11 +208,57 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
 
   const isSplit = isSplitLayout(layout)
 
+  if (expandedTerminalId && wsTerminals.some((t) => t.id === expandedTerminalId)) {
+    const term = wsTerminals.find((t) => t.id === expandedTerminalId)
+    const handleCloseExpanded = () => {
+      const paneId = layout ? findPaneId(layout, expandedTerminalId) : null
+      if (paneId) closePaneById(paneId)
+      setExpandedTerminalId(null)
+    }
+    return (
+      <div className="split-view">
+        <div className="pane-fullscreen">
+          <div className="pane-container focused">
+            <div className="pane-toolbar">
+              <span className="pane-toolbar-label">{term?.name ?? 'Terminal'}</span>
+              <div className="pane-toolbar-actions" style={{ opacity: 1 }}>
+                <button
+                  className="pane-btn pane-expand-btn"
+                  onClick={() => setExpandedTerminalId(null)}
+                  title="Restore split view"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <rect x="1" y="1" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+                    <rect x="7" y="1" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+                    <rect x="1" y="7" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+                    <rect x="7" y="7" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+                  </svg>
+                </button>
+                <button
+                  className="pane-btn pane-close-btn"
+                  onClick={handleCloseExpanded}
+                  title="Close terminal pane"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div className="pane-terminal">
+              <TerminalPane terminalId={expandedTerminalId} visible={true} />
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (isSplit) {
     const terminalSet = new Set<string>()
     return (
       <div className="split-view">
-        <SplitPane node={layout!} terminalSet={terminalSet} />
+        <SplitPane node={layout!} terminalSet={terminalSet} expandedTerminalId={expandedTerminalId} onExpand={setExpandedTerminalId} />
       </div>
     )
   }
@@ -200,15 +269,29 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
         const isVisible = t.id === focusedTerminalId
         const paneId = layout ? findPaneId(layout, t.id) : null
         const content = (
-          <div className="pane-container">
+          <div className={`pane-container${isVisible ? ' focused' : ''}`}>
             <div className="pane-toolbar">
-              <button
-                className="pane-close-btn"
-                onClick={() => paneId && closePaneById(paneId)}
-                title="Close terminal pane"
-              >
-                ×
-              </button>
+              <span className="pane-toolbar-label">{t.name}</span>
+              <div className="pane-toolbar-actions">
+                <button
+                  className="pane-btn pane-expand-btn"
+                  onClick={() => setExpandedTerminalId(t.id)}
+                  title="Expand to fullscreen"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+                <button
+                  className="pane-btn pane-close-btn"
+                  onClick={() => paneId && closePaneById(paneId)}
+                  title="Close terminal pane"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <div className="pane-terminal">
               <TerminalPane terminalId={t.id} visible={isVisible} />

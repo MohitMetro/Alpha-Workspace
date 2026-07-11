@@ -9,6 +9,8 @@ interface TerminalPaneProps {
   visible: boolean
 }
 
+const terminalCache = new Map<string, { term: Terminal; fitAddon: FitAddon }>()
+
 export default function TerminalPane({ terminalId, visible }: TerminalPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<{ term: Terminal; fitAddon: FitAddon } | null>(null)
@@ -25,13 +27,13 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
   const closeMenu = useCallback(() => setMenuPos(null), [])
 
   const handleCopy = useCallback(() => {
-    const t = termRef.current?.term
-    if (t) {
-      const sel = t.getSelection()
+    const cached = terminalCache.get(terminalId)
+    if (cached) {
+      const sel = cached.term.getSelection()
       if (sel) navigator.clipboard.writeText(sel)
     }
     closeMenu()
-  }, [closeMenu])
+  }, [terminalId, closeMenu])
 
   const handlePaste = useCallback(async () => {
     try {
@@ -54,43 +56,67 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     if (!containerRef.current || !workspaceId) return
 
     const container = containerRef.current
+    let cached = terminalCache.get(terminalId)
 
-    const term = new Terminal({
-      cursorBlink: true,
-      cursorStyle: 'block',
-      rightClickSelectsWord: false,
-      fontSize: 12,
-      fontFamily: '"SF Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace',
-      theme: {
-        background: '#1a1a1a',
-        foreground: '#ffffff',
-        cursor: '#ffffff',
-        cursorAccent: '#1a1a1a',
-        selectionBackground: '#0066d9',
-        selectionForeground: '#ffffff',
-        black: '#222222',
-        red: '#ff453a',
-        green: '#32d74b',
-        yellow: '#ff9f0a',
-        blue: '#0a84ff',
-        magenta: '#bf5af2',
-        cyan: '#5ac8fa',
-        white: '#ffffff',
-        brightBlack: '#8e8e93',
-        brightRed: '#ff453a',
-        brightGreen: '#32d74b',
-        brightYellow: '#ff9f0a',
-        brightBlue: '#0a84ff',
-        brightMagenta: '#bf5af2',
-        brightCyan: '#5ac8fa',
-        brightWhite: '#ffffff'
-      },
-      allowTransparency: true
-    })
+    if (!cached) {
+        const term = new Terminal({
+        cursorBlink: true,
+        cursorStyle: 'block',
+        rightClickSelectsWord: false,
+        fontSize: 12,
+        fontFamily: '"SF Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace',
+        theme: {
+          background: '#1a1a1a',
+          foreground: '#ffffff',
+          cursor: '#ffffff',
+          cursorAccent: '#1a1a1a',
+          selectionBackground: '#0066d9',
+          selectionForeground: '#ffffff',
+          black: '#222222',
+          red: '#ff453a',
+          green: '#32d74b',
+          yellow: '#ff9f0a',
+          blue: '#0a84ff',
+          magenta: '#bf5af2',
+          cyan: '#5ac8fa',
+          white: '#ffffff',
+          brightBlack: '#8e8e93',
+          brightRed: '#ff453a',
+          brightGreen: '#32d74b',
+          brightYellow: '#ff9f0a',
+          brightBlue: '#0a84ff',
+          brightMagenta: '#bf5af2',
+          brightCyan: '#5ac8fa',
+          brightWhite: '#ffffff'
+        },
+        allowTransparency: true
+      })
 
-    const fitAddon = new FitAddon()
-    term.loadAddon(fitAddon)
-    term.open(container)
+      const fitAddon = new FitAddon()
+      term.loadAddon(fitAddon)
+      term.open(container)
+
+      term.onData((data) => {
+        window.electronAPI.terminal.write(terminalId, data)
+      })
+
+      term.onResize(({ cols, rows }) => {
+        window.electronAPI.terminal.resize(terminalId, cols, rows)
+      })
+
+      cached = { term, fitAddon }
+      terminalCache.set(terminalId, cached)
+
+      window.electronAPI.terminal.create(workspaceId, terminalId)
+    } else {
+      const { term } = cached
+      if (term.element) {
+        container.appendChild(term.element)
+      }
+    }
+
+    const { term, fitAddon } = cached
+    termRef.current = cached
 
     const doFit = () => {
       if (container.clientHeight > 0 && container.clientWidth > 0) {
@@ -100,16 +126,6 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
 
     doFit()
     requestAnimationFrame(() => doFit())
-
-    term.onData((data) => {
-      window.electronAPI.terminal.write(terminalId, data)
-    })
-
-    term.onResize(({ cols, rows }) => {
-      window.electronAPI.terminal.resize(terminalId, cols, rows)
-    })
-
-    termRef.current = { term, fitAddon }
 
     const resizeObserver = new ResizeObserver(() => {
       doFit()
@@ -125,8 +141,6 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
         term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
       }
     })
-
-    window.electronAPI.terminal.create(workspaceId, terminalId)
 
     let retryAttempts = 0
     const retryFit = () => {
@@ -146,32 +160,40 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       cleanupData()
       cleanupExit()
       resizeObserver.disconnect()
-      term.dispose()
+      if (term.element && term.element.parentElement) {
+        term.element.parentElement.removeChild(term.element)
+      }
       termRef.current = null
     }
   }, [terminalId, workspaceId])
 
   useEffect(() => {
-    if (visible && termRef.current) {
-      let attempts = 0
-      const tryFit = () => {
-        const cr = containerRef.current
-        if (!cr || !termRef.current) return
-        if (cr.clientHeight > 0 && cr.clientWidth > 0) {
-          termRef.current.fitAddon.fit()
-          termRef.current.term.focus()
-        } else if (attempts < 10) {
-          attempts++
-          setTimeout(tryFit, 50)
+    if (visible) {
+      const cached = terminalCache.get(terminalId)
+      if (cached) {
+        let attempts = 0
+        const tryFit = () => {
+          const cr = containerRef.current
+          if (!cr) return
+          if (cr.clientHeight > 0 && cr.clientWidth > 0) {
+            cached.fitAddon.fit()
+            cached.term.focus()
+          } else if (attempts < 10) {
+            attempts++
+            setTimeout(tryFit, 50)
+          }
         }
+        requestAnimationFrame(() => tryFit())
       }
-      requestAnimationFrame(() => tryFit())
     }
-  }, [visible])
+  }, [visible, terminalId])
 
   useEffect(() => {
-    if (focusedTerminalId === terminalId && termRef.current) {
-      termRef.current.term.focus()
+    if (focusedTerminalId === terminalId) {
+      const cached = terminalCache.get(terminalId)
+      if (cached) {
+        cached.term.focus()
+      }
     }
   }, [focusedTerminalId, terminalId])
 
@@ -181,7 +203,10 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     setMenuPos({ x: e.clientX, y: e.clientY })
   }, [terminalId, focusTerminal])
 
-  const hasSelection = !!termRef.current?.term.getSelection()
+  const hasSelection = (() => {
+    const cached = terminalCache.get(terminalId)
+    return !!cached?.term.getSelection()
+  })()
 
   return (
     <>
