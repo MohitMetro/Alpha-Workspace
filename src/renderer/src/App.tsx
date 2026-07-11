@@ -12,6 +12,7 @@ export default function App() {
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
   const [newPath, setNewPath] = useState('')
+  const [createError, setCreateError] = useState<string | null>(null)
 
   useEffect(() => {
     loadWorkspaces()
@@ -57,13 +58,19 @@ export default function App() {
     if (dir) setNewPath(dir)
   }
 
-  const handleCreate = async () => {
+  const handleCreate = async (e?: React.FormEvent) => {
+    e?.preventDefault()
     const name = newName.trim()
     if (!name) return
-    await addWorkspace(name, newPath || undefined)
-    setNewName('')
-    setNewPath('')
-    setShowCreateForm(false)
+    try {
+      await addWorkspace(name, newPath || undefined)
+      setNewName('')
+      setNewPath('')
+      setCreateError(null)
+      setShowCreateForm(false)
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : 'Failed to create workspace')
+    }
   }
 
   const handleCancelCreate = () => {
@@ -81,7 +88,7 @@ export default function App() {
       />
       <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
         {!sidebarOpen && (
-          <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Show sidebar">
+          <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
               <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -89,48 +96,58 @@ export default function App() {
         )}
         {showCreateForm ? (
           <div className="empty-state">
-            <h2>New Workspace</h2>
-            <div className="create-form">
-              <input
-                autoFocus
-                className="create-form-input"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Workspace name"
-                onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
-              />
-              <div className="create-path-row">
+            <div className="create-card">
+              <div className="create-card-header">
+                <h2>New Workspace</h2>
+                <p>Give your workspace a name and an optional project path.</p>
+              </div>
+              <form className="create-form" onSubmit={handleCreate}>
+                <span className="create-form-label">Name</span>
                 <input
-                  className="create-form-input create-path-input"
-                  value={newPath}
-                  onChange={(e) => setNewPath(e.target.value)}
-                  placeholder="Project path (optional)"
+                  autoFocus
+                  className="create-form-input"
+                  value={newName}
+                  onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
+                  placeholder="e.g. My Project"
                 />
-                <button className="create-browse-btn" onClick={handleBrowse}>
-                  Browse
-                </button>
-              </div>
-              <div className="create-actions">
-                <button className="create-btn" onClick={handleCreate} disabled={!newName.trim()}>
-                  Create Workspace
-                </button>
-                <button className="create-cancel-btn" onClick={handleCancelCreate}>
-                  Cancel
-                </button>
-              </div>
+                <span className="create-form-label">Project path</span>
+                <div className="create-path-row">
+                  <input
+                    className="create-form-input create-path-input"
+                    value={newPath}
+                    onChange={(e) => setNewPath(e.target.value)}
+                    placeholder="Choose a folder (optional)"
+                  />
+                  <button type="button" className="create-browse-btn" onClick={handleBrowse}>
+                    Browse
+                  </button>
+                </div>
+                {createError && <div className="create-error">{createError}</div>}
+                <div className="create-actions">
+                  <button type="submit" className="create-btn" disabled={!newName.trim()}>
+                    Create Workspace
+                  </button>
+                  <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         ) : !activeWorkspace ? (
           <div className="empty-state">
-            <Logo size={48} />
+            <div className="welcome-logo">
+              <Logo size={64} />
+            </div>
             <h2>Alpha Workspace</h2>
-            <p>Create a workspace to get started</p>
+            <p className="empty-subtitle">A modern terminal workspace. Create your first workspace to get started.</p>
+            <button onClick={() => setShowCreateForm(true)}>Create Workspace</button>
           </div>
         ) : !hasLayout ? (
           <div className="empty-state">
             <div className="icon">&gt;_</div>
             <h2>{activeWorkspace.name}</h2>
-            <p>No terminals open in this workspace</p>
+            <p className="empty-subtitle">No terminals open in this workspace</p>
             <button onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)}>
               Open Terminal
             </button>

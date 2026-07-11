@@ -57,7 +57,10 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace }: Sid
           </svg>
         </button>
       </div>
-      <div className="sidebar-section-label">Workspaces</div>
+      <div className="sidebar-section-label">
+        <span>Workspaces</span>
+        {workspaces.length > 0 && <span className="sidebar-count-badge">{workspaces.length}</span>}
+      </div>
       <div className="sidebar-list">
         {workspaces.map((ws) => (
           <div
@@ -81,10 +84,13 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace }: Sid
             )}
             <button
               className="delete-btn"
+              aria-label="Delete workspace"
               onClick={(e) => { e.stopPropagation(); removeWorkspace(ws.id) }}
               title="Delete workspace"
             >
-              ×
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+              </svg>
             </button>
           </div>
         ))}

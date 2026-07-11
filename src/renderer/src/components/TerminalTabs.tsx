@@ -1,52 +1,141 @@
+import { useState, useRef, useEffect } from 'react'
 import { useWorkspaceStore } from '../store/workspaceStore'
 
 export default function TerminalTabs() {
-  const { terminals, activeWorkspaceId, addTerminal, removeTerminal, setDraggedTerminal, renameTerminal, focusTerminal, focusedTerminalId } =
+  const { terminals, activeWorkspaceId, addTerminal, removeTerminal, setDraggedTerminal, renameTerminal, reorderTerminals, focusTerminal, focusedTerminalId, draggedTerminalId } =
     useWorkspaceStore()
 
   const wsTerminals = terminals.filter((t) => t.workspaceId === activeWorkspaceId)
+
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
+  const editRef = useRef<HTMLInputElement>(null)
+
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null)
+  const [dropPosition, setDropPosition] = useState<'left' | 'right'>('left')
+
+  useEffect(() => {
+    if (editingId && editRef.current) {
+      editRef.current.focus()
+      editRef.current.select()
+    }
+  }, [editingId])
 
   const handleAdd = () => {
     if (activeWorkspaceId) addTerminal(activeWorkspaceId)
   }
 
   const handleDoubleClick = (id: string, name: string) => {
-    const newName = prompt('Rename terminal:', name)
-    if (newName?.trim()) renameTerminal(id, newName.trim())
+    setEditingId(id)
+    setEditName(name)
+  }
+
+  const finishEdit = () => {
+    const id = editingId
+    const name = editName.trim()
+    setEditingId(null)
+    if (id && name) renameTerminal(id, name)
+  }
+
+  const handleEditKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      finishEdit()
+    } else if (e.key === 'Escape') {
+      setEditingId(null)
+    }
   }
 
   const handleDragStart = (e: React.DragEvent, id: string) => {
-    e.dataTransfer.setData('text/plain', id)
     e.dataTransfer.effectAllowed = 'move'
     setDraggedTerminal(id)
   }
 
   const handleDragEnd = () => {
     setDraggedTerminal(null)
+    setDropTargetId(null)
+    setDropPosition('left')
+  }
+
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    if (!draggedTerminalId || draggedTerminalId === id) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    setDropTargetId(id)
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const midpoint = rect.left + rect.width / 2
+    setDropPosition(e.clientX < midpoint ? 'left' : 'right')
+  }
+
+  const handleDragLeave = (e: React.DragEvent, id: string) => {
+    if (dropTargetId === id && dropTargetId !== null) {
+      setDropTargetId(null)
+    }
+  }
+
+  const handleDrop = (e: React.DragEvent, id: string) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!draggedTerminalId || draggedTerminalId === id) {
+      setDropTargetId(null)
+      return
+    }
+    reorderTerminals(draggedTerminalId, id)
+    setDropTargetId(null)
   }
 
   return (
-    <div className="tab-bar">
-      {wsTerminals.map((t) => (
-        <div
-          key={t.id}
-          className={`tab-item${focusedTerminalId === t.id ? ' active' : ''}`}
-          draggable
-          onClick={() => focusTerminal(t.id)}
-          onDragStart={(e) => handleDragStart(e, t.id)}
-          onDragEnd={handleDragEnd}
-          onDoubleClick={() => handleDoubleClick(t.id, t.name)}
-        >
-          <span className="tab-name">{t.name}</span>
-          <button
-            className="tab-close"
-            onClick={(e) => { e.stopPropagation(); removeTerminal(t.id) }}
+    <div className="tab-bar" role="tablist">
+      {wsTerminals.map((t) => {
+        const isFocused = focusedTerminalId === t.id
+        const isEditing = editingId === t.id
+        const isDropTarget = dropTargetId === t.id
+        return (
+          <div
+            key={t.id}
+            className={`tab-item${isFocused ? ' active' : ''}${isDropTarget ? ' drop-target' : ''}`}
+            role="tab"
+            aria-selected={isFocused}
+            tabIndex={isFocused ? 0 : -1}
+            data-drop-position={isDropTarget ? dropPosition : undefined}
+            draggable
+            onClick={() => focusTerminal(t.id)}
+            onDragStart={(e) => handleDragStart(e, t.id)}
+            onDragEnd={handleDragEnd}
+            onDragOver={(e) => handleDragOver(e, t.id)}
+            onDragLeave={(e) => handleDragLeave(e, t.id)}
+            onDrop={(e) => handleDrop(e, t.id)}
+            onDoubleClick={() => handleDoubleClick(t.id, t.name)}
           >
-            ×
-          </button>
-        </div>
-      ))}
-      <button className="tab-add-btn" onClick={handleAdd} title="New terminal">+</button>
+            {isEditing ? (
+              <input
+                ref={editRef}
+                className="tab-name-input"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                onKeyDown={handleEditKeyDown}
+                onBlur={finishEdit}
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : (
+              <span className="tab-name">{t.name}</span>
+            )}
+            <button
+              className="tab-close"
+              aria-label="Close tab"
+              onClick={(e) => { e.stopPropagation(); removeTerminal(t.id) }}
+            >
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+        )
+      })}
+      <button className="tab-add-btn" aria-label="New terminal" onClick={handleAdd} title="New terminal">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>
       <span className="tab-spacer" />
     </div>
   )

@@ -90,6 +90,7 @@ interface WorkspaceState {
   addTerminal: (workspaceId: string) => string
   removeTerminal: (id: string) => void
   renameTerminal: (id: string, name: string) => void
+  reorderTerminals: (draggedId: string, targetId: string) => void
   setDraggedTerminal: (id: string | null) => void
   focusTerminal: (id: string | null) => void
 
@@ -197,6 +198,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set((s) => ({
       terminals: s.terminals.map((t) => (t.id === id ? { ...t, name } : t))
     }))
+  },
+
+  reorderTerminals: (draggedId: string, targetId: string) => {
+    set((s) => {
+      const terminals = [...s.terminals]
+      const fromIdx = terminals.findIndex((t) => t.id === draggedId)
+      const toIdx = terminals.findIndex((t) => t.id === targetId)
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return { terminals }
+      const [moved] = terminals.splice(fromIdx, 1)
+      terminals.splice(toIdx, 0, moved)
+      return { terminals }
+    })
   },
 
   setDraggedTerminal: (id: string | null) => set({ draggedTerminalId: id }),
