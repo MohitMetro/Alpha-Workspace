@@ -20,19 +20,12 @@ A modern terminal workspace manager built with Electron, React, and TypeScript. 
 
 ## Getting Started
 
-### Installation
+### Prerequisites
 
-```bash
-npm install -g alpha-workspace
-```
+- [Node.js](https://nodejs.org/) (v18 or later)
+- npm (included with Node.js)
 
-Or run directly without installation:
-
-```bash
-npx alpha-workspace
-```
-
-### Development
+### Install & Run
 
 ```bash
 # Clone the repository
@@ -42,15 +35,17 @@ cd Alpha-Workspace
 # Install dependencies
 npm install
 
-# Start development server with hot reload
+# Launch the app
 npm run dev
+```
 
-# Type-check the codebase
-npm run typecheck
+### Build for Distribution
 
-# Build for production
+```bash
 npm run build
 ```
+
+The compiled output will be available in the `out/` directory.
 
 ## Architecture
 
