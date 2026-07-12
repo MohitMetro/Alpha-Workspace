@@ -1,14 +1,21 @@
 # Alpha Workspace
 
-A modern terminal workspace manager built with Electron, React, and TypeScript. Features split panes, drag-to-split, resizable terminals, and persistent sessions across tab switches.
+A modern terminal workspace manager built with Electron, React, and TypeScript. Manage multiple workspaces with split-pane terminals, drag-to-split layout, and persistent sessions — all in a native-feeling desktop app.
+
+![Alpha Workspace](preview.png)
 
 ## Features
 
-- **Workspace management** — Create and manage multiple workspaces
-- **Multiple terminals** — Open as many terminals as you need within each workspace
-- **Split panes** — Drag terminals to split panes horizontally or vertically
-- **Resizable panes** — Drag split gutters to resize terminal panes
-- **Tab-based navigation** — Manage terminals via an intuitive tab bar
+- **Workspace management** — Create, rename, and switch between multiple workspaces
+- **Split-pane terminals** — Drag terminal tabs to split panes horizontally or vertically; resize panes by dragging gutters
+- **Tab bar** — Reorder tabs via drag-and-drop, rename with double-click, close with hover
+- **Custom title bar** — macOS-style traffic light window controls (close, minimize, maximize)
+- **Keyboard shortcuts** — `Ctrl+N` new workspace, `` Ctrl+` `` new terminal, `Ctrl+W` close tab, `Ctrl+\` toggle sidebar
+- **Confirmation dialogs** — Prevents accidental workspace deletion
+- **Toast notifications** — Feedback on workspace creation and deletion
+- **Loading state** — Overlay spinner during startup
+- **Persistent sessions** — Terminals survive tab switches and layout changes
+- **Customizable** — One Dark Pro Darker theme, glass UI, and smooth animations
 
 ## Installation
 
@@ -35,19 +42,23 @@ npm install
 # Run in development mode
 npm run dev
 
+# Type-check
+npm run typecheck
+
 # Build for production
 npm run build
 ```
 
 ## Tech Stack
 
-- **Electron** — Desktop shell
+- **Electron** — Desktop shell with frameless window and custom title bar
 - **React** — UI framework
 - **TypeScript** — Type safety
-- **Vite** — Build tool
-- **xterm.js** — Terminal emulation
+- **Vite** / **electron-vite** — Build tooling
+- **xterm.js** — Terminal emulation with 256-color support
 - **node-pty** — Pseudoterminal backend
 - **Zustand** — State management
+- **One Dark Pro Darker** — Color scheme
 
 ## License
 
