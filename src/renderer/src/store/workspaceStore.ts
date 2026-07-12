@@ -72,6 +72,8 @@ function removeNode(root: LayoutNode, targetId: string): LayoutNode | null {
   return { ...root, children: [na, nb] }
 }
 
+type Listener = () => void
+
 interface WorkspaceState {
   workspaces: Workspace[]
   activeWorkspaceId: string | null
@@ -82,7 +84,7 @@ interface WorkspaceState {
   focusedTerminalId: string | null
 
   loadWorkspaces: () => Promise<void>
-  addWorkspace: (name: string) => Promise<void>
+  addWorkspace: (name: string, directory?: string) => Promise<void>
   removeWorkspace: (id: string) => Promise<void>
   renameWorkspace: (id: string, name: string) => Promise<void>
   setActiveWorkspace: (id: string) => void
@@ -97,6 +99,17 @@ interface WorkspaceState {
   splitPane: (targetPaneId: string, zone: DropZone) => void
   closePaneById: (paneId: string) => void
   setSplitWeight: (splitId: string, weight: number) => void
+}
+
+const listeners = new Set<Listener>()
+
+export function notifyListeners() {
+  listeners.forEach(fn => fn())
+}
+
+export function subscribeToChanges(fn: Listener) {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -130,20 +143,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   removeWorkspace: async (id: string) => {
-    for (const t of get().terminals) {
-      if (t.workspaceId === id) window.electronAPI.terminal.kill(t.id)
-    }
-    await window.electronAPI.workspace.delete(id)
-    set((s) => {
-      const workspaces = s.workspaces.filter((w) => w.id !== id)
-      const terminals = s.terminals.filter((t) => t.workspaceId !== id)
-      const layouts = { ...s.layouts }
-      delete layouts[id]
-      return {
-        workspaces, terminals, layouts,
-        activeWorkspaceId: s.activeWorkspaceId === id ? workspaces[0]?.id ?? null : s.activeWorkspaceId
+    try {
+      for (const t of get().terminals) {
+        if (t.workspaceId === id) window.electronAPI.terminal.kill(t.id)
       }
-    })
+      await window.electronAPI.workspace.delete(id)
+      set((s) => {
+        const workspaces = s.workspaces.filter((w) => w.id !== id)
+        const terminals = s.terminals.filter((t) => t.workspaceId !== id)
+        const layouts = { ...s.layouts }
+        delete layouts[id]
+        return {
+          workspaces, terminals, layouts,
+          activeWorkspaceId: s.activeWorkspaceId === id ? workspaces[0]?.id ?? null : s.activeWorkspaceId
+        }
+      })
+    } catch {
+      // delete failed silently
+    }
   },
 
   renameWorkspace: async (id: string, name: string) => {
@@ -176,7 +193,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   removeTerminal: (id: string) => {
-    window.electronAPI.terminal.kill(id)
+    try {
+      window.electronAPI.terminal.kill(id)
+    } catch {
+      // kill failed silently
+    }
     set((s) => {
       const root = s.activeWorkspaceId ? s.layouts[s.activeWorkspaceId] : null
       const paneId = root ? findPaneByTerminal(root, id) : null

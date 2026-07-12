@@ -6,10 +6,11 @@ interface SidebarProps {
   open: boolean
   onToggle: () => void
   onNewWorkspace: () => void
+  onDeleteWorkspace: (id: string) => void
 }
 
-export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace }: SidebarProps) {
-  const { workspaces, activeWorkspaceId, removeWorkspace, renameWorkspace, setActiveWorkspace } =
+export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace }: SidebarProps) {
+  const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
@@ -85,7 +86,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace }: Sid
             <button
               className="delete-btn"
               aria-label="Delete workspace"
-              onClick={(e) => { e.stopPropagation(); removeWorkspace(ws.id) }}
+              onClick={(e) => { e.stopPropagation(); onDeleteWorkspace(ws.id) }}
               title="Delete workspace"
             >
               <svg width="10" height="10" viewBox="0 0 10 10" fill="none">

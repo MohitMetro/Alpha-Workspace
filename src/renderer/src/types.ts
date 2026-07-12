@@ -37,6 +37,11 @@ export interface ElectronAPI {
   dialog: {
     selectDirectory: () => Promise<string | null>
   }
+  window: {
+    minimize: () => Promise<void>
+    maximize: () => Promise<void>
+    close: () => Promise<void>
+  }
   workspace: {
     list: () => Promise<Workspace[]>
     create: (name: string, directory?: string) => Promise<Workspace>
@@ -52,6 +57,11 @@ export interface ElectronAPI {
     onExit: (callback: (terminalId: string, exitCode: number, signal: number) => void) => () => void
   }
 }
+
+export const TAB_COLORS = [
+  '#61afef', '#98c379', '#e5c07b', '#e06c75',
+  '#56b6c2', '#c678dd', '#d19a66', '#528bff'
+] as const
 
 declare global {
   interface Window {

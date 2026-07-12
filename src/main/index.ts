@@ -53,6 +53,8 @@ function createWindow(): void {
     minWidth: 800,
     minHeight: 600,
     title: 'Alpha Workspace',
+    frame: false,
+    titleBarStyle: 'hidden',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -87,6 +89,22 @@ function registerIpcHandlers(): void {
       const img = nativeImage.createFromDataURL(pngDataUrl)
       mainWindow.setIcon(img)
     }
+  })
+
+  ipcMain.handle('window:minimize', () => {
+    mainWindow?.minimize()
+  })
+
+  ipcMain.handle('window:maximize', () => {
+    if (mainWindow?.isMaximized()) {
+      mainWindow.unmaximize()
+    } else {
+      mainWindow?.maximize()
+    }
+  })
+
+  ipcMain.handle('window:close', () => {
+    mainWindow?.close()
   })
 
   ipcMain.handle('workspace:list', () => {

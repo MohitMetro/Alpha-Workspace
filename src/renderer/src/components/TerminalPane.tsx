@@ -43,6 +43,14 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     closeMenu()
   }, [terminalId, closeMenu])
 
+  const handleSelectAll = useCallback(() => {
+    const cached = terminalCache.get(terminalId)
+    if (cached) {
+      cached.term.selectAll()
+    }
+    closeMenu()
+  }, [terminalId, closeMenu])
+
   useEffect(() => {
     if (!menuPos) return
     const handler = (e: MouseEvent) => {
@@ -61,33 +69,36 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     if (!cached) {
         const term = new Terminal({
         cursorBlink: true,
-        cursorStyle: 'block',
+        cursorStyle: 'line',
+        cursorWidth: 2,
         rightClickSelectsWord: false,
-        fontSize: 12,
-        fontFamily: '"SF Mono", "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace',
+        fontSize: 9,
+        lineHeight: 1.3,
+        fontWeight: '500',
+        fontFamily: "'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Lucida Console', monospace",
         theme: {
-          background: '#1a1a1a',
-          foreground: '#ffffff',
-          cursor: '#ffffff',
-          cursorAccent: '#1a1a1a',
-          selectionBackground: '#0066d9',
-          selectionForeground: '#ffffff',
-          black: '#222222',
-          red: '#ff453a',
-          green: '#32d74b',
-          yellow: '#ff9f0a',
-          blue: '#0a84ff',
-          magenta: '#bf5af2',
-          cyan: '#5ac8fa',
-          white: '#ffffff',
-          brightBlack: '#8e8e93',
-          brightRed: '#ff453a',
-          brightGreen: '#32d74b',
-          brightYellow: '#ff9f0a',
-          brightBlue: '#0a84ff',
-          brightMagenta: '#bf5af2',
-          brightCyan: '#5ac8fa',
-          brightWhite: '#ffffff'
+          background: '#23272e',
+          foreground: '#abb2bf',
+          cursor: '#528bff',
+          cursorAccent: '#23272e',
+          selectionBackground: '#67769660',
+          selectionForeground: '#abb2bf',
+          black: '#3f4451',
+          red: '#e05561',
+          green: '#8cc265',
+          yellow: '#d18f52',
+          blue: '#4aa5f0',
+          magenta: '#c162de',
+          cyan: '#42b3c2',
+          white: '#d7dae0',
+          brightBlack: '#4f5666',
+          brightRed: '#ff616e',
+          brightGreen: '#a5e075',
+          brightYellow: '#f0a45d',
+          brightBlue: '#4dc4ff',
+          brightMagenta: '#de73ff',
+          brightCyan: '#4cd1e0',
+          brightWhite: '#e6e6e6'
         },
         allowTransparency: true
       })
@@ -215,6 +226,8 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
         <div ref={menuRef} className="term-context-menu" style={{ left: menuPos.x, top: menuPos.y }}>
           <button className="term-context-item" onClick={handleCopy} disabled={!hasSelection}>Copy</button>
           <button className="term-context-item" onClick={handlePaste}>Paste</button>
+          <div className="term-context-separator" />
+          <button className="term-context-item" onClick={handleSelectAll}>Select All</button>
         </div>
       )}
     </>

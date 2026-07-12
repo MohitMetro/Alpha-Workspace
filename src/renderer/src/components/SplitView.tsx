@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback } from 'react'
-import { LayoutNode, SplitNode, DropZone } from '../types'
+import { LayoutNode, SplitNode, DropZone, TAB_COLORS } from '../types'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import TerminalPane from './TerminalPane'
 
@@ -153,12 +153,16 @@ function SplitPane({ node, terminalSet, expandedTerminalId, onExpand }: {
   const isFocused = node.terminalId === focusedTerminalId
   const term = terminals.find((t) => t.id === node.terminalId)
   const termName = term?.name ?? 'Terminal'
+  const colorIdx = terminals.findIndex((t) => t.id === node.terminalId)
+  const badgeColor = TAB_COLORS[Math.max(0, colorIdx) % TAB_COLORS.length]
 
   return (
     <PaneDropTarget paneId={node.id} terminalId={node.terminalId}>
       <div className={`pane-container${isFocused ? ' focused' : ''}`}>
         <div className="pane-toolbar">
+          <span className="pane-badge" style={{ background: badgeColor }} />
           <span className="pane-toolbar-label">{termName}</span>
+          <span className="pane-toolbar-dir">~</span>
           <div className="pane-toolbar-actions">
             <button
               className="pane-btn pane-expand-btn"
@@ -182,6 +186,10 @@ function SplitPane({ node, terminalSet, expandedTerminalId, onExpand }: {
         </div>
         <div className="pane-terminal">
           <TerminalPane terminalId={node.terminalId} visible={isFocused} />
+        </div>
+        <div className="pane-statusbar">
+          <span className="pane-status-badge" style={{ background: badgeColor }} />
+          <span className="pane-status-text">auto</span>
         </div>
       </div>
     </PaneDropTarget>
@@ -215,12 +223,16 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
       if (paneId) closePaneById(paneId)
       setExpandedTerminalId(null)
     }
+    const expIdx = wsTerminals.findIndex((t) => t.id === expandedTerminalId)
+    const badgeColor = TAB_COLORS[Math.max(0, expIdx) % TAB_COLORS.length]
     return (
       <div className="split-view">
         <div className="pane-fullscreen">
           <div className="pane-container focused">
             <div className="pane-toolbar">
+              <span className="pane-badge" style={{ background: badgeColor }} />
               <span className="pane-toolbar-label">{term?.name ?? 'Terminal'}</span>
+              <span className="pane-toolbar-dir">~</span>
               <div className="pane-toolbar-actions" style={{ opacity: 1 }}>
                 <button
                   className="pane-btn pane-expand-btn"
@@ -248,6 +260,10 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
             <div className="pane-terminal">
               <TerminalPane terminalId={expandedTerminalId} visible={true} />
             </div>
+            <div className="pane-statusbar">
+              <span className="pane-status-badge" style={{ background: badgeColor }} />
+              <span className="pane-status-text">auto</span>
+            </div>
           </div>
         </div>
       </div>
@@ -265,13 +281,16 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="split-view">
-      {wsTerminals.map((t) => {
+      {wsTerminals.map((t, idx) => {
         const isVisible = t.id === focusedTerminalId
         const paneId = layout ? findPaneId(layout, t.id) : null
+        const badgeColor = TAB_COLORS[idx % TAB_COLORS.length]
         const content = (
           <div className={`pane-container${isVisible ? ' focused' : ''}`}>
             <div className="pane-toolbar">
+              <span className="pane-badge" style={{ background: badgeColor }} />
               <span className="pane-toolbar-label">{t.name}</span>
+              <span className="pane-toolbar-dir">~</span>
               <div className="pane-toolbar-actions">
                 <button
                   className="pane-btn pane-expand-btn"
@@ -295,6 +314,10 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
             </div>
             <div className="pane-terminal">
               <TerminalPane terminalId={t.id} visible={isVisible} />
+            </div>
+            <div className="pane-statusbar">
+              <span className="pane-status-badge" style={{ background: badgeColor }} />
+              <span className="pane-status-text">auto</span>
             </div>
           </div>
         )

@@ -3,20 +3,51 @@ import { useWorkspaceStore } from './store/workspaceStore'
 import WorkspaceSidebar from './components/WorkspaceSidebar'
 import TerminalTabs from './components/TerminalTabs'
 import SplitView from './components/SplitView'
+import TitleBar from './components/TitleBar'
 import Logo from './components/Logo'
+import { ToastProvider, useToast } from './components/Toast'
+import ConfirmDialog from './components/ConfirmDialog'
 
-export default function App() {
-  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace } = useWorkspaceStore()
+function AppContent() {
+  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading } = useWorkspaceStore()
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
+  const { addToast } = useToast()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
   const [newPath, setNewPath] = useState('')
   const [createError, setCreateError] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
   useEffect(() => {
     loadWorkspaces()
   }, [loadWorkspaces])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.key === 'n' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault()
+        setShowCreateForm(true)
+      }
+      if (e.key === 'w' && (e.ctrlKey || e.metaKey) && activeWorkspaceId) {
+        e.preventDefault()
+        const state = useWorkspaceStore.getState()
+        const lastTerminal = state.terminals.filter((t) => t.workspaceId === activeWorkspaceId).pop()
+        if (lastTerminal) state.removeTerminal(lastTerminal.id)
+      }
+      if (e.key === '`' && (e.ctrlKey || e.metaKey) && activeWorkspaceId) {
+        e.preventDefault()
+        addTerminal(activeWorkspaceId)
+      }
+      if (e.key === '\\' && e.ctrlKey) {
+        e.preventDefault()
+        setSidebarOpen((v) => !v)
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [activeWorkspaceId, addTerminal])
 
   useEffect(() => {
     const canvas = document.createElement('canvas')
@@ -68,6 +99,7 @@ export default function App() {
       setNewPath('')
       setCreateError(null)
       setShowCreateForm(false)
+      addToast(`Workspace "${name}" created`, 'success')
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Failed to create workspace')
     }
@@ -79,86 +111,124 @@ export default function App() {
     setShowCreateForm(false)
   }
 
+  const handleRequestDelete = (id: string) => {
+    setConfirmDelete(id)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDelete) return
+    const ws = workspaces.find((w) => w.id === confirmDelete)
+    await removeWorkspace(confirmDelete)
+    setConfirmDelete(null)
+    if (ws) addToast(`Workspace "${ws.name}" deleted`, 'info')
+  }
+
   return (
-    <div className="app-layout">
-      <WorkspaceSidebar
-        open={sidebarOpen}
-        onToggle={() => setSidebarOpen((v) => !v)}
-        onNewWorkspace={() => setShowCreateForm(true)}
-      />
-      <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
-        {!sidebarOpen && (
-          <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        )}
-        {showCreateForm ? (
-          <div className="empty-state">
-            <div className="create-card">
-              <div className="create-card-header">
-                <h2>New Workspace</h2>
-                <p>Give your workspace a name and an optional project path.</p>
-              </div>
-              <form className="create-form" onSubmit={handleCreate}>
-                <span className="create-form-label">Name</span>
-                <input
-                  autoFocus
-                  className="create-form-input"
-                  value={newName}
-                  onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
-                  placeholder="e.g. My Project"
-                />
-                <span className="create-form-label">Project path</span>
-                <div className="create-path-row">
-                  <input
-                    className="create-form-input create-path-input"
-                    value={newPath}
-                    onChange={(e) => setNewPath(e.target.value)}
-                    placeholder="Choose a folder (optional)"
-                  />
-                  <button type="button" className="create-browse-btn" onClick={handleBrowse}>
-                    Browse
+    <>
+      <div className="app-layout">
+        <TitleBar />
+        <div className="app-body">
+            <WorkspaceSidebar
+              open={sidebarOpen}
+              onToggle={() => setSidebarOpen((v) => !v)}
+              onNewWorkspace={() => setShowCreateForm(true)}
+              onDeleteWorkspace={handleRequestDelete}
+            />
+            <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
+              {!sidebarOpen && (
+                <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              )}
+              {showCreateForm ? (
+                <div className="empty-state">
+                  <div className="create-card">
+                    <div className="create-card-header">
+                      <h2>New Workspace</h2>
+                      <p>Give your workspace a name and an optional project path.</p>
+                    </div>
+                    <form className="create-form" onSubmit={handleCreate}>
+                      <span className="create-form-label">Name</span>
+                      <input
+                        autoFocus
+                        className="create-form-input"
+                        value={newName}
+                        onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
+                        placeholder="e.g. My Project"
+                      />
+                      <span className="create-form-label">Project path</span>
+                      <div className="create-path-row">
+                        <input
+                          className="create-form-input create-path-input"
+                          value={newPath}
+                          onChange={(e) => setNewPath(e.target.value)}
+                          placeholder="Choose a folder (optional)"
+                        />
+                        <button type="button" className="create-browse-btn" onClick={handleBrowse}>
+                          Browse
+                        </button>
+                      </div>
+                      {createError && <div className="create-error">{createError}</div>}
+                      <div className="create-actions">
+                        <button type="submit" className="create-btn" disabled={!newName.trim()}>
+                          Create Workspace
+                        </button>
+                        <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              ) : !activeWorkspace ? (
+                <div className="empty-state">
+                  <div className="welcome-logo">
+                    <Logo size={64} />
+                  </div>
+                  <h2>Alpha Workspace</h2>
+                  <p className="empty-subtitle">A modern terminal workspace. Create your first workspace to get started.</p>
+                  <button onClick={() => setShowCreateForm(true)}>Create Workspace</button>
+                </div>
+              ) : !hasLayout ? (
+                <div className="empty-state">
+                  <div className="icon">&gt;_</div>
+                  <h2>{activeWorkspace.name}</h2>
+                  <p className="empty-subtitle">No terminals open in this workspace</p>
+                  <button onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)}>
+                    Open Terminal
                   </button>
                 </div>
-                {createError && <div className="create-error">{createError}</div>}
-                <div className="create-actions">
-                  <button type="submit" className="create-btn" disabled={!newName.trim()}>
-                    Create Workspace
-                  </button>
-                  <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
-                    Cancel
-                  </button>
-                </div>
-              </form>
+              ) : (
+                <>
+                  <TerminalTabs />
+                  <SplitView workspaceId={activeWorkspaceId!} />
+                </>
+              )}
             </div>
           </div>
-        ) : !activeWorkspace ? (
-          <div className="empty-state">
-            <div className="welcome-logo">
-              <Logo size={64} />
-            </div>
-            <h2>Alpha Workspace</h2>
-            <p className="empty-subtitle">A modern terminal workspace. Create your first workspace to get started.</p>
-            <button onClick={() => setShowCreateForm(true)}>Create Workspace</button>
+        </div>
+        {loading && (
+          <div className="loading-overlay">
+            <div className="loading-spinner" />
           </div>
-        ) : !hasLayout ? (
-          <div className="empty-state">
-            <div className="icon">&gt;_</div>
-            <h2>{activeWorkspace.name}</h2>
-            <p className="empty-subtitle">No terminals open in this workspace</p>
-            <button onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)}>
-              Open Terminal
-            </button>
-          </div>
-        ) : (
-          <>
-            <TerminalTabs />
-            <SplitView workspaceId={activeWorkspaceId!} />
-          </>
         )}
-      </div>
-    </div>
+        <ConfirmDialog
+          open={!!confirmDelete}
+          title="Delete Workspace"
+          message={`Are you sure you want to delete "${workspaces.find((w) => w.id === confirmDelete)?.name ?? ''}"? This action cannot be undone.`}
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setConfirmDelete(null)}
+        />
+      </>
+    )
+  }
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AppContent />
+    </ToastProvider>
   )
 }

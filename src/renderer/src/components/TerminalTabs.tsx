@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { useWorkspaceStore } from '../store/workspaceStore'
+import { TAB_COLORS } from '../types'
 
 export default function TerminalTabs() {
   const { terminals, activeWorkspaceId, addTerminal, removeTerminal, setDraggedTerminal, renameTerminal, reorderTerminals, focusTerminal, focusedTerminalId, draggedTerminalId } =
@@ -85,10 +86,11 @@ export default function TerminalTabs() {
 
   return (
     <div className="tab-bar" role="tablist">
-      {wsTerminals.map((t) => {
+      {wsTerminals.map((t, idx) => {
         const isFocused = focusedTerminalId === t.id
         const isEditing = editingId === t.id
         const isDropTarget = dropTargetId === t.id
+        const color = TAB_COLORS[idx % TAB_COLORS.length]
         return (
           <div
             key={t.id}
@@ -105,7 +107,9 @@ export default function TerminalTabs() {
             onDragLeave={(e) => handleDragLeave(e, t.id)}
             onDrop={(e) => handleDrop(e, t.id)}
             onDoubleClick={() => handleDoubleClick(t.id, t.name)}
+            style={{ '--tab-color': color } as React.CSSProperties}
           >
+            <span className="tab-indicator" style={{ background: color }} />
             {isEditing ? (
               <input
                 ref={editRef}

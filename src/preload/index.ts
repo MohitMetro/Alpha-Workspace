@@ -7,6 +7,11 @@ const api = {
   dialog: {
     selectDirectory: () => ipcRenderer.invoke('dialog:selectDirectory')
   },
+  window: {
+    minimize: () => ipcRenderer.invoke('window:minimize'),
+    maximize: () => ipcRenderer.invoke('window:maximize'),
+    close: () => ipcRenderer.invoke('window:close')
+  },
   workspace: {
     list: () => ipcRenderer.invoke('workspace:list'),
     create: (name: string, directory?: string) => ipcRenderer.invoke('workspace:create', name, directory),

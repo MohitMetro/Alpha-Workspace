@@ -3,7 +3,7 @@ import * as os from 'os'
 import { EventEmitter } from 'events'
 
 const shell = os.platform() === 'win32'
-  ? (process.env.COMSPEC || 'cmd.exe')
+  ? (process.env.PWSH || process.env.POWERSHELL || 'powershell.exe')
   : (process.env.SHELL || '/bin/bash')
 
 interface TerminalSession {
@@ -21,11 +21,15 @@ export function createTerminal(id: string, cwd?: string): TerminalSession {
 
   const emitter = new EventEmitter()
   const proc = pty.spawn(shell, [], {
-    name: 'xterm-color',
+    name: 'xterm-256color',
     cols: 80,
     rows: 24,
     cwd: cwd || process.env.HOME || process.env.USERPROFILE,
-    env: { ...process.env } as Record<string, string>
+    env: {
+      ...process.env,
+      TERM: 'xterm-256color',
+      TERM_PROGRAM: 'Alpha-Workspace'
+    } as Record<string, string>
   })
 
   proc.onData((data) => {
