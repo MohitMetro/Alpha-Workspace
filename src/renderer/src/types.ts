@@ -11,6 +11,13 @@ export interface TerminalTab {
   workspaceId: string
 }
 
+export type ThemeType = 'neon-noir' | 'dracula' | 'light' | 'oceanic' | 'monokai' | 'cyberpunk'
+
+export interface Settings {
+  theme: ThemeType
+  fontSize: number
+}
+
 export type SplitDir = 'h' | 'v'
 export type DropZone = 'left' | 'right' | 'top' | 'bottom' | 'center'
 

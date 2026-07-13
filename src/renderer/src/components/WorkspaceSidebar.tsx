@@ -7,6 +7,7 @@ interface SidebarProps {
   onToggle: () => void
   onNewWorkspace: () => void
   onDeleteWorkspace: (id: string) => void
+  onOpenSettings: () => void
 }
 
 const FolderIcon = () => (
@@ -19,7 +20,7 @@ const FolderIcon = () => (
   </svg>
 )
 
-export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace }: SidebarProps) {
+export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings }: SidebarProps) {
   const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -115,12 +116,20 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
         )}
       </div>
       <div className="sidebar-bottom-bar">
-        <button onClick={onNewWorkspace} title="New workspace (⌘N)">
-          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-            <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          New Workspace
-        </button>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button onClick={onNewWorkspace} title="New workspace (⌘N)">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+              <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            New Workspace
+          </button>
+          <button onClick={onOpenSettings} title="Settings (⌘,)" style={{ flex: '0 0 auto', padding: '7px' }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
         <div className="sidebar-kbd-hints">
           <span className="sidebar-kbd-hint-item">
             <span className="kbd-hint">⌘N</span>
