@@ -1,10 +1,25 @@
+import { execSync } from 'child_process'
 import * as pty from 'node-pty'
 import * as os from 'os'
 import { EventEmitter } from 'events'
 
-const shell = os.platform() === 'win32'
-  ? (process.env.PWSH || process.env.POWERSHELL || 'powershell.exe')
-  : (process.env.SHELL || '/bin/bash')
+function resolveShell(): { shell: string; args: string[] } {
+  if (os.platform() !== 'win32') {
+    return { shell: process.env.SHELL || '/bin/bash', args: ['--login'] }
+  }
+
+  if (process.env.PWSH) return { shell: process.env.PWSH, args: ['-NoLogo'] }
+  if (process.env.POWERSHELL) return { shell: process.env.POWERSHELL, args: ['-NoLogo'] }
+
+  try {
+    execSync('where pwsh.exe', { stdio: 'ignore' })
+    return { shell: 'pwsh.exe', args: ['-NoLogo'] }
+  } catch {
+    return { shell: 'powershell.exe', args: ['-NoLogo'] }
+  }
+}
+
+const { shell, args: shellArgs } = resolveShell()
 
 interface TerminalSession {
   id: string
@@ -20,11 +35,11 @@ export function createTerminal(id: string, cwd?: string): TerminalSession {
   if (existing) return existing
 
   const emitter = new EventEmitter()
-  const proc = pty.spawn(shell, [], {
+  const proc = pty.spawn(shell, shellArgs, {
     name: 'xterm-256color',
     cols: 80,
     rows: 24,
-    cwd: cwd || process.env.HOME || process.env.USERPROFILE,
+    cwd: cwd || os.homedir(),
     env: {
       ...process.env,
       TERM: 'xterm-256color',

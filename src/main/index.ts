@@ -2,6 +2,8 @@ import { app, BrowserWindow, ipcMain, dialog, nativeImage } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { v4 as uuid } from 'uuid'
+import { homedir } from 'os'
+import { execSync } from 'child_process'
 import {
   createTerminal,
   writeToTerminal,
@@ -22,6 +24,53 @@ let mainWindow: BrowserWindow | null = null
 const userDataPath = app.getPath('userData')
 const workspacesDir = join(userDataPath, 'workspaces')
 const workspacesFile = join(userDataPath, 'workspaces.json')
+
+const APP_NAME = 'alpha-workspace'
+
+// icon.png lives in resources/ during dev and is copied to resourcesPath (via
+// electron-builder extraResources) when packaged — check both.
+function resolveIconSource(): string | null {
+  const candidates = [
+    join(process.resourcesPath, 'icon.png'),
+    join(app.getAppPath(), 'resources', 'icon.png')
+  ]
+  return candidates.find(existsSync) ?? null
+}
+
+// GNOME (and most Linux DEs) render a running window's taskbar/dock icon from
+// the .desktop file matched via StartupWMClass, not from _NET_WM_ICON. Point
+// Icon= at the absolute PNG path: it works on X11 and Wayland, dev and packaged
+// (extraResources unpacks icon.png to a real file), and — unlike a themed icon
+// name — GNOME re-reads it when the file changes instead of serving a stale,
+// session-cached texture. The entry is rewritten on every launch so the path
+// stays correct even for AppImages that mount at a fresh location each run.
+function setupLinuxIcon(): void {
+  const src = resolveIconSource()
+  if (!src) return
+
+  const desktopDir = join(homedir(), '.local/share/applications')
+  mkdirSync(desktopDir, { recursive: true })
+  const exec = app.isPackaged
+    ? `"${process.execPath}"`
+    : `"${process.execPath}" "${app.getAppPath()}"`
+  writeFileSync(join(desktopDir, `${APP_NAME}.desktop`), `[Desktop Entry]
+Type=Application
+Name=Alpha Workspace
+Comment=A workspace manager with multiple embedded terminals
+Exec=${exec}
+Icon=${src}
+Terminal=false
+Categories=Development;Utility;
+StartupWMClass=${APP_NAME}
+StartupNotify=true
+`)
+  try { execSync(`update-desktop-database "${desktopDir}"`, { stdio: 'ignore', timeout: 3000 }) } catch {}
+}
+
+function loadIcon(): nativeImage {
+  const src = resolveIconSource()
+  return src ? nativeImage.createFromPath(src) : nativeImage.createEmpty()
+}
 
 function ensureWorkspacesFile(): void {
   if (!existsSync(workspacesDir)) {
@@ -47,6 +96,15 @@ function writeWorkspaces(workspaces: Workspace[]): void {
 }
 
 function createWindow(): void {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.alpha.workspace')
+  }
+
+  if (process.platform === 'linux') {
+    setupLinuxIcon()
+  }
+  const icon = loadIcon()
+
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
@@ -54,7 +112,7 @@ function createWindow(): void {
     minHeight: 600,
     title: 'Alpha Workspace',
     frame: false,
-    titleBarStyle: 'hidden',
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -62,6 +120,10 @@ function createWindow(): void {
       sandbox: false
     }
   })
+
+  if (!icon.isEmpty()) {
+    mainWindow.setIcon(icon)
+  }
 
   mainWindow.on('closed', () => {
     mainWindow = null
@@ -181,6 +243,8 @@ function registerIpcHandlers(): void {
     return true
   })
 }
+
+app.disableHardwareAcceleration()
 
 app.whenReady().then(() => {
   registerIpcHandlers()
