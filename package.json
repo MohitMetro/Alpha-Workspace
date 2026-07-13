@@ -11,7 +11,7 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit",
-    "postinstall": "electron-builder install-app-deps || echo 'Native rebuild skipped'"
+    "postinstall": "electron-builder install-app-deps"
   },
   "build": {
     "appId": "com.alpha.workspace",
@@ -22,20 +22,26 @@
     "files": [
       "out/**/*"
     ],
+    "extraResources": [
+      {
+        "from": "resources/icon.png",
+        "to": "icon.png"
+      }
+    ],
     "win": {
-      "icon": "resources/icon.svg"
+      "icon": "resources/icon.png"
     },
     "mac": {
-      "icon": "resources/icon.svg"
+      "icon": "resources/icon.png"
     },
     "linux": {
-      "icon": "resources/icon.svg"
+      "icon": "resources/icon.png",
+      "category": "Development"
     }
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/xterm": "^5.5.0",
-    "electron-store": "^8.2.0",
     "electron": "^33.0.0",
     "node-pty": "^1.1.0",
     "react": "^18.3.0",
