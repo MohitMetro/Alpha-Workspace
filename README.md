@@ -53,6 +53,8 @@ sudo snap install alpha-workspace_0.1.0-beta_amd64.snap --dangerous
 
 Extract the ZIP and run `Alpha Workspace.exe`.
 
+> **SmartScreen warning:** Windows may show "Microsoft Defender SmartScreen prevented an unrecognized app from starting" because the executable is not code-signed. Click **"More info"** then **"Run anyway"** to proceed. This is standard for unsigned Electron apps.
+
 ---
 
 ## Features
