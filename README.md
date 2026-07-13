@@ -1,45 +1,69 @@
 # Alpha Workspace
 
-A modern terminal workspace manager built with Electron, React, and TypeScript. Manage multiple workspaces with split-pane terminals, drag-to-split layout, and persistent sessions — all in a native-feeling desktop application.
+A modern, high-performance terminal workspace manager. Built with Electron, React, and TypeScript — Alpha Workspace provides a native desktop experience for managing multiple isolated workspaces with split-pane terminals, persistent sessions, and a polished glass-morphism UI.
 
-![Alpha Workspace](preview.png)
+<p align="center">
+  <img src="preview.png" alt="Alpha Workspace screenshot" width="800">
+</p>
+
+<p align="center">
+  <a href="https://github.com/MohitMetro/Alpha-Workspace/releases/tag/v0.1.0-beta"><img src="https://img.shields.io/badge/release-v0.1.0--beta-7c3aed?style=flat-square" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-06b6d4?style=flat-square" alt="License"></a>
+  <a href="#"><img src="https://img.shields.io/badge/electron-33-9f7bea?style=flat-square&logo=electron" alt="Electron"></a>
+  <a href="#"><img src="https://img.shields.io/badge/typescript-5.6-3178c6?style=flat-square&logo=typescript" alt="TypeScript"></a>
+  <a href="#"><img src="https://img.shields.io/badge/react-18-61dafb?style=flat-square&logo=react" alt="React"></a>
+</p>
+
+---
 
 ## Download
 
-[![GitHub release](https://img.shields.io/badge/release-v0.1.0--beta-blue)](https://github.com/MohitMetro/Alpha-Workspace/releases/tag/v0.1.0-beta)
+| Platform | Format | Link |
+|----------|--------|------|
+| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | AppImage | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha%20Workspace-0.1.0-beta.AppImage) |
+| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | Snap | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace_0.1.0-beta_amd64.snap) |
+| <img src="https://img.icons8.com/color/16/windows-10.png" height="16" valign="middle"> Windows | Portable ZIP | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha-Workspace-0.1.0-beta-win-x64.zip) |
 
-<a href="https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha%20Workspace-0.1.0-beta.AppImage"><img src="https://img.shields.io/badge/Linux-AppImage-blue?logo=linux" height="30"></a>
-<a href="https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace_0.1.0-beta_amd64.snap"><img src="https://img.shields.io/badge/Linux-Snap-blue?logo=snapcraft" height="30"></a>
-<a href="https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha-Workspace-0.1.0-beta-win-x64.zip"><img src="https://img.shields.io/badge/Windows-Zip-blue?logo=windows" height="30"></a>
-
-| Platform | File |
-|----------|------|
-| **Linux** | [`Alpha Workspace-0.1.0-beta.AppImage`](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha%20Workspace-0.1.0-beta.AppImage) (AppImage — recommended) |
-| **Linux** | [`alpha-workspace_0.1.0-beta_amd64.snap`](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace_0.1.0-beta_amd64.snap) (Snap) |
-| **Windows** | [`Alpha-Workspace-0.1.0-beta-win-x64.zip`](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha-Workspace-0.1.0-beta-win-x64.zip) (portable zip) |
+---
 
 ## Features
 
-- **Workspace management** — Create, rename, and switch between multiple isolated workspaces with ease
-- **Split-pane terminals** — Drag terminal tabs to split panes horizontally or vertically; resize panes by dragging gutters
-- **Tab-based navigation** — Reorder tabs via drag-and-drop, inline rename with double-click, close on hover
-- **macOS-style title bar** — Custom frameless window with traffic light controls (close, minimize, maximize)
-- **Keyboard shortcuts** — `Ctrl+N` new workspace, `` Ctrl+` `` new terminal, `Ctrl+W` close tab, `Ctrl+\` toggle sidebar
-- **Persistent sessions** — Terminals survive tab switches, layout changes, and workspace transitions
-- **Confirmation dialogs** — Prevents accidental workspace deletions
-- **Toast notifications** — Non-intrusive feedback on workspace creation and deletion
-- **Loading states** — Visual spinner overlay during initialization
-- **Error handling** — Graceful error feedback with user-friendly messages
-- **Theme** — One Dark Pro Darker color scheme with glass-morphism UI and smooth animations
+- **Workspace management** — Create, rename, and switch between isolated workspaces. Each workspace maintains its own terminal sessions, layout, and working directory.
+- **Split-pane terminals** — Drag terminal tabs onto pane edges to split horizontally or vertically. Resize panes by dragging the accent-colored gutters.
+- **Tab-based navigation** — Reorder tabs via drag-and-drop, inline rename on double-click, close on hover.
+- **Persistent sessions** — Terminals survive tab switches, layout changes, and workspace transitions without losing state.
+- **Theming** — Five handcrafted themes (Neon Noir, Dracula, Light, Oceanic, Monokai, Cyberpunk) with glass-morphism and smooth animations.
+- **Custom frameless window** — Native-feeling title bar with macOS traffic-light controls.
+- **Keyboard shortcuts** — Full set of keyboard-driven operations for power users.
+- **Confirmation dialogs** — Prevents accidental workspace deletions with two-step confirmation.
+- **Toast notifications** — Non-intrusive feedback for all operations.
+- **Loading states** — Skeleton spinner during initialization and workspace loading.
+
+---
+
+## Table of Contents
+
+- [Getting Started](#getting-started)
+- [Building for Distribution](#building-for-distribution)
+- [Architecture](#architecture)
+- [Usage](#usage)
+- [Keyboard Shortcuts](#keyboard-shortcuts)
+- [Themes](#themes)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
 
 ## Getting Started
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18 or later)
-- npm (included with Node.js)
+| Dependency | Version |
+|------------|---------|
+| [Node.js](https://nodejs.org/) | >= 18 |
+| npm | (included with Node.js) |
 
-### Install & Run (Development)
+### Quick Start
 
 ```bash
 # Clone the repository
@@ -49,50 +73,150 @@ cd Alpha-Workspace
 # Install dependencies
 npm install
 
-# Launch the app
+# Launch the development server
 npm run dev
 ```
 
-### Build for Distribution
+The dev server starts the Electron app with hot-reload enabled for the renderer process.
 
-```bash
-# Build the renderer & main process
-npm run build
+### Project Structure
 
-# Package for your platform
-npx electron-builder --linux   # Linux (AppImage + snap)
-npx electron-builder --win     # Windows (portable zip)
-npx electron-builder --mac     # macOS (DMG)
+```
+Alpha-Workspace/
+├── src/
+│   ├── main/            # Electron main process (IPC, terminal, window)
+│   ├── preload/         # Context bridge for secure renderer IPC
+│   └── renderer/        # React UI (components, store, styles)
+├── resources/           # App icons and static assets
+├── release/             # Packaged builds output
+├── electron.vite.config.ts
+└── package.json
 ```
 
-Packaged builds are written to the `release/` directory.
+---
+
+## Building for Distribution
+
+```bash
+# Compile all processes
+npm run build
+
+# Package for target platforms
+npx electron-builder --linux   # AppImage + snap
+npx electron-builder --win     # Portable ZIP
+npx electron-builder --mac     # DMG
+```
+
+Builds are written to the `release/` directory.
+
+---
 
 ## Architecture
 
-| Layer | Technology | Purpose |
-|-------|-----------|---------|
-| **Shell** | Electron | Desktop runtime with frameless window and IPC |
-| **UI** | React + TypeScript | Component-driven interface with type safety |
+| Layer | Technology | Role |
+|-------|-----------|------|
+| **Runtime** | Electron 33 | Desktop window management, IPC bridge, native OS integration |
+| **UI** | React 18 + TypeScript | Component-driven interface with full type safety |
 | **Terminal** | xterm.js + node-pty | Full 256-color terminal emulation with PTY backend |
-| **State** | Zustand | Lightweight global state management |
-| **Build** | electron-vite / Vite | Fast bundling for main, preload, and renderer processes |
+| **State** | Zustand | Lightweight, hook-driven global state management |
+| **Build** | electron-vite + Vite | Fast bundling for all three Electron processes |
+
+### Process Model
+
+```
+┌─────────────────────────────────────────────────────┐
+│                  Main Process                       │
+│  ┌──────────┐  ┌──────────┐  ┌───────────────────┐ │
+│  │ Terminal │  │   IPC    │  │ Workspace Manager │ │
+│  │  (PTY)   │  │ Handler  │  │   (JSON Store)    │ │
+│  └──────────┘  └──────────┘  └───────────────────┘ │
+└──────────────────────┬──────────────────────────────┘
+                       │ contextBridge (preload)
+┌──────────────────────┴──────────────────────────────┐
+│                 Renderer Process                    │
+│  ┌──────────┐  ┌──────────┐  ┌───────────────────┐ │
+│  │   React  │  │  Zustand │  │   xterm.js        │ │
+│  │  App     │  │  Store   │  │   Terminals       │ │
+│  └──────────┘  └──────────┘  └───────────────────┘ │
+└─────────────────────────────────────────────────────┘
+```
+
+---
 
 ## Usage
 
-- **Workspaces** — Create via the sidebar or `Ctrl+N`. Switch, rename (double-click), or delete (hover + ×).
-- **Terminals** — Open via `` Ctrl+` `` or the **+** tab button. Rename with double-click, reorder by dragging, close with `Ctrl+W`.
-- **Split panes** — Drag a tab onto another pane's edge to split. Drag gutters to resize. Use the toolbar to expand to fullscreen.
-- **Terminal interactions** — Right-click for Copy, Paste, and Select All options.
+### Workspaces
+
+| Action | Method |
+|--------|--------|
+| Create | Click **+ New Workspace** in the sidebar or press `Ctrl+N` |
+| Switch | Click a workspace in the sidebar |
+| Rename | Double-click a workspace name |
+| Delete | Hover a workspace and click the **×** button |
+| Toggle sidebar | Press `Ctrl+\` |
+
+### Terminals
+
+| Action | Method |
+|--------|--------|
+| Open | Press `` Ctrl+` `` or click the **+** tab button |
+| Rename | Double-click the tab name |
+| Reorder | Drag and drop tabs |
+| Close | Press `Ctrl+W` or click the **×** on hover |
+| Split pane | Drag a tab onto a pane edge (left/right/top/bottom) |
+| Resize pane | Drag the gutter between panes |
+
+### Terminal Interactions
+
+- **Right-click** for context menu with Copy, Paste, and Select All
+- Standard terminal keyboard shortcuts work as expected
+
+---
 
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
-| `Ctrl + N` | Create a new workspace |
-| `` Ctrl + ` `` | Open a new terminal in the active workspace |
-| `Ctrl + W` | Close the last terminal tab |
-| `Ctrl + \` | Toggle the sidebar |
+| `Ctrl + N` | New workspace |
+| `` Ctrl + ` `` | New terminal |
+| `Ctrl + W` | Close last terminal |
+| `Ctrl + \` | Toggle sidebar |
+
+---
+
+## Themes
+
+Alpha Workspace ships with six handcrafted themes:
+
+| Theme | Description | Accent |
+|-------|-------------|--------|
+| **Neon Noir** (default) | Dark violet-cyan gradient | `#7c3aed` → `#06b6d4` |
+| **Dracula** | Classic Dracula purple-pink | `#bd93f9` → `#ff79c6` |
+| **Light** | Clean light theme | `#6d28d9` → `#0284c7` |
+| **Oceanic** | Ocean-inspired blue-teal | `#5fb3b3` → `#6699cc` |
+| **Monokai** | Monokai green-orange | `#a6e22e` → `#fd971f` |
+| **Cyberpunk** | Neon pink-cyan on deep black | `#ff0055` → `#00ffcc` |
+
+---
+
+## Contributing
+
+Contributions are welcome! Please follow these guidelines:
+
+1. Fork the repository and create a feature branch from `main`.
+2. Make your changes, ensuring TypeScript type-check passes (`npm run typecheck`).
+3. Test your changes by running the app in development mode (`npm run dev`).
+4. Submit a pull request with a clear description of the changes.
+
+### Development Notes
+
+- The main process entry point is `src/main/index.ts`.
+- IPC handlers are registered in `src/main/index.ts` via `ipcMain.handle`.
+- The React app lives in `src/renderer/src/`.
+- State management uses Zustand in `src/renderer/src/store/workspaceStore.ts`.
+
+---
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) — see [LICENSE](LICENSE) for details.
