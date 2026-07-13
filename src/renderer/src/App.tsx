@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useWorkspaceStore } from './store/workspaceStore'
 import WorkspaceSidebar from './components/WorkspaceSidebar'
 import TerminalTabs from './components/TerminalTabs'
@@ -14,6 +14,11 @@ function AppContent() {
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
   const { addToast } = useToast()
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try { return parseInt(localStorage.getItem('alpha-sidebar-width') || '240', 10) }
+    catch { return 240 }
+  })
+  const [isResizing, setIsResizing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
@@ -50,6 +55,11 @@ function AppContent() {
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
   }, [activeWorkspaceId, addTerminal])
+
+  const handleSidebarResize = useCallback((width: number) => {
+    setSidebarWidth(width)
+    localStorage.setItem('alpha-sidebar-width', String(width))
+  }, [])
 
   useEffect(() => {
     const canvas = document.createElement('canvas')
@@ -133,13 +143,17 @@ function AppContent() {
     <>
       <div className="app-layout">
         <TitleBar />
-        <div className="app-body">
+        <div className="app-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
             <WorkspaceSidebar
               open={sidebarOpen}
               onToggle={() => setSidebarOpen((v) => !v)}
               onNewWorkspace={() => setShowCreateForm(true)}
               onDeleteWorkspace={handleRequestDelete}
               onOpenSettings={() => setShowSettings(true)}
+              width={sidebarWidth}
+              onResize={handleSidebarResize}
+              onResizeStart={() => setIsResizing(true)}
+              onResizeEnd={() => setIsResizing(false)}
             />
             <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
               {!sidebarOpen && (

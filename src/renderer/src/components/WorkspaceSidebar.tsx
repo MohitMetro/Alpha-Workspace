@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import Logo from './Logo'
 
@@ -8,6 +8,10 @@ interface SidebarProps {
   onNewWorkspace: () => void
   onDeleteWorkspace: (id: string) => void
   onOpenSettings: () => void
+  width: number
+  onResize: (width: number) => void
+  onResizeStart: () => void
+  onResizeEnd: () => void
 }
 
 const FolderIcon = () => (
@@ -20,9 +24,37 @@ const FolderIcon = () => (
   </svg>
 )
 
-export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings }: SidebarProps) {
+const MIN_SIDEBAR_WIDTH = 160
+const MAX_SIDEBAR_WIDTH = 500
+
+export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd }: SidebarProps) {
   const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
+
+  const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    const startX = e.clientX
+    const startWidth = width
+    onResizeStart()
+
+    const onMouseMove = (e: MouseEvent) => {
+      const newWidth = Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, startWidth + e.clientX - startX))
+      onResize(newWidth)
+    }
+
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      onResizeEnd()
+    }
+
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+  }, [width, onResize, onResizeStart, onResizeEnd])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const editRef = useRef<HTMLInputElement>(null)
@@ -57,7 +89,8 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
   }
 
   return (
-    <div className={`sidebar${!open ? ' closed' : ''}`}>
+    <div className={`sidebar${!open ? ' closed' : ''}`} style={{ width, minWidth: width }}>
+      {open && <div className="sidebar-resize-handle" onMouseDown={handleResizeMouseDown} />}
       <div className="sidebar-header">
         <div className="logo-wrapper">
           <Logo size={20} />
