@@ -9,6 +9,16 @@ interface SidebarProps {
   onDeleteWorkspace: (id: string) => void
 }
 
+const FolderIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+    <path
+      d="M1 3.5C1 2.67 1.67 2 2.5 2H4.5L5.5 3H9.5C10.33 3 11 3.67 11 4.5V8.5C11 9.33 10.33 10 9.5 10H2.5C1.67 10 1 9.33 1 8.5V3.5Z"
+      fill="currentColor"
+      opacity="0.7"
+    />
+  </svg>
+)
+
 export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace }: SidebarProps) {
   const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
@@ -52,7 +62,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
           <Logo size={20} />
           <span className="sidebar-title">Alpha Workspace</span>
         </div>
-        <button className="sidebar-toggle" onClick={onToggle} title="Toggle sidebar">
+        <button className="sidebar-toggle" onClick={onToggle} title="Toggle sidebar (Ctrl+\)">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M9 3L5 7l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -70,6 +80,9 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
             onClick={() => setActiveWorkspace(ws.id)}
             onDoubleClick={() => handleDoubleClick(ws)}
           >
+            <span className="ws-icon">
+              <FolderIcon />
+            </span>
             {editingId === ws.id ? (
               <input
                 ref={editRef}
@@ -97,17 +110,27 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
         ))}
         {workspaces.length === 0 && (
           <div className="sidebar-empty">
-            No workspaces yet<br />Click + to create one
+            No workspaces yet<br />Click <strong>+ New Workspace</strong> below
           </div>
         )}
       </div>
       <div className="sidebar-bottom-bar">
-        <button onClick={onNewWorkspace} title="New workspace">
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <button onClick={onNewWorkspace} title="New workspace (⌘N)">
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+            <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           New Workspace
         </button>
+        <div className="sidebar-kbd-hints">
+          <span className="sidebar-kbd-hint-item">
+            <span className="kbd-hint">⌘N</span>
+            <span style={{ fontSize: 9, color: 'var(--label-quaternary)' }}>new</span>
+          </span>
+          <span className="sidebar-kbd-hint-item">
+            <span className="kbd-hint">⌃\</span>
+            <span style={{ fontSize: 9, color: 'var(--label-quaternary)' }}>toggle</span>
+          </span>
+        </div>
       </div>
     </div>
   )

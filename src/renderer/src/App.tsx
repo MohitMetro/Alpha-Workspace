@@ -185,17 +185,18 @@ function AppContent() {
               ) : !activeWorkspace ? (
                 <div className="empty-state">
                   <div className="welcome-logo">
-                    <Logo size={64} />
+                    <div className="welcome-logo-ring" />
+                    <Logo size={72} />
                   </div>
-                  <h2>Alpha Workspace</h2>
-                  <p className="empty-subtitle">A modern terminal workspace. Create your first workspace to get started.</p>
+                  <h2 className="gradient-text">Alpha Workspace</h2>
+                  <p className="empty-subtitle">A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
                   <button onClick={() => setShowCreateForm(true)}>Create Workspace</button>
                 </div>
               ) : !hasLayout ? (
                 <div className="empty-state">
                   <div className="icon">&gt;_</div>
                   <h2>{activeWorkspace.name}</h2>
-                  <p className="empty-subtitle">No terminals open in this workspace</p>
+                  <p className="empty-subtitle">No terminals open yet.<br />Open one to start working.</p>
                   <button onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)}>
                     Open Terminal
                   </button>

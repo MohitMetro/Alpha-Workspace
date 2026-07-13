@@ -22,7 +22,10 @@ export default function ConfirmDialog({
   return (
     <div className="confirm-overlay" onClick={onCancel}>
       <div className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
-        <h3 className="confirm-title">{title}</h3>
+        <div className="confirm-header">
+          <div className="confirm-icon">⚠️</div>
+          <h3 className="confirm-title">{title}</h3>
+        </div>
         <p className="confirm-message">{message}</p>
         <div className="confirm-actions">
           <button className="confirm-btn confirm-cancel" onClick={onCancel}>
