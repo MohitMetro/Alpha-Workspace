@@ -1,6 +1,6 @@
 {
   "name": "alpha-workspace",
-  "version": "0.1.0",
+  "version": "0.1.0-beta",
   "description": "A workspace manager with multiple embedded terminals",
   "main": "./out/main/index.js",
   "bin": {

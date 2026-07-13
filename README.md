@@ -8,6 +8,10 @@ A modern terminal workspace manager built with Electron, React, and TypeScript. 
 
 [![GitHub release](https://img.shields.io/badge/release-v0.1.0--beta-blue)](https://github.com/MohitMetro/Alpha-Workspace/releases/tag/v0.1.0-beta)
 
+<a href="https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha%20Workspace-0.1.0-beta.AppImage"><img src="https://img.shields.io/badge/Linux-AppImage-blue?logo=linux" height="30"></a>
+<a href="https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace_0.1.0-beta_amd64.snap"><img src="https://img.shields.io/badge/Linux-Snap-blue?logo=snapcraft" height="30"></a>
+<a href="https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha-Workspace-0.1.0-beta-win-x64.zip"><img src="https://img.shields.io/badge/Windows-Zip-blue?logo=windows" height="30"></a>
+
 | Platform | File |
 |----------|------|
 | **Linux** | [`Alpha Workspace-0.1.0-beta.AppImage`](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha%20Workspace-0.1.0-beta.AppImage) (AppImage — recommended) |
