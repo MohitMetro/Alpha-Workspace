@@ -51,7 +51,7 @@ function setupLinuxIcon(): void {
   const desktopDir = join(homedir(), '.local/share/applications')
   mkdirSync(desktopDir, { recursive: true })
   const exec = app.isPackaged
-    ? `"${process.execPath}"`
+    ? `"${process.execPath}" --no-sandbox`
     : `"${process.execPath}" "${app.getAppPath()}"`
   writeFileSync(join(desktopDir, `${APP_NAME}.desktop`), `[Desktop Entry]
 Type=Application
