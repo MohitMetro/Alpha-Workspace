@@ -20,9 +20,9 @@ A modern, high-performance terminal workspace manager. Built with Electron, Reac
 
 | Platform | Format | Link |
 |----------|--------|------|
-| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | AppImage | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha%20Workspace-0.1.0-beta.AppImage) |
-| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | Snap | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace_0.1.0-beta_amd64.snap) |
-| <img src="https://img.icons8.com/color/16/windows-10.png" height="16" valign="middle"> Windows | Portable ZIP | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha-Workspace-0.1.0-beta-win-x64.zip) |
+| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | AppImage | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-linux-x64.AppImage) |
+| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | Snap | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-linux-x64.snap) |
+| <img src="https://img.icons8.com/color/16/windows-10.png" height="16" valign="middle"> Windows | Portable ZIP | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-win-x64.zip) |
 
 ---
 

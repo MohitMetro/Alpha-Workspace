@@ -16,6 +16,7 @@
   "build": {
     "appId": "com.alpha.workspace",
     "productName": "Alpha Workspace",
+    "artifactName": "alpha-workspace-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "release"
     },
@@ -29,14 +30,18 @@
       }
     ],
     "win": {
-      "icon": "resources/icon.png"
+      "icon": "resources/icon.png",
+      "target": ["zip"]
     },
     "mac": {
-      "icon": "resources/icon.png"
+      "icon": "resources/icon.png",
+      "target": ["dmg"]
     },
     "linux": {
       "icon": "resources/icon.png",
-      "category": "Development"
+      "category": "Development",
+      "target": ["AppImage", "snap"],
+      "executableArgs": ["--no-sandbox"]
     }
   },
   "dependencies": {
