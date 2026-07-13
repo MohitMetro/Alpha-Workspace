@@ -40,7 +40,7 @@
     "linux": {
       "icon": "resources/icon.png",
       "category": "Development",
-      "target": ["AppImage", "snap"],
+      "target": ["AppImage", "snap", "tar.gz"],
       "executableArgs": ["--no-sandbox"]
     }
   },

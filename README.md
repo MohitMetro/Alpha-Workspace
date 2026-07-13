@@ -21,8 +21,37 @@ A modern, high-performance terminal workspace manager. Built with Electron, Reac
 | Platform | Format | Link |
 |----------|--------|------|
 | <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | AppImage | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-linux-x64.AppImage) |
+| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | tar.gz | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-linux-x64.tar.gz) |
 | <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | Snap | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-linux-x64.snap) |
 | <img src="https://img.icons8.com/color/16/windows-10.png" height="16" valign="middle"> Windows | Portable ZIP | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-win-x64.zip) |
+
+---
+
+## Installation
+
+### Linux
+
+**AppImage** (recommended)
+```bash
+chmod +x alpha-workspace-0.1.0-beta-linux-x64.AppImage
+./alpha-workspace-0.1.0-beta-linux-x64.AppImage
+```
+
+**tar.gz** (for manual install)
+```bash
+tar -xzf alpha-workspace-0.1.0-beta-linux-x64.tar.gz
+cd alpha-workspace-0.1.0-beta-linux-x64
+./alpha-workspace
+```
+
+**Snap**
+```bash
+sudo snap install alpha-workspace_0.1.0-beta_amd64.snap --dangerous
+```
+
+### Windows
+
+Extract the ZIP and run `Alpha Workspace.exe`.
 
 ---
 
