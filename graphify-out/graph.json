@@ -9,9 +9,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L1",
       "_origin": "ast",
+      "id": "bin_cli",
       "community": 10,
-      "norm_label": "cli.js",
-      "id": "bin_cli"
+      "norm_label": "cli.js"
     },
     {
       "label": "path",
@@ -19,9 +19,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L2",
       "_origin": "ast",
+      "id": "bin_cli_path",
       "community": 10,
-      "norm_label": "path",
-      "id": "bin_cli_path"
+      "norm_label": "path"
     },
     {
       "label": "{ spawn }",
@@ -29,9 +29,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L3",
       "_origin": "ast",
+      "id": "bin_cli_spawn",
       "community": 10,
-      "norm_label": "{ spawn }",
-      "id": "bin_cli_spawn"
+      "norm_label": "{ spawn }"
     },
     {
       "label": "getElectronPath()",
@@ -39,9 +39,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L5",
       "_origin": "ast",
+      "id": "bin_cli_getelectronpath",
       "community": 10,
-      "norm_label": "getelectronpath()",
-      "id": "bin_cli_getelectronpath"
+      "norm_label": "getelectronpath()"
     },
     {
       "label": "appDir",
@@ -49,9 +49,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L12",
       "_origin": "ast",
+      "id": "bin_cli_appdir",
       "community": 10,
-      "norm_label": "appdir",
-      "id": "bin_cli_appdir"
+      "norm_label": "appdir"
     },
     {
       "label": "args",
@@ -59,9 +59,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L13",
       "_origin": "ast",
+      "id": "bin_cli_args",
       "community": 10,
-      "norm_label": "args",
-      "id": "bin_cli_args"
+      "norm_label": "args"
     },
     {
       "label": "child",
@@ -69,9 +69,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L15",
       "_origin": "ast",
+      "id": "bin_cli_child",
       "community": 10,
-      "norm_label": "child",
-      "id": "bin_cli_child"
+      "norm_label": "child"
     },
     {
       "label": "electron.vite.config.ts",
@@ -79,459 +79,9 @@
       "source_file": "electron.vite.config.ts",
       "source_location": "L1",
       "_origin": "ast",
+      "id": "electron_vite_config",
       "community": 16,
-      "norm_label": "electron.vite.config.ts",
-      "id": "electron_vite_config"
-    },
-    {
-      "label": "index.ts",
-      "file_type": "code",
-      "source_file": "src/preload/index.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "index.ts",
-      "id": "src_preload_index"
-    },
-    {
-      "label": "api",
-      "file_type": "code",
-      "source_file": "src/preload/index.ts",
-      "source_location": "L3",
-      "_origin": "ast",
-      "community": 14,
-      "norm_label": "api",
-      "id": "src_preload_index_api"
-    },
-    {
-      "label": "main.tsx",
-      "file_type": "code",
-      "source_file": "src/renderer/src/main.tsx",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 2,
-      "norm_label": "main.tsx",
-      "id": "src_renderer_src_main"
-    },
-    {
-      "label": "tsconfig.json",
-      "file_type": "code",
-      "source_file": "tsconfig.json",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 11,
-      "norm_label": "tsconfig.json",
-      "id": "tsconfig"
-    },
-    {
-      "label": "files",
-      "file_type": "code",
-      "source_file": "tsconfig.json",
-      "source_location": "L2",
-      "_origin": "ast",
-      "community": 11,
-      "norm_label": "files",
-      "id": "tsconfig_files"
-    },
-    {
-      "label": "references",
-      "file_type": "code",
-      "source_file": "tsconfig.json",
-      "source_location": "L3",
-      "_origin": "ast",
-      "community": 11,
-      "norm_label": "references",
-      "id": "tsconfig_references"
-    },
-    {
-      "label": "tsconfig.node.json",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "tsconfig.node.json",
-      "id": "tsconfig_node"
-    },
-    {
-      "label": "compilerOptions",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L2",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "compileroptions",
-      "id": "tsconfig_node_compileroptions"
-    },
-    {
-      "label": "composite",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L3",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "composite",
-      "id": "tsconfig_node_compileroptions_composite"
-    },
-    {
-      "label": "module",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L4",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "module",
-      "id": "tsconfig_node_compileroptions_module"
-    },
-    {
-      "label": "moduleResolution",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L5",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "moduleresolution",
-      "id": "tsconfig_node_compileroptions_moduleresolution"
-    },
-    {
-      "label": "target",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L6",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "target",
-      "id": "tsconfig_node_compileroptions_target"
-    },
-    {
-      "label": "outDir",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L7",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "outdir",
-      "id": "tsconfig_node_compileroptions_outdir"
-    },
-    {
-      "label": "rootDir",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L8",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "rootdir",
-      "id": "tsconfig_node_compileroptions_rootdir"
-    },
-    {
-      "label": "strict",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L9",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "strict",
-      "id": "tsconfig_node_compileroptions_strict"
-    },
-    {
-      "label": "esModuleInterop",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L10",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "esmoduleinterop",
-      "id": "tsconfig_node_compileroptions_esmoduleinterop"
-    },
-    {
-      "label": "skipLibCheck",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L11",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "skiplibcheck",
-      "id": "tsconfig_node_compileroptions_skiplibcheck"
-    },
-    {
-      "label": "forceConsistentCasingInFileNames",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L12",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "forceconsistentcasinginfilenames",
-      "id": "tsconfig_node_compileroptions_forceconsistentcasinginfilenames"
-    },
-    {
-      "label": "resolveJsonModule",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L13",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "resolvejsonmodule",
-      "id": "tsconfig_node_compileroptions_resolvejsonmodule"
-    },
-    {
-      "label": "allowSyntheticDefaultImports",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L14",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "allowsyntheticdefaultimports",
-      "id": "tsconfig_node_compileroptions_allowsyntheticdefaultimports"
-    },
-    {
-      "label": "include",
-      "file_type": "code",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L16",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "include",
-      "id": "tsconfig_node_include"
-    },
-    {
-      "label": "src/main/**/*",
-      "file_type": "concept",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L16",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "src/main/**/*",
-      "id": "ref_src_main"
-    },
-    {
-      "label": "src/preload/**/*",
-      "file_type": "concept",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L16",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "src/preload/**/*",
-      "id": "ref_src_preload"
-    },
-    {
-      "label": "electron.vite.config.ts",
-      "file_type": "concept",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L16",
-      "_origin": "ast",
-      "community": 6,
-      "norm_label": "electron.vite.config.ts",
-      "id": "ref_electron_vite_config_ts"
-    },
-    {
-      "label": "tsconfig.web.json",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L1",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "tsconfig.web.json",
-      "id": "tsconfig_web"
-    },
-    {
-      "label": "compilerOptions",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L2",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "compileroptions",
-      "id": "tsconfig_web_compileroptions"
-    },
-    {
-      "label": "composite",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L3",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "composite",
-      "id": "tsconfig_web_compileroptions_composite"
-    },
-    {
-      "label": "module",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L4",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "module",
-      "id": "tsconfig_web_compileroptions_module"
-    },
-    {
-      "label": "moduleResolution",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L5",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "moduleresolution",
-      "id": "tsconfig_web_compileroptions_moduleresolution"
-    },
-    {
-      "label": "target",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L6",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "target",
-      "id": "tsconfig_web_compileroptions_target"
-    },
-    {
-      "label": "jsx",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L7",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "jsx",
-      "id": "tsconfig_web_compileroptions_jsx"
-    },
-    {
-      "label": "outDir",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L8",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "outdir",
-      "id": "tsconfig_web_compileroptions_outdir"
-    },
-    {
-      "label": "rootDir",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L9",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "rootdir",
-      "id": "tsconfig_web_compileroptions_rootdir"
-    },
-    {
-      "label": "strict",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L10",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "strict",
-      "id": "tsconfig_web_compileroptions_strict"
-    },
-    {
-      "label": "esModuleInterop",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L11",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "esmoduleinterop",
-      "id": "tsconfig_web_compileroptions_esmoduleinterop"
-    },
-    {
-      "label": "skipLibCheck",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L12",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "skiplibcheck",
-      "id": "tsconfig_web_compileroptions_skiplibcheck"
-    },
-    {
-      "label": "forceConsistentCasingInFileNames",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L13",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "forceconsistentcasinginfilenames",
-      "id": "tsconfig_web_compileroptions_forceconsistentcasinginfilenames"
-    },
-    {
-      "label": "resolveJsonModule",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L14",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "resolvejsonmodule",
-      "id": "tsconfig_web_compileroptions_resolvejsonmodule"
-    },
-    {
-      "label": "allowSyntheticDefaultImports",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L15",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "allowsyntheticdefaultimports",
-      "id": "tsconfig_web_compileroptions_allowsyntheticdefaultimports"
-    },
-    {
-      "label": "lib",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L16",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "lib",
-      "id": "tsconfig_web_compileroptions_lib"
-    },
-    {
-      "label": "ESNext",
-      "file_type": "concept",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L16",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "esnext",
-      "id": "ref_esnext"
-    },
-    {
-      "label": "DOM",
-      "file_type": "concept",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L16",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "dom",
-      "id": "ref_dom"
-    },
-    {
-      "label": "DOM.Iterable",
-      "file_type": "concept",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L16",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "dom.iterable",
-      "id": "ref_dom_iterable"
-    },
-    {
-      "label": "include",
-      "file_type": "code",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L18",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "include",
-      "id": "tsconfig_web_include"
-    },
-    {
-      "label": "src/renderer/src/**/*",
-      "file_type": "concept",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L18",
-      "_origin": "ast",
-      "community": 3,
-      "norm_label": "src/renderer/src/**/*",
-      "id": "ref_src_renderer_src"
+      "norm_label": "electron.vite.config.ts"
     },
     {
       "label": "package.json",
@@ -1394,6 +944,26 @@
       "norm_label": "listterminals()"
     },
     {
+      "label": "index.ts",
+      "file_type": "code",
+      "source_file": "src/preload/index.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "src_preload_index",
+      "community": 14,
+      "norm_label": "index.ts"
+    },
+    {
+      "label": "api",
+      "file_type": "code",
+      "source_file": "src/preload/index.ts",
+      "source_location": "L3",
+      "_origin": "ast",
+      "id": "src_preload_index_api",
+      "community": 14,
+      "norm_label": "api"
+    },
+    {
       "label": "App.tsx",
       "file_type": "code",
       "source_file": "src/renderer/src/App.tsx",
@@ -1804,6 +1374,16 @@
       "norm_label": "workspacesidebar()"
     },
     {
+      "label": "main.tsx",
+      "file_type": "code",
+      "source_file": "src/renderer/src/main.tsx",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "src_renderer_src_main",
+      "community": 2,
+      "norm_label": "main.tsx"
+    },
+    {
       "label": "workspaceStore.ts",
       "file_type": "code",
       "source_file": "src/renderer/src/store/workspaceStore.ts",
@@ -2134,14 +1714,794 @@
       "norm_label": "window"
     },
     {
+      "label": "tsconfig.json",
+      "file_type": "code",
+      "source_file": "tsconfig.json",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_json",
+      "community": 18,
+      "norm_label": "tsconfig.json"
+    },
+    {
+      "label": "files",
+      "file_type": "code",
+      "source_file": "tsconfig.json",
+      "source_location": "L2",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_files",
+      "community": 18,
+      "norm_label": "files"
+    },
+    {
+      "label": "references",
+      "file_type": "code",
+      "source_file": "tsconfig.json",
+      "source_location": "L3",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_references",
+      "community": 18,
+      "norm_label": "references"
+    },
+    {
+      "label": "tsconfig.node.json",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_json",
+      "community": 6,
+      "norm_label": "tsconfig.node.json"
+    },
+    {
+      "label": "compilerOptions",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L2",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "community": 6,
+      "norm_label": "compileroptions"
+    },
+    {
+      "label": "composite",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L3",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_composite",
+      "community": 6,
+      "norm_label": "composite"
+    },
+    {
+      "label": "module",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L4",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_module",
+      "community": 6,
+      "norm_label": "module"
+    },
+    {
+      "label": "moduleResolution",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L5",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_moduleresolution",
+      "community": 6,
+      "norm_label": "moduleresolution"
+    },
+    {
+      "label": "target",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L6",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_target",
+      "community": 6,
+      "norm_label": "target"
+    },
+    {
+      "label": "outDir",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L7",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_outdir",
+      "community": 6,
+      "norm_label": "outdir"
+    },
+    {
+      "label": "rootDir",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L8",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_rootdir",
+      "community": 6,
+      "norm_label": "rootdir"
+    },
+    {
+      "label": "strict",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L9",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_strict",
+      "community": 6,
+      "norm_label": "strict"
+    },
+    {
+      "label": "esModuleInterop",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L10",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_esmoduleinterop",
+      "community": 6,
+      "norm_label": "esmoduleinterop"
+    },
+    {
+      "label": "skipLibCheck",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L11",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_skiplibcheck",
+      "community": 6,
+      "norm_label": "skiplibcheck"
+    },
+    {
+      "label": "forceConsistentCasingInFileNames",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L12",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_forceconsistentcasinginfilenames",
+      "community": 6,
+      "norm_label": "forceconsistentcasinginfilenames"
+    },
+    {
+      "label": "resolveJsonModule",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L13",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_resolvejsonmodule",
+      "community": 6,
+      "norm_label": "resolvejsonmodule"
+    },
+    {
+      "label": "allowSyntheticDefaultImports",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_allowsyntheticdefaultimports",
+      "community": 6,
+      "norm_label": "allowsyntheticdefaultimports"
+    },
+    {
+      "label": "include",
+      "file_type": "code",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_include",
+      "community": 6,
+      "norm_label": "include"
+    },
+    {
+      "label": "src/main/**/*",
+      "file_type": "concept",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "ref_src_main",
+      "community": 6,
+      "norm_label": "src/main/**/*"
+    },
+    {
+      "label": "src/preload/**/*",
+      "file_type": "concept",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "ref_src_preload",
+      "community": 6,
+      "norm_label": "src/preload/**/*"
+    },
+    {
+      "label": "electron.vite.config.ts",
+      "file_type": "concept",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "ref_electron_vite_config_ts",
+      "community": 6,
+      "norm_label": "electron.vite.config.ts"
+    },
+    {
+      "label": "tsconfig.web.json",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_json",
+      "community": 3,
+      "norm_label": "tsconfig.web.json"
+    },
+    {
+      "label": "compilerOptions",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L2",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "community": 3,
+      "norm_label": "compileroptions"
+    },
+    {
+      "label": "composite",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L3",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_composite",
+      "community": 3,
+      "norm_label": "composite"
+    },
+    {
+      "label": "module",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L4",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_module",
+      "community": 3,
+      "norm_label": "module"
+    },
+    {
+      "label": "moduleResolution",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L5",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_moduleresolution",
+      "community": 3,
+      "norm_label": "moduleresolution"
+    },
+    {
+      "label": "target",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L6",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_target",
+      "community": 3,
+      "norm_label": "target"
+    },
+    {
+      "label": "jsx",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L7",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_jsx",
+      "community": 3,
+      "norm_label": "jsx"
+    },
+    {
+      "label": "outDir",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L8",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_outdir",
+      "community": 3,
+      "norm_label": "outdir"
+    },
+    {
+      "label": "rootDir",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L9",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_rootdir",
+      "community": 3,
+      "norm_label": "rootdir"
+    },
+    {
+      "label": "strict",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L10",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_strict",
+      "community": 3,
+      "norm_label": "strict"
+    },
+    {
+      "label": "esModuleInterop",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L11",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_esmoduleinterop",
+      "community": 3,
+      "norm_label": "esmoduleinterop"
+    },
+    {
+      "label": "skipLibCheck",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L12",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_skiplibcheck",
+      "community": 3,
+      "norm_label": "skiplibcheck"
+    },
+    {
+      "label": "forceConsistentCasingInFileNames",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L13",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_forceconsistentcasinginfilenames",
+      "community": 3,
+      "norm_label": "forceconsistentcasinginfilenames"
+    },
+    {
+      "label": "resolveJsonModule",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_resolvejsonmodule",
+      "community": 3,
+      "norm_label": "resolvejsonmodule"
+    },
+    {
+      "label": "allowSyntheticDefaultImports",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L15",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_allowsyntheticdefaultimports",
+      "community": 3,
+      "norm_label": "allowsyntheticdefaultimports"
+    },
+    {
+      "label": "lib",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_lib",
+      "community": 3,
+      "norm_label": "lib"
+    },
+    {
+      "label": "ESNext",
+      "file_type": "concept",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "ref_esnext",
+      "community": 3,
+      "norm_label": "esnext"
+    },
+    {
+      "label": "DOM",
+      "file_type": "concept",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "ref_dom",
+      "community": 3,
+      "norm_label": "dom"
+    },
+    {
+      "label": "DOM.Iterable",
+      "file_type": "concept",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "ref_dom_iterable",
+      "community": 3,
+      "norm_label": "dom.iterable"
+    },
+    {
+      "label": "include",
+      "file_type": "code",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L18",
+      "_origin": "ast",
+      "id": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_include",
+      "community": 3,
+      "norm_label": "include"
+    },
+    {
+      "label": "src/renderer/src/**/*",
+      "file_type": "concept",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L18",
+      "_origin": "ast",
+      "id": "ref_src_renderer_src",
+      "community": 3,
+      "norm_label": "src/renderer/src/**/*"
+    },
+    {
+      "label": "graphify.md",
+      "file_type": "document",
+      "source_file": ".agents/rules/graphify.md",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "agents_rules_graphify",
+      "community": 19,
+      "norm_label": "graphify.md"
+    },
+    {
+      "label": "graphify",
+      "file_type": "document",
+      "source_file": ".agents/rules/graphify.md",
+      "source_location": "L6",
+      "_origin": "ast",
+      "id": "agents_rules_graphify_graphify",
+      "community": 19,
+      "norm_label": "graphify"
+    },
+    {
+      "label": "graphify.md",
+      "file_type": "document",
+      "source_file": ".agents/workflows/graphify.md",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "agents_workflows_graphify",
+      "community": 20,
+      "norm_label": "graphify.md"
+    },
+    {
+      "label": "Workflow: graphify",
+      "file_type": "document",
+      "source_file": ".agents/workflows/graphify.md",
+      "source_location": "L6",
+      "_origin": "ast",
+      "id": "agents_workflows_graphify_workflow_graphify",
+      "community": 20,
+      "norm_label": "workflow: graphify"
+    },
+    {
+      "label": "plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff",
+      "community": 17,
+      "norm_label": "plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md"
+    },
+    {
+      "label": "Refined macOS UI Enhancement (dark-only)",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "community": 17,
+      "norm_label": "refined macos ui enhancement (dark-only)"
+    },
+    {
+      "label": "A. Design tokens \u2014 `styles.css :root`",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L9",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_a_design_tokens_styles_css_root",
+      "community": 17,
+      "norm_label": "a. design tokens \u2014 `styles.css :root`"
+    },
+    {
+      "label": "B. Sidebar refinement (CSS + tiny JSX)",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L17",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_b_sidebar_refinement_css_tiny_jsx",
+      "community": 17,
+      "norm_label": "b. sidebar refinement (css + tiny jsx)"
+    },
+    {
+      "label": "C. Tab bar refinement (CSS)",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L24",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_c_tab_bar_refinement_css",
+      "community": 17,
+      "norm_label": "c. tab bar refinement (css)"
+    },
+    {
+      "label": "D. Pane chrome refinement (CSS)",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L30",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_d_pane_chrome_refinement_css",
+      "community": 17,
+      "norm_label": "d. pane chrome refinement (css)"
+    },
+    {
+      "label": "E. Empty / welcome states (CSS + small JSX in `App.tsx`)",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L35",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_e_empty_welcome_states_css_small_jsx_in_app_tsx",
+      "community": 17,
+      "norm_label": "e. empty / welcome states (css + small jsx in `app.tsx`)"
+    },
+    {
+      "label": "F. Micro-polish (CSS)",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L41",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_f_micro_polish_css",
+      "community": 17,
+      "norm_label": "f. micro-polish (css)"
+    },
+    {
+      "label": "Files touched",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L47",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_files_touched",
+      "community": 17,
+      "norm_label": "files touched"
+    },
+    {
+      "label": "What I will NOT change",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L51",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_what_i_will_not_change",
+      "community": 17,
+      "norm_label": "what i will not change"
+    },
+    {
+      "label": "Verification",
+      "file_type": "document",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L56",
+      "_origin": "ast",
+      "id": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_verification",
+      "community": 17,
+      "norm_label": "verification"
+    },
+    {
+      "label": "README.md",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "readme",
+      "community": 11,
+      "norm_label": "readme.md"
+    },
+    {
+      "label": "Alpha Workspace",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "readme_alpha_workspace",
+      "community": 11,
+      "norm_label": "alpha workspace"
+    },
+    {
+      "label": "Download",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L19",
+      "_origin": "ast",
+      "id": "readme_download",
+      "community": 11,
+      "norm_label": "download"
+    },
+    {
+      "label": "Features",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L29",
+      "_origin": "ast",
+      "id": "readme_features",
+      "community": 11,
+      "norm_label": "features"
+    },
+    {
+      "label": "Table of Contents",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L45",
+      "_origin": "ast",
+      "id": "readme_table_of_contents",
+      "community": 11,
+      "norm_label": "table of contents"
+    },
+    {
+      "label": "Getting Started",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L58",
+      "_origin": "ast",
+      "id": "readme_getting_started",
+      "community": 11,
+      "norm_label": "getting started"
+    },
+    {
+      "label": "Prerequisites",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L60",
+      "_origin": "ast",
+      "id": "readme_prerequisites",
+      "community": 11,
+      "norm_label": "prerequisites"
+    },
+    {
+      "label": "Quick Start",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L67",
+      "_origin": "ast",
+      "id": "readme_quick_start",
+      "community": 11,
+      "norm_label": "quick start"
+    },
+    {
+      "label": "Project Structure",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L83",
+      "_origin": "ast",
+      "id": "readme_project_structure",
+      "community": 11,
+      "norm_label": "project structure"
+    },
+    {
+      "label": "Building for Distribution",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L99",
+      "_origin": "ast",
+      "id": "readme_building_for_distribution",
+      "community": 11,
+      "norm_label": "building for distribution"
+    },
+    {
+      "label": "Architecture",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L115",
+      "_origin": "ast",
+      "id": "readme_architecture",
+      "community": 11,
+      "norm_label": "architecture"
+    },
+    {
+      "label": "Process Model",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L125",
+      "_origin": "ast",
+      "id": "readme_process_model",
+      "community": 11,
+      "norm_label": "process model"
+    },
+    {
+      "label": "Usage",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L147",
+      "_origin": "ast",
+      "id": "readme_usage",
+      "community": 11,
+      "norm_label": "usage"
+    },
+    {
+      "label": "Workspaces",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L149",
+      "_origin": "ast",
+      "id": "readme_workspaces",
+      "community": 11,
+      "norm_label": "workspaces"
+    },
+    {
+      "label": "Terminals",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L160",
+      "_origin": "ast",
+      "id": "readme_terminals",
+      "community": 11,
+      "norm_label": "terminals"
+    },
+    {
+      "label": "Terminal Interactions",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L171",
+      "_origin": "ast",
+      "id": "readme_terminal_interactions",
+      "community": 11,
+      "norm_label": "terminal interactions"
+    },
+    {
+      "label": "Keyboard Shortcuts",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L178",
+      "_origin": "ast",
+      "id": "readme_keyboard_shortcuts",
+      "community": 11,
+      "norm_label": "keyboard shortcuts"
+    },
+    {
+      "label": "Themes",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L189",
+      "_origin": "ast",
+      "id": "readme_themes",
+      "community": 11,
+      "norm_label": "themes"
+    },
+    {
+      "label": "Contributing",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L204",
+      "_origin": "ast",
+      "id": "readme_contributing",
+      "community": 11,
+      "norm_label": "contributing"
+    },
+    {
+      "label": "Development Notes",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L213",
+      "_origin": "ast",
+      "id": "readme_development_notes",
+      "community": 11,
+      "norm_label": "development notes"
+    },
+    {
+      "label": "License",
+      "file_type": "document",
+      "source_file": "README.md",
+      "source_location": "L222",
+      "_origin": "ast",
+      "id": "readme_license",
+      "community": 11,
+      "norm_label": "license"
+    },
+    {
       "label": "Graphify Agent Rule",
       "type": "Rule",
       "source_file": ".agents/rules/graphify.md",
       "description": "Defines rules for agents regarding how to query, explain, update, and use the graphify knowledge graph.",
       "file_type": "concept",
-      "id": ".agents/rules/graphify.md",
       "community": 12,
-      "norm_label": "graphify agent rule"
+      "norm_label": "graphify agent rule",
+      "id": ".agents/rules/graphify.md"
     },
     {
       "label": "Graphify Workflow",
@@ -2149,9 +2509,9 @@
       "source_file": ".agents/workflows/graphify.md",
       "description": "Workflow for turning folders of files into navigable knowledge graphs.",
       "file_type": "concept",
-      "id": ".agents/workflows/graphify.md",
-      "community": 12,
-      "norm_label": "graphify workflow"
+      "community": 21,
+      "norm_label": "graphify workflow",
+      "id": ".agents/workflows/graphify.md"
     },
     {
       "label": "macOS UI Refinement Plan",
@@ -2159,9 +2519,9 @@
       "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
       "description": "Detailed implementation plan to elevate the existing Apple HIG / Liquid Glass identity into a polished dark theme with improved sidebar, tab bar, panes, and welcome/empty states.",
       "file_type": "concept",
-      "id": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
       "community": 15,
-      "norm_label": "macos ui refinement plan"
+      "norm_label": "macos ui refinement plan",
+      "id": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md"
     },
     {
       "label": "Alpha Workspace Documentation",
@@ -2169,9 +2529,9 @@
       "source_file": "README.md",
       "description": "Main documentation for Alpha Workspace: features, prerequisites, installation, build, and architecture.",
       "file_type": "concept",
-      "id": "README.md",
       "community": 13,
-      "norm_label": "alpha workspace documentation"
+      "norm_label": "alpha workspace documentation",
+      "id": "README.md"
     },
     {
       "label": "Renderer Entry HTML",
@@ -2179,9 +2539,9 @@
       "source_file": "src/renderer/index.html",
       "description": "HTML entry point for the Electron renderer process, linking Inter font and mounting the React root.",
       "file_type": "concept",
-      "id": "src/renderer/index.html",
-      "community": 13,
-      "norm_label": "renderer entry html"
+      "community": 22,
+      "norm_label": "renderer entry html",
+      "id": "src/renderer/index.html"
     }
   ],
   "links": [
@@ -2191,9 +2551,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L12",
       "weight": 1.0,
-      "confidence_score": 1.0,
       "source": "bin_cli",
-      "target": "bin_cli_appdir"
+      "target": "bin_cli_appdir",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -2201,9 +2561,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L13",
       "weight": 1.0,
-      "confidence_score": 1.0,
       "source": "bin_cli",
-      "target": "bin_cli_args"
+      "target": "bin_cli_args",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -2211,9 +2571,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L15",
       "weight": 1.0,
-      "confidence_score": 1.0,
       "source": "bin_cli",
-      "target": "bin_cli_child"
+      "target": "bin_cli_child",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -2221,9 +2581,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L5",
       "weight": 1.0,
-      "confidence_score": 1.0,
       "source": "bin_cli",
-      "target": "bin_cli_getelectronpath"
+      "target": "bin_cli_getelectronpath",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -2231,9 +2591,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L2",
       "weight": 1.0,
-      "confidence_score": 1.0,
       "source": "bin_cli",
-      "target": "bin_cli_path"
+      "target": "bin_cli_path",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -2241,427 +2601,9 @@
       "source_file": "bin/cli.js",
       "source_location": "L3",
       "weight": 1.0,
-      "confidence_score": 1.0,
       "source": "bin_cli",
-      "target": "bin_cli_spawn"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "src/preload/index.ts",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "src_preload_index",
-      "target": "src_preload_index_api"
-    },
-    {
-      "relation": "imports_from",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "src/renderer/src/main.tsx",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "src_renderer_src_main",
-      "target": "src_renderer_src_app"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.json",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig",
-      "target": "tsconfig_files"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.json",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig",
-      "target": "tsconfig_references"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node",
-      "target": "tsconfig_node_compileroptions"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node",
-      "target": "tsconfig_node_include"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L14",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_allowsyntheticdefaultimports"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_composite"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L10",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_esmoduleinterop"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L12",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_forceconsistentcasinginfilenames"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_module"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_moduleresolution"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_outdir"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L13",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_resolvejsonmodule"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L8",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_rootdir"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L11",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_skiplibcheck"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L9",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_strict"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L6",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_compileroptions",
-      "target": "tsconfig_node_compileroptions_target"
-    },
-    {
-      "relation": "extends",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "context": "import",
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_include",
-      "target": "ref_electron_vite_config_ts"
-    },
-    {
-      "relation": "extends",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "context": "import",
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_include",
-      "target": "ref_src_main"
-    },
-    {
-      "relation": "extends",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.node.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "context": "import",
-      "confidence_score": 1.0,
-      "source": "tsconfig_node_include",
-      "target": "ref_src_preload"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L2",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web",
-      "target": "tsconfig_web_compileroptions"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L18",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web",
-      "target": "tsconfig_web_include"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L15",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_allowsyntheticdefaultimports"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L3",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_composite"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L11",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_esmoduleinterop"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L13",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_forceconsistentcasinginfilenames"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L7",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_jsx"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_lib"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L4",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_module"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L5",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_moduleresolution"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L8",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_outdir"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L14",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_resolvejsonmodule"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L9",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_rootdir"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L12",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_skiplibcheck"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L10",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_strict"
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L6",
-      "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions",
-      "target": "tsconfig_web_compileroptions_target"
-    },
-    {
-      "relation": "extends",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "context": "import",
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions_lib",
-      "target": "ref_dom"
-    },
-    {
-      "relation": "extends",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "context": "import",
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions_lib",
-      "target": "ref_dom_iterable"
-    },
-    {
-      "relation": "extends",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L16",
-      "weight": 1.0,
-      "context": "import",
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_compileroptions_lib",
-      "target": "ref_esnext"
-    },
-    {
-      "relation": "extends",
-      "confidence": "EXTRACTED",
-      "source_file": "tsconfig.web.json",
-      "source_location": "L18",
-      "weight": 1.0,
-      "context": "import",
-      "confidence_score": 1.0,
-      "source": "tsconfig_web_include",
-      "target": "ref_src_renderer_src"
+      "target": "bin_cli_spawn",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -3700,6 +3642,16 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/preload/index.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "src_preload_index",
+      "target": "src_preload_index_api",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/renderer/src/App.tsx",
       "source_location": "L254",
       "weight": 1.0,
@@ -3869,6 +3821,17 @@
       "weight": 1.0,
       "source": "src_renderer_src_app",
       "target": "src_renderer_src_store_workspacestore_useworkspacestore",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/renderer/src/main.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "src_renderer_src_main",
+      "target": "src_renderer_src_app",
       "confidence_score": 1.0
     },
     {
@@ -5033,22 +4996,723 @@
       "confidence_score": 1.0
     },
     {
-      "type": "references",
-      "description": "Points to the graphify rule and skill instructions.",
-      "source_file": ".agents/workflows/graphify.md",
-      "source": ".agents/workflows/graphify.md",
-      "target": ".agents/rules/graphify.md",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.json",
+      "source_location": "L2",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_json",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_files",
       "confidence_score": 1.0
     },
     {
-      "type": "defines",
-      "description": "Defines entry point for React/Vite UI layer.",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.json",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_json",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_references",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L2",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_json",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_json",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_include",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_allowsyntheticdefaultimports",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_composite",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L10",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_esmoduleinterop",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L12",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_forceconsistentcasinginfilenames",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L4",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_module",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L5",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_moduleresolution",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_outdir",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L13",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_resolvejsonmodule",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L8",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_rootdir",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L11",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_skiplibcheck",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L9",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_strict",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L6",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_compileroptions_target",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "context": "import",
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_include",
+      "target": "ref_electron_vite_config_ts",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "context": "import",
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_include",
+      "target": "ref_src_main",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.node.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "context": "import",
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_node_include",
+      "target": "ref_src_preload",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L2",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_json",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L18",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_json",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_include",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L15",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_allowsyntheticdefaultimports",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_composite",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L11",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_esmoduleinterop",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L13",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_forceconsistentcasinginfilenames",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_jsx",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_lib",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L4",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_module",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L5",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_moduleresolution",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L8",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_outdir",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_resolvejsonmodule",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L9",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_rootdir",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L12",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_skiplibcheck",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L10",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_strict",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L6",
+      "weight": 1.0,
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions",
+      "target": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_target",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "context": "import",
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_lib",
+      "target": "ref_dom",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "context": "import",
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_lib",
+      "target": "ref_dom_iterable",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L16",
+      "weight": 1.0,
+      "context": "import",
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_compileroptions_lib",
+      "target": "ref_esnext",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "tsconfig.web.json",
+      "source_location": "L18",
+      "weight": 1.0,
+      "context": "import",
+      "source": "home_keyur_documents_personal_alpha_workspace_tsconfig_web_include",
+      "target": "ref_src_renderer_src",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".agents/rules/graphify.md",
+      "source_location": "L6",
+      "weight": 1.0,
+      "source": "agents_rules_graphify",
+      "target": "agents_rules_graphify_graphify",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".agents/workflows/graphify.md",
+      "source_location": "L6",
+      "weight": 1.0,
+      "source": "agents_workflows_graphify",
+      "target": "agents_workflows_graphify_workflow_graphify",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L9",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_a_design_tokens_styles_css_root",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L17",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_b_sidebar_refinement_css_tiny_jsx",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L24",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_c_tab_bar_refinement_css",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L30",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_d_pane_chrome_refinement_css",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L35",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_e_empty_welcome_states_css_small_jsx_in_app_tsx",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L41",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_f_micro_polish_css",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L47",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_files_touched",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L56",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_verification",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": ".zcode/plans/plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md",
+      "source_location": "L51",
+      "weight": 1.0,
+      "source": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_refined_macos_ui_enhancement_dark_only",
+      "target": "zcode_plans_plan_sess_e5a01f2f_f7ec_4a6b_a82a_622f74ef8fff_what_i_will_not_change",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "README.md",
-      "source": "README.md",
-      "target": "src/renderer/index.html",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "readme",
+      "target": "readme_alpha_workspace",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L115",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_architecture",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L99",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_building_for_distribution",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L204",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_contributing",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L19",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_download",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L29",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_features",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L58",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_getting_started",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L178",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_keyboard_shortcuts",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L222",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_license",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L45",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_table_of_contents",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L189",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_themes",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L147",
+      "weight": 1.0,
+      "source": "readme_alpha_workspace",
+      "target": "readme_usage",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L60",
+      "weight": 1.0,
+      "source": "readme_getting_started",
+      "target": "readme_prerequisites",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L83",
+      "weight": 1.0,
+      "source": "readme_getting_started",
+      "target": "readme_project_structure",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L67",
+      "weight": 1.0,
+      "source": "readme_getting_started",
+      "target": "readme_quick_start",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L125",
+      "weight": 1.0,
+      "source": "readme_architecture",
+      "target": "readme_process_model",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L171",
+      "weight": 1.0,
+      "source": "readme_usage",
+      "target": "readme_terminal_interactions",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L160",
+      "weight": 1.0,
+      "source": "readme_usage",
+      "target": "readme_terminals",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L149",
+      "weight": 1.0,
+      "source": "readme_usage",
+      "target": "readme_workspaces",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "README.md",
+      "source_location": "L213",
+      "weight": 1.0,
+      "source": "readme_contributing",
+      "target": "readme_development_notes",
       "confidence_score": 1.0
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "f6d42bf2d40a7f4c76214d193ad02ea482292a97"
+  "built_at_commit": "07d0b79704126bee1a665016898ec0df3060e5ba"
 }

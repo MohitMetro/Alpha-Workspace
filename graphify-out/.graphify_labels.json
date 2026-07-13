@@ -1,1 +1,25 @@
-{"0": "Settings & Workspace Store", "1": "Main Process & Window Setup", "2": "App Shell & Confirmation Modals", "3": "Web Compiler Config", "4": "Electron Builder Config", "5": "Split Pane & Layout Management", "6": "Main/Preload TypeScript Config", "7": "Runtime Dependencies (node-pty/React)", "8": "Electron Packaging Specs", "9": "Package Manifest (package.json)", "10": "Electron Entry Script (cli.js)", "11": "TypeScript Project Config", "12": "Graphify Agent Rules & Workflows", "13": "Project Documentation & HTML Entry", "14": "Electron Preload API Bridge", "15": "UI Refinement Plans", "16": "Vite Bundler Configuration"}
+{
+  "0": "Settings & Workspace Store",
+  "1": "Main Process & Window Setup",
+  "2": "App Shell & Confirmation Modals",
+  "3": "Web Compiler Config",
+  "4": "Electron Builder Config",
+  "5": "Split Pane & Layout Management",
+  "6": "Main/Preload TypeScript Config",
+  "7": "Runtime Dependencies (node-pty/React)",
+  "8": "Electron Packaging Specs",
+  "9": "Package Manifest (package.json)",
+  "10": "Electron Entry Script (cli.js)",
+  "11": "TypeScript Project Config",
+  "12": "Graphify Agent Rules & Workflows",
+  "13": "Project Documentation & HTML Entry",
+  "14": "Electron Preload API Bridge",
+  "15": "UI Refinement Plans",
+  "16": "Vite Bundler Configuration",
+  "17": "Refined macOS UI Enhancement (dark-only)",
+  "18": "tsconfig.json",
+  "19": "graphify.md",
+  "20": "graphify.md",
+  "21": "Graphify Workflow",
+  "22": "Renderer Entry HTML"
+}
