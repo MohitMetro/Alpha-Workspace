@@ -20,9 +20,33 @@ A modern, high-performance terminal workspace manager. Built with Electron, Reac
 
 | Platform | Format | Link |
 |----------|--------|------|
-| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | AppImage | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha%20Workspace-0.1.0-beta.AppImage) |
-| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | Snap | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace_0.1.0-beta_amd64.snap) |
-| <img src="https://img.icons8.com/color/16/windows-10.png" height="16" valign="middle"> Windows | Portable ZIP | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha-Workspace-0.1.0-beta-win-x64.zip) |
+| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | Tarball (.tar.gz) | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-linux-x64.tar.gz) |
+| <img src="https://img.icons8.com/color/16/windows-10.png" height="16" valign="middle"> Windows | Portable ZIP | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace-0.1.0-beta-win-x64.zip) |
+
+---
+
+## Installation & Setup
+
+### Windows
+1. Download the **Portable ZIP** file (`alpha-workspace-0.1.0-beta-win-x64.zip`).
+2. Extract the contents of the ZIP file to your preferred directory (e.g., `C:\Program Files` or a local user folder).
+3. Open the extracted folder and double-click `Alpha Workspace.exe` to launch the application.
+4. (Optional) Right-click `Alpha Workspace.exe` and select **Send to > Desktop (create shortcut)** for quick access.
+
+### Linux
+1. Download the **Tarball** (`alpha-workspace-0.1.0-beta-linux-x64.tar.gz`).
+2. Extract the archive using your desktop file manager or run the following command in your terminal:
+   ```bash
+   tar -xzf alpha-workspace-0.1.0-beta-linux-x64.tar.gz
+   ```
+3. Navigate into the extracted directory:
+   ```bash
+   cd alpha-workspace-0.1.0-beta-linux-x64
+   ```
+4. Run the executable to launch the application:
+   ```bash
+   ./alpha-workspace
+   ```
 
 ---
 

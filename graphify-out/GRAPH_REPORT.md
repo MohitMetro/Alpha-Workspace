@@ -1,16 +1,16 @@
 # Graph Report - Alpha-Workspace  (2026-07-14)
 
 ## Corpus Check
-- 27 files · ~1,356,915 words
+- 27 files · ~1,357,018 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 254 nodes · 306 edges · 23 communities (14 shown, 9 thin omitted)
+- 257 nodes · 309 edges · 23 communities (14 shown, 9 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `07d0b797`
+- Built from commit: `6ad9d798`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -42,7 +42,7 @@
 1. `useWorkspaceStore` - 18 edges
 2. `compilerOptions` - 15 edges
 3. `compilerOptions` - 13 edges
-4. `Alpha Workspace` - 12 edges
+4. `Alpha Workspace` - 13 edges
 5. `Refined macOS UI Enhancement (dark-only)` - 10 edges
 6. `build` - 9 edges
 7. `registerIpcHandlers()` - 7 edges
@@ -112,15 +112,15 @@ Cohesion: 0.29
 Nodes (5): appDir, args, child, path, { spawn }
 
 ### Community 11 - "TypeScript Project Config"
-Cohesion: 0.10
-Nodes (20): Alpha Workspace, Architecture, Building for Distribution, Contributing, Development Notes, Download, Features, Getting Started (+12 more)
+Cohesion: 0.08
+Nodes (23): Alpha Workspace, Architecture, Building for Distribution, Contributing, Development Notes, Download, Features, Getting Started (+15 more)
 
 ### Community 17 - "Refined macOS UI Enhancement (dark-only)"
 Cohesion: 0.18
 Nodes (10): A. Design tokens — `styles.css :root`, B. Sidebar refinement (CSS + tiny JSX), C. Tab bar refinement (CSS), D. Pane chrome refinement (CSS), E. Empty / welcome states (CSS + small JSX in `App.tsx`), F. Micro-polish (CSS), Files touched, Refined macOS UI Enhancement (dark-only) (+2 more)
 
 ## Knowledge Gaps
-- **131 isolated node(s):** `path`, `{ spawn }`, `appDir`, `args`, `child` (+126 more)
+- **133 isolated node(s):** `path`, `{ spawn }`, `appDir`, `args`, `child` (+128 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -128,13 +128,13 @@ Nodes (10): A. Design tokens — `styles.css :root`, B. Sidebar refinement (CSS 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `devDependencies` connect `Electron Builder Config` to `Package Manifest (package.json)`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **Why does `build` connect `Electron Packaging Specs` to `Package Manifest (package.json)`?**
   _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `Runtime Dependencies (node-pty/React)` to `Package Manifest (package.json)`?**
   _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **What connects `path`, `{ spawn }`, `appDir` to the rest of the system?**
-  _131 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _133 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Settings & Workspace Store` be split into smaller, more focused modules?**
   _Cohesion score 0.0855614973262032 - nodes in this community are weakly interconnected._
 - **Should `Main Process & Window Setup` be split into smaller, more focused modules?**
