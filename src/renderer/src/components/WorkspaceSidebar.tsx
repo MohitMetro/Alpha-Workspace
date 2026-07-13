@@ -27,6 +27,8 @@ const FolderIcon = () => (
 const MIN_SIDEBAR_WIDTH = 160
 const MAX_SIDEBAR_WIDTH = 500
 
+const isMac = typeof window !== 'undefined' && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent)
+
 export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd }: SidebarProps) {
   const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
@@ -96,7 +98,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
           <Logo size={20} />
           <span className="sidebar-title">Alpha Workspace</span>
         </div>
-        <button className="sidebar-toggle" onClick={onToggle} title="Toggle sidebar (Ctrl+\)">
+        <button className="sidebar-toggle" onClick={onToggle} title={`Toggle sidebar (${isMac ? '⌃\\' : 'Ctrl+\\'})`}>
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M9 3L5 7l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -150,13 +152,13 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
       </div>
       <div className="sidebar-bottom-bar">
         <div style={{ display: 'flex', gap: 6 }}>
-          <button onClick={onNewWorkspace} title="New workspace (⌘N)">
+          <button onClick={onNewWorkspace} title={`New workspace (${isMac ? '⌘N' : 'Ctrl+N'})`}>
             <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
               <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
             New Workspace
           </button>
-          <button onClick={onOpenSettings} title="Settings (⌘,)" style={{ flex: '0 0 auto', padding: '7px' }}>
+          <button onClick={onOpenSettings} title={`Settings (${isMac ? '⌘,' : 'Ctrl+,'})`} style={{ flex: '0 0 auto', padding: '7px' }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -165,11 +167,11 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
         </div>
         <div className="sidebar-kbd-hints">
           <span className="sidebar-kbd-hint-item">
-            <span className="kbd-hint">⌘N</span>
+            <span className="kbd-hint">{isMac ? '⌘N' : 'Ctrl+N'}</span>
             <span style={{ fontSize: 9, color: 'var(--label-quaternary)' }}>new</span>
           </span>
           <span className="sidebar-kbd-hint-item">
-            <span className="kbd-hint">⌃\</span>
+            <span className="kbd-hint">{isMac ? '⌃\\' : 'Ctrl+\\'}</span>
             <span style={{ fontSize: 9, color: 'var(--label-quaternary)' }}>toggle</span>
           </span>
         </div>
