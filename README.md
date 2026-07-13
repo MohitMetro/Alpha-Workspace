@@ -4,6 +4,16 @@ A modern terminal workspace manager built with Electron, React, and TypeScript. 
 
 ![Alpha Workspace](preview.png)
 
+## Download
+
+[![GitHub release](https://img.shields.io/badge/release-v0.1.0--beta-blue)](https://github.com/MohitMetro/Alpha-Workspace/releases/tag/v0.1.0-beta)
+
+| Platform | File |
+|----------|------|
+| **Linux** | [`Alpha Workspace-0.1.0-beta.AppImage`](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha%20Workspace-0.1.0-beta.AppImage) (AppImage — recommended) |
+| **Linux** | [`alpha-workspace_0.1.0-beta_amd64.snap`](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/alpha-workspace_0.1.0-beta_amd64.snap) (Snap) |
+| **Windows** | [`Alpha-Workspace-0.1.0-beta-win-x64.zip`](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.1.0-beta/Alpha-Workspace-0.1.0-beta-win-x64.zip) (portable zip) |
+
 ## Features
 
 - **Workspace management** — Create, rename, and switch between multiple isolated workspaces with ease
@@ -25,7 +35,7 @@ A modern terminal workspace manager built with Electron, React, and TypeScript. 
 - [Node.js](https://nodejs.org/) (v18 or later)
 - npm (included with Node.js)
 
-### Install & Run
+### Install & Run (Development)
 
 ```bash
 # Clone the repository
@@ -42,10 +52,16 @@ npm run dev
 ### Build for Distribution
 
 ```bash
+# Build the renderer & main process
 npm run build
+
+# Package for your platform
+npx electron-builder --linux   # Linux (AppImage + snap)
+npx electron-builder --win     # Windows (portable zip)
+npx electron-builder --mac     # macOS (DMG)
 ```
 
-The compiled output will be available in the `out/` directory.
+Packaged builds are written to the `release/` directory.
 
 ## Architecture
 
