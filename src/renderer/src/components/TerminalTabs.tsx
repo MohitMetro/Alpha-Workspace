@@ -109,7 +109,7 @@ export default function TerminalTabs() {
             onDoubleClick={() => handleDoubleClick(t.id, t.name)}
             style={{ '--tab-color': color } as React.CSSProperties}
           >
-            <span className="tab-indicator" style={{ background: color }} />
+            <span className="tab-indicator" style={{ background: color, color }} />
             {isEditing ? (
               <input
                 ref={editRef}
@@ -135,10 +135,11 @@ export default function TerminalTabs() {
           </div>
         )
       })}
-      <button className="tab-add-btn" aria-label="New terminal" onClick={handleAdd} title="New terminal">
+      <button className="tab-add-btn" aria-label="New terminal" onClick={handleAdd} title="New terminal (Ctrl+`)">
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
           <path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
+        <span>New</span>
       </button>
       <span className="tab-spacer" />
     </div>

@@ -7,12 +7,14 @@ import TitleBar from './components/TitleBar'
 import Logo from './components/Logo'
 import { ToastProvider, useToast } from './components/Toast'
 import ConfirmDialog from './components/ConfirmDialog'
+import SettingsDialog from './components/SettingsDialog'
 
 function AppContent() {
-  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading } = useWorkspaceStore()
+  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore()
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
   const { addToast } = useToast()
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [showSettings, setShowSettings] = useState(false)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
   const [newPath, setNewPath] = useState('')
@@ -81,6 +83,10 @@ function AppContent() {
     window.electronAPI.app.setIcon(canvas.toDataURL('image/png'))
   }, [])
 
+  useEffect(() => {
+    document.body.className = `theme-${settings.theme}`
+  }, [settings.theme])
+
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId)
   const hasLayout = !!layout
 
@@ -133,6 +139,7 @@ function AppContent() {
               onToggle={() => setSidebarOpen((v) => !v)}
               onNewWorkspace={() => setShowCreateForm(true)}
               onDeleteWorkspace={handleRequestDelete}
+              onOpenSettings={() => setShowSettings(true)}
             />
             <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
               {!sidebarOpen && (
@@ -185,17 +192,18 @@ function AppContent() {
               ) : !activeWorkspace ? (
                 <div className="empty-state">
                   <div className="welcome-logo">
-                    <Logo size={64} />
+                    <div className="welcome-logo-ring" />
+                    <Logo size={72} />
                   </div>
-                  <h2>Alpha Workspace</h2>
-                  <p className="empty-subtitle">A modern terminal workspace. Create your first workspace to get started.</p>
+                  <h2 className="gradient-text">Alpha Workspace</h2>
+                  <p className="empty-subtitle">A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
                   <button onClick={() => setShowCreateForm(true)}>Create Workspace</button>
                 </div>
               ) : !hasLayout ? (
                 <div className="empty-state">
                   <div className="icon">&gt;_</div>
                   <h2>{activeWorkspace.name}</h2>
-                  <p className="empty-subtitle">No terminals open in this workspace</p>
+                  <p className="empty-subtitle">No terminals open yet.<br />Open one to start working.</p>
                   <button onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)}>
                     Open Terminal
                   </button>
@@ -220,6 +228,10 @@ function AppContent() {
           message={`Are you sure you want to delete "${workspaces.find((w) => w.id === confirmDelete)?.name ?? ''}"? This action cannot be undone.`}
           onConfirm={handleConfirmDelete}
           onCancel={() => setConfirmDelete(null)}
+        />
+        <SettingsDialog 
+          open={showSettings} 
+          onClose={() => setShowSettings(false)} 
         />
       </>
     )

@@ -20,6 +20,12 @@ export function useToast() {
   return ctx
 }
 
+const TOAST_ICONS: Record<NonNullable<Toast['type']>, string> = {
+  success: '✓',
+  error: '✕',
+  info: '●',
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
 
@@ -55,12 +61,15 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
     return () => clearTimeout(timer)
   }, [toast.id, onDismiss])
 
+  const icon = TOAST_ICONS[toast.type ?? 'info']
+
   return (
     <div
       className={`toast-item ${toast.type ?? 'info'}${exiting ? ' toast-exit' : ''}`}
       onClick={() => { setExiting(true); setTimeout(() => onDismiss(toast.id), 200) }}
     >
-      {toast.message}
+      <span className="toast-icon">{icon}</span>
+      <span>{toast.message}</span>
     </div>
   )
 }

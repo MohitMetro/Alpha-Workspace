@@ -1,7 +1,11 @@
+import { useWorkspaceStore } from '../store/workspaceStore'
+
 export default function TitleBar() {
   const handleMinimize = () => window.electronAPI.window.minimize()
   const handleMaximize = () => window.electronAPI.window.maximize()
   const handleClose = () => window.electronAPI.window.close()
+  const { workspaces, activeWorkspaceId } = useWorkspaceStore()
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId)
 
   return (
     <div className="titlebar">
@@ -18,6 +22,12 @@ export default function TitleBar() {
           </button>
         </div>
         <span className="titlebar-title">Alpha Workspace</span>
+        {activeWorkspace && (
+          <div className="titlebar-workspace-pill">
+            <span className="pill-dot" />
+            <span>{activeWorkspace.name}</span>
+          </div>
+        )}
       </div>
     </div>
   )

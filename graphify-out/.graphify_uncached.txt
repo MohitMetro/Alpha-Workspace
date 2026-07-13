@@ -1,0 +1,7 @@
+/home/keyur/Documents/personal/Alpha-Workspace/.agents/rules/graphify.md
+/home/keyur/Documents/personal/Alpha-Workspace/.agents/workflows/graphify.md
+/home/keyur/Documents/personal/Alpha-Workspace/README.md
+/home/keyur/Documents/personal/Alpha-Workspace/src/renderer/index.html
+/home/keyur/Documents/personal/Alpha-Workspace/preview.png
+/home/keyur/Documents/personal/Alpha-Workspace/resources/icon.png
+/home/keyur/Documents/personal/Alpha-Workspace/resources/icon.svg

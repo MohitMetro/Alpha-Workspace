@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { Workspace, TerminalTab, LayoutNode, SplitNode, DropZone } from '../types'
+import { Workspace, TerminalTab, LayoutNode, SplitNode, DropZone, Settings } from '../types'
 
 function genId(): string {
   return Math.random().toString(36).substring(2, 10)
@@ -82,12 +82,15 @@ interface WorkspaceState {
   loading: boolean
   draggedTerminalId: string | null
   focusedTerminalId: string | null
+  settings: Settings
 
   loadWorkspaces: () => Promise<void>
   addWorkspace: (name: string, directory?: string) => Promise<void>
   removeWorkspace: (id: string) => Promise<void>
   renameWorkspace: (id: string, name: string) => Promise<void>
   setActiveWorkspace: (id: string) => void
+
+  updateSettings: (settings: Partial<Settings>) => void
 
   addTerminal: (workspaceId: string) => string
   removeTerminal: (id: string) => void
@@ -112,6 +115,15 @@ export function subscribeToChanges(fn: Listener) {
   return () => listeners.delete(fn)
 }
 
+const defaultSettings: Settings = { theme: 'neon-noir', fontSize: 13 }
+const loadSettings = (): Settings => {
+  try {
+    const s = localStorage.getItem('alpha-workspace-settings')
+    if (s) return { ...defaultSettings, ...JSON.parse(s) }
+  } catch {}
+  return defaultSettings
+}
+
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   workspaces: [],
   activeWorkspaceId: null,
@@ -120,6 +132,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   loading: false,
   draggedTerminalId: null,
   focusedTerminalId: null,
+  settings: loadSettings(),
+
+  updateSettings: (newSettings) => {
+    set((s) => {
+      const settings = { ...s.settings, ...newSettings }
+      localStorage.setItem('alpha-workspace-settings', JSON.stringify(settings))
+      return { settings }
+    })
+  },
 
   loadWorkspaces: async () => {
     set({ loading: true })
