@@ -46,12 +46,13 @@ Extract the ZIP and run `Alpha Workspace.exe`.
 ## Features
 
 - **Workspace management** — Create, rename, and switch between isolated workspaces. Each workspace maintains its own terminal sessions, layout, and working directory.
+- **Resizable sidebar** — Drag the sidebar handle to adjust its width dynamically (160px – 500px) with automatically saved layouts.
 - **Split-pane terminals** — Drag terminal tabs onto pane edges to split horizontally or vertically. Resize panes by dragging the accent-colored gutters.
 - **Tab-based navigation** — Reorder tabs via drag-and-drop, inline rename on double-click, close on hover.
 - **Persistent sessions** — Terminals survive tab switches, layout changes, and workspace transitions without losing state.
 - **Theming** — Five handcrafted themes (Neon Noir, Dracula, Light, Oceanic, Monokai, Cyberpunk) with glass-morphism and smooth animations.
 - **Custom frameless window** — Native-feeling title bar with macOS traffic-light controls.
-- **Keyboard shortcuts** — Full set of keyboard-driven operations for power users.
+- **Cross-platform keyboard shortcuts** — Dynamic shortcut helpers that automatically adapt to your OS (macOS symbols vs. Windows/Linux `Ctrl` modifiers).
 - **Confirmation dialogs** — Prevents accidental workspace deletions with two-step confirmation.
 - **Toast notifications** — Non-intrusive feedback for all operations.
 - **Loading states** — Skeleton spinner during initialization and workspace loading.
@@ -166,20 +167,21 @@ Builds are written to the `release/` directory.
 
 | Action | Method |
 |--------|--------|
-| Create | Click **+ New Workspace** in the sidebar or press `Ctrl+N` |
+| Create | Click **+ New Workspace** in the sidebar or press `Ctrl+N` (`⌘N` on macOS) |
 | Switch | Click a workspace in the sidebar |
 | Rename | Double-click a workspace name |
 | Delete | Hover a workspace and click the **×** button |
-| Toggle sidebar | Press `Ctrl+\` |
+| Resize sidebar | Drag the right edge of the sidebar |
+| Toggle sidebar | Press `Ctrl+\` (`⌃\` on macOS) |
 
 ### Terminals
 
 | Action | Method |
 |--------|--------|
-| Open | Press `` Ctrl+` `` or click the **+** tab button |
+| Open | Press `` Ctrl+` `` (`` ⌘+` `` on macOS) or click the **+** tab button |
 | Rename | Double-click the tab name |
 | Reorder | Drag and drop tabs |
-| Close | Press `Ctrl+W` or click the **×** on hover |
+| Close | Press `Ctrl+W` (`⌘W` on macOS) or click the **×** on hover |
 | Split pane | Drag a tab onto a pane edge (left/right/top/bottom) |
 | Resize pane | Drag the gutter between panes |
 
@@ -192,12 +194,12 @@ Builds are written to the `release/` directory.
 
 ## Keyboard Shortcuts
 
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl + N` | New workspace |
-| `` Ctrl + ` `` | New terminal |
-| `Ctrl + W` | Close last terminal |
-| `Ctrl + \` | Toggle sidebar |
+| Shortcut (Win/Linux) | Shortcut (macOS) | Action |
+|----------------------|------------------|--------|
+| `Ctrl + N`           | `⌘ + N`          | New workspace |
+| `` Ctrl + ` ``       | `` ⌘ + ` ``      | New terminal |
+| `Ctrl + W`           | `⌘ + W`          | Close last terminal tab |
+| `Ctrl + \`           | `⌃ + \`          | Toggle sidebar |
 
 ---
 
