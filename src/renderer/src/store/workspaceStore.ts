@@ -161,6 +161,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       workspaces: [...s.workspaces, workspace],
       activeWorkspaceId: workspace.id
     }))
+    get().addTerminal(workspace.id)
   },
 
   removeWorkspace: async (id: string) => {

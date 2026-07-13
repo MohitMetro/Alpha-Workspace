@@ -50,9 +50,9 @@
     "semantic_hash": "dbb854d1681b855b70565034505225a7"
   },
   "src/renderer/src/components/TerminalPane.tsx": {
-    "mtime": 1783946250.1973457,
-    "ast_hash": "cbc4a4313ae5e21cbd17ce5f878c3bb8",
-    "semantic_hash": "cbc4a4313ae5e21cbd17ce5f878c3bb8"
+    "mtime": 1783946971.011312,
+    "ast_hash": "a2c94f789876cb57eeb6d3d2f1cec953",
+    "semantic_hash": "a2c94f789876cb57eeb6d3d2f1cec953"
   },
   "src/renderer/src/components/TerminalTabs.tsx": {
     "mtime": 1783945007.0366936,
@@ -85,9 +85,9 @@
     "semantic_hash": "6fcf2c7ab8054f70c6a2369d3ce3e0b9"
   },
   "src/renderer/src/types.ts": {
-    "mtime": 1783946102.7257154,
-    "ast_hash": "43ed248523dc30f13006867e4974f704",
-    "semantic_hash": "43ed248523dc30f13006867e4974f704"
+    "mtime": 1783946864.5121698,
+    "ast_hash": "1112c9f76464ffa84352b051b7d90e06",
+    "semantic_hash": "1112c9f76464ffa84352b051b7d90e06"
   },
   "tsconfig.json": {
     "mtime": 1783929865.3285923,
@@ -130,9 +130,9 @@
     "semantic_hash": "39dd5edc074c85c93407b16de5ae993f"
   },
   "src/renderer/src/components/SettingsDialog.tsx": {
-    "mtime": 1783946162.5643454,
-    "ast_hash": "62b6a67e6f8bfec10890ab0658967162",
-    "semantic_hash": "62b6a67e6f8bfec10890ab0658967162"
+    "mtime": 1783947061.6073196,
+    "ast_hash": "c694add921b6f2395f0f9ea3a0ddf375",
+    "semantic_hash": "c694add921b6f2395f0f9ea3a0ddf375"
   },
   ".agents/rules/graphify.md": {
     "mtime": 1783946147.0302372,
