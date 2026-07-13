@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { ThemeType } from '../types'
 
@@ -6,187 +7,124 @@ interface SettingsDialogProps {
   onClose: () => void
 }
 
+type TabType = 'appearance' | 'terminal'
+
 export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   const { settings, updateSettings } = useWorkspaceStore()
+  const [activeTab, setActiveTab] = useState<TabType>('appearance')
 
   if (!open) return null
 
-  const themes: { value: ThemeType; label: string }[] = [
-    { value: 'neon-noir', label: 'Neon Noir' },
-    { value: 'dracula', label: 'Dracula' },
-    { value: 'oceanic', label: 'Oceanic' },
-    { value: 'monokai', label: 'Monokai' },
-    { value: 'cyberpunk', label: 'Cyberpunk' },
-    { value: 'light', label: 'Light' }
+  const themes: { value: ThemeType; label: string; bg: string; accent: string }[] = [
+    { value: 'neon-noir', label: 'Neon Noir', bg: '#0e0e14', accent: '#7c3aed' },
+    { value: 'one-dark', label: 'One Dark Pro', bg: '#282c34', accent: '#61afef' },
+    { value: 'github-dark', label: 'GitHub Dark', bg: '#0d1117', accent: '#58a6ff' },
+    { value: 'github-light', label: 'GitHub Light', bg: '#f6f8fa', accent: '#0969da' },
+    { value: 'dracula', label: 'Dracula', bg: '#282a36', accent: '#bd93f9' },
+    { value: 'oceanic', label: 'Oceanic', bg: '#1b2b34', accent: '#5fb3b3' },
+    { value: 'monokai', label: 'Monokai', bg: '#272822', accent: '#a6e22e' },
+    { value: 'cyberpunk', label: 'Cyberpunk', bg: '#0d0415', accent: '#ff0055' },
+    { value: 'nord', label: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
+    { value: 'synthwave84', label: 'SynthWave \'84', bg: '#2b213a', accent: '#f92b83' },
+    { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' }
   ]
 
   return (
-    <div 
-      className="confirm-overlay" 
-      onClick={onClose}
-      style={{ 
-        backdropFilter: 'blur(8px)', 
-        backgroundColor: 'rgba(0,0,0,0.4)',
-        animation: 'fadeIn 0.2s ease-out'
-      }}
-    >
-      <div 
-        className="confirm-dialog" 
-        style={{ 
-          minWidth: 500, 
-          padding: 32,
-          borderRadius: 20,
-          background: 'linear-gradient(to bottom, var(--bg-window), var(--bg-elevated))',
-          boxShadow: 'var(--shadow-elevated), 0 0 0 1px var(--glass-border-strong)',
-          transform: 'translateY(0)',
-          animation: 'slideUp 0.3s var(--ease-spring)'
-        }} 
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 32 }}>
-          <div style={{ 
-            width: 40, 
-            height: 40, 
-            borderRadius: 12, 
-            background: 'var(--accent-gradient)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontSize: 20,
-            boxShadow: 'var(--shadow-glow)'
-          }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <div className="preferences-overlay" onClick={onClose}>
+      <div className="preferences-dialog" onClick={(e) => e.stopPropagation()}>
+        {/* Left Sidebar */}
+        <div className="preferences-sidebar">
+          <div className="preferences-sidebar-header">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent)' }}>
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
-          </div>
-          <div>
-            <h3 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: 'var(--label)' }}>Preferences</h3>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--label-secondary)' }}>Customize your Antigravity IDE experience</p>
-          </div>
-        </div>
-        
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--label)' }}>
-              Application Theme
-            </label>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              {themes.map((t) => {
-                const isActive = settings.theme === t.value;
-                return (
-                  <div 
-                    key={t.value} 
-                    onClick={() => updateSettings({ theme: t.value })}
-                    style={{ 
-                      flex: '1 1 calc(33.333% - 8px)',
-                      padding: '12px',
-                      borderRadius: 12,
-                      border: `1px solid ${isActive ? 'var(--accent)' : 'var(--separator)'}`,
-                      backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--bg-inset)',
-                      color: isActive ? 'var(--accent)' : 'var(--label-secondary)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: isActive ? 600 : 500,
-                      transition: 'all 0.2s var(--ease-out-soft)',
-                      fontSize: 13,
-                      boxShadow: isActive ? 'var(--shadow-glow)' : 'none',
-                      transform: isActive ? 'scale(1.02)' : 'scale(1)',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isActive) {
-                        e.currentTarget.style.borderColor = 'var(--label-tertiary)';
-                        e.currentTarget.style.color = 'var(--label)';
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isActive) {
-                        e.currentTarget.style.borderColor = 'var(--separator)';
-                        e.currentTarget.style.color = 'var(--label-secondary)';
-                      }
-                    }}
-                  >
-                    {t.label}
-                  </div>
-                )
-              })}
-            </div>
+            <span className="preferences-sidebar-title">Settings</span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-              <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--label)' }}>
-                Terminal Font Size
-              </label>
-              <div style={{ 
-                background: 'var(--bg-inset)', 
-                padding: '4px 12px', 
-                borderRadius: 20, 
-                fontSize: 12, 
-                fontWeight: 600, 
-                color: 'var(--accent-1)' 
-              }}>
-                {settings.fontSize}px
-              </div>
-            </div>
-            
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: 16, 
-              background: 'var(--bg-inset)',
-              padding: '16px 20px',
-              borderRadius: 12,
-              border: '1px solid var(--separator)'
-            }}>
-              <span style={{ fontSize: 10, color: 'var(--label-secondary)', fontWeight: 600 }}>A</span>
-              <input 
-                type="range" 
-                min={10} 
-                max={24} 
-                value={settings.fontSize} 
-                onChange={(e) => updateSettings({ fontSize: parseInt(e.target.value, 10) })}
-                style={{ 
-                  flex: 1, 
-                  accentColor: 'var(--accent)',
-                  cursor: 'pointer'
-                }}
-              />
-              <span style={{ fontSize: 18, color: 'var(--label-secondary)', fontWeight: 600 }}>A</span>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ marginTop: 40, display: 'flex', justifyContent: 'flex-end' }}>
           <button 
-            onClick={onClose}
-            style={{ 
-              background: 'var(--accent)', 
-              color: '#fff', 
-              border: 'none', 
-              padding: '10px 24px', 
-              borderRadius: 8, 
-              fontSize: 14, 
-              fontWeight: 600, 
-              cursor: 'pointer',
-              boxShadow: 'var(--shadow-glow)',
-              transition: 'all 0.2s var(--ease-out-soft)'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-1px)';
-              e.currentTarget.style.boxShadow = 'var(--shadow-glow), 0 4px 12px rgba(0,0,0,0.2)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = 'var(--shadow-glow)';
-            }}
+            className={`preferences-tab-button${activeTab === 'appearance' ? ' active' : ''}`}
+            onClick={() => setActiveTab('appearance')}
           >
-            Done
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+            Appearance
           </button>
+
+          <button 
+            className={`preferences-tab-button${activeTab === 'terminal' ? ' active' : ''}`}
+            onClick={() => setActiveTab('terminal')}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            Terminal
+          </button>
+        </div>
+
+        {/* Right Content Area */}
+        <div className="preferences-content-area">
+          <div className="preferences-content-body">
+            {activeTab === 'appearance' && (
+              <div className="preferences-section">
+                <label className="preferences-label" style={{ marginBottom: 8 }}>Application Theme</label>
+                <div className="theme-cards-container">
+                  {themes.map((t) => {
+                    const isActive = settings.theme === t.value;
+                    return (
+                      <div 
+                        key={t.value} 
+                        onClick={() => updateSettings({ theme: t.value })}
+                        className={`theme-option-card${isActive ? ' active' : ''}`}
+                      >
+                        <span 
+                          style={{ 
+                            width: 10, 
+                            height: 10, 
+                            borderRadius: '50%', 
+                            background: t.accent,
+                            boxShadow: isActive ? `0 0 8px ${t.accent}` : `0 0 4px ${t.accent}`,
+                            marginRight: 8,
+                            flexShrink: 0
+                          }} 
+                        />
+                        {t.label}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'terminal' && (
+              <div className="preferences-section">
+                <div className="fontSize-header-row">
+                  <label className="preferences-label">Terminal Font Size</label>
+                  <div className="fontSize-badge">{settings.fontSize}px</div>
+                </div>
+                
+                <div className="fontSize-slider-container">
+                  <span>A</span>
+                  <input 
+                    type="range" 
+                    min={10} 
+                    max={24} 
+                    value={settings.fontSize} 
+                    onChange={(e) => updateSettings({ fontSize: parseInt(e.target.value, 10) })}
+                  />
+                  <span style={{ fontSize: 18 }}>A</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="preferences-dialog-footer">
+            <button className="cyber-btn" onClick={onClose}>
+              Close
+            </button>
+          </div>
         </div>
       </div>
     </div>

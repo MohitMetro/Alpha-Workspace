@@ -8,6 +8,7 @@ import Logo from './components/Logo'
 import { ToastProvider, useToast } from './components/Toast'
 import ConfirmDialog from './components/ConfirmDialog'
 import SettingsDialog from './components/SettingsDialog'
+import FileExplorer from './components/FileExplorer'
 
 function AppContent() {
   const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore()
@@ -25,6 +26,7 @@ function AppContent() {
   const [newPath, setNewPath] = useState('')
   const [createError, setCreateError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [explorerWorkspaceId, setExplorerWorkspaceId] = useState<string | null>(null)
 
   useEffect(() => {
     loadWorkspaces()
@@ -154,7 +156,21 @@ function AppContent() {
               onResize={handleSidebarResize}
               onResizeStart={() => setIsResizing(true)}
               onResizeEnd={() => setIsResizing(false)}
+              explorerWorkspaceId={explorerWorkspaceId}
+              onToggleExplorer={(id) => setExplorerWorkspaceId((cur) => (cur === id ? null : id))}
             />
+            {explorerWorkspaceId && (() => {
+              const ws = workspaces.find((w) => w.id === explorerWorkspaceId)
+              if (!ws) return null
+              return (
+                <FileExplorer
+                  workspaceId={ws.id}
+                  workspaceName={ws.name}
+                  directory={ws.directory}
+                  onClose={() => setExplorerWorkspaceId(null)}
+                />
+              )
+            })()}
             <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
               {!sidebarOpen && (
                 <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
@@ -165,7 +181,9 @@ function AppContent() {
               )}
               {showCreateForm ? (
                 <div className="empty-state">
-                  <div className="create-card">
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
+                  <div className="create-card" style={{ zIndex: 1 }}>
                     <div className="create-card-header">
                       <h2>New Workspace</h2>
                       <p>Give your workspace a name and an optional project path.</p>
@@ -193,7 +211,7 @@ function AppContent() {
                       </div>
                       {createError && <div className="create-error">{createError}</div>}
                       <div className="create-actions">
-                        <button type="submit" className="create-btn" disabled={!newName.trim()}>
+                        <button type="submit" className="cyber-btn" disabled={!newName.trim()}>
                           Create Workspace
                         </button>
                         <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
@@ -205,20 +223,24 @@ function AppContent() {
                 </div>
               ) : !activeWorkspace ? (
                 <div className="empty-state">
-                  <div className="welcome-logo">
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
+                  <div className="welcome-logo" style={{ zIndex: 1 }}>
                     <div className="welcome-logo-ring" />
                     <Logo size={72} />
                   </div>
-                  <h2 className="gradient-text">Alpha Workspace</h2>
-                  <p className="empty-subtitle">A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
-                  <button onClick={() => setShowCreateForm(true)}>Create Workspace</button>
+                  <h2 className="gradient-text" style={{ zIndex: 1 }}>Alpha Workspace</h2>
+                  <p className="empty-subtitle" style={{ zIndex: 1 }}>A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
+                  <button className="cyber-btn" onClick={() => setShowCreateForm(true)} style={{ zIndex: 1 }}>Create Workspace</button>
                 </div>
               ) : !hasLayout ? (
                 <div className="empty-state">
-                  <div className="icon">&gt;_</div>
-                  <h2>{activeWorkspace.name}</h2>
-                  <p className="empty-subtitle">No terminals open yet.<br />Open one to start working.</p>
-                  <button onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)}>
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
+                  <div className="icon" style={{ zIndex: 1 }}>&gt;_</div>
+                  <h2 style={{ zIndex: 1 }}>{activeWorkspace.name}</h2>
+                  <p className="empty-subtitle" style={{ zIndex: 1 }}>No terminals open yet.<br />Open one to start working.</p>
+                  <button className="cyber-btn" onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)} style={{ zIndex: 1 }}>
                     Open Terminal
                   </button>
                 </div>

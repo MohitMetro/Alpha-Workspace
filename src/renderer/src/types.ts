@@ -11,7 +11,7 @@ export interface TerminalTab {
   workspaceId: string
 }
 
-export type ThemeType = 'neon-noir' | 'dracula' | 'light' | 'oceanic' | 'monokai' | 'cyberpunk'
+export type ThemeType = 'neon-noir' | 'dracula' | 'light' | 'oceanic' | 'monokai' | 'cyberpunk' | 'one-dark' | 'github-dark' | 'github-light' | 'nord' | 'synthwave84'
 
 export interface Settings {
   theme: ThemeType
@@ -55,6 +55,10 @@ export interface ElectronAPI {
     delete: (id: string) => Promise<boolean>
     update: (id: string, updates: Partial<Workspace>) => Promise<Workspace>
   }
+  settings: {
+    get: () => Promise<Settings>
+    update: (updates: Partial<Settings>) => Promise<Settings>
+  }
   terminal: {
     create: (workspaceId: string, terminalId: string) => Promise<boolean>
     write: (terminalId: string, data: string) => Promise<boolean>
@@ -62,6 +66,11 @@ export interface ElectronAPI {
     kill: (terminalId: string) => Promise<boolean>
     onData: (callback: (terminalId: string, data: string) => void) => () => void
     onExit: (callback: (terminalId: string, exitCode: number, signal: number) => void) => () => void
+  }
+  fs: {
+    readdir: (dirPath: string) => Promise<{ name: string; path: string; isDir: boolean }[]>
+    readfile: (filePath: string) => Promise<string>
+    openPath: (filePath: string) => Promise<boolean>
   }
 }
 

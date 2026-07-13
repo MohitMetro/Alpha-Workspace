@@ -12,6 +12,8 @@ interface SidebarProps {
   onResize: (width: number) => void
   onResizeStart: () => void
   onResizeEnd: () => void
+  explorerWorkspaceId: string | null
+  onToggleExplorer: (id: string) => void
 }
 
 const FolderIcon = () => (
@@ -29,7 +31,7 @@ const MAX_SIDEBAR_WIDTH = 500
 
 const isMac = typeof window !== 'undefined' && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent)
 
-export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd }: SidebarProps) {
+export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd, explorerWorkspaceId, onToggleExplorer }: SidebarProps) {
   const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
 
@@ -131,6 +133,21 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
               />
             ) : (
               <span className="name">{ws.name}</span>
+            )}
+            {ws.hasProjectPath && (
+              <button
+                className={`explorer-toggle-btn${explorerWorkspaceId === ws.id ? ' active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onToggleExplorer(ws.id)
+                }}
+                title="Toggle File Explorer"
+                aria-label="Toggle File Explorer"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </button>
             )}
             <button
               className="delete-btn"

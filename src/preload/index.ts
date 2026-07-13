@@ -19,6 +19,10 @@ const api = {
     update: (id: string, updates: Record<string, unknown>) =>
       ipcRenderer.invoke('workspace:update', id, updates)
   },
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    update: (updates: Record<string, unknown>) => ipcRenderer.invoke('settings:update', updates)
+  },
   terminal: {
     create: (workspaceId: string, terminalId: string) =>
       ipcRenderer.invoke('terminal:create', workspaceId, terminalId),
@@ -44,6 +48,11 @@ const api = {
       ipcRenderer.on('terminal:exit', listener)
       return () => ipcRenderer.removeListener('terminal:exit', listener)
     }
+  },
+  fs: {
+    readdir: (dirPath: string) => ipcRenderer.invoke('fs:readdir', dirPath),
+    readfile: (filePath: string) => ipcRenderer.invoke('fs:readfile', filePath),
+    openPath: (filePath: string) => ipcRenderer.invoke('fs:openPath', filePath)
   }
 }
 

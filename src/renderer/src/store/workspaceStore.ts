@@ -90,7 +90,7 @@ interface WorkspaceState {
   renameWorkspace: (id: string, name: string) => Promise<void>
   setActiveWorkspace: (id: string) => void
 
-  updateSettings: (settings: Partial<Settings>) => void
+  updateSettings: (settings: Partial<Settings>) => Promise<void>
 
   addTerminal: (workspaceId: string) => string
   removeTerminal: (id: string) => void
@@ -134,16 +134,23 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   focusedTerminalId: null,
   settings: loadSettings(),
 
-  updateSettings: (newSettings) => {
-    set((s) => {
-      const settings = { ...s.settings, ...newSettings }
-      localStorage.setItem('alpha-workspace-settings', JSON.stringify(settings))
-      return { settings }
-    })
+  updateSettings: async (newSettings) => {
+    try {
+      const settings = await window.electronAPI.settings.update(newSettings)
+      set({ settings })
+    } catch (err) {
+      console.error('Failed to update settings', err)
+    }
   },
 
   loadWorkspaces: async () => {
     set({ loading: true })
+    try {
+      const settings = await window.electronAPI.settings.get()
+      set({ settings })
+    } catch (err) {
+      console.error('Failed to load settings', err)
+    }
     try {
       const workspaces = await window.electronAPI.workspace.list()
       set({ workspaces, loading: false })

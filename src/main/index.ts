@@ -1,6 +1,6 @@
-import { app, BrowserWindow, ipcMain, dialog, nativeImage } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell } from 'electron'
 import { join } from 'path'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs'
 import { v4 as uuid } from 'uuid'
 import { homedir } from 'os'
 import { execSync } from 'child_process'
@@ -17,6 +17,7 @@ interface Workspace {
   name: string
   directory: string
   createdAt: number
+  hasProjectPath?: boolean
 }
 
 let mainWindow: BrowserWindow | null = null
@@ -24,6 +25,7 @@ let mainWindow: BrowserWindow | null = null
 const userDataPath = app.getPath('userData')
 const workspacesDir = join(userDataPath, 'workspaces')
 const workspacesFile = join(userDataPath, 'workspaces.json')
+const settingsFile = join(userDataPath, 'settings.json')
 
 const APP_NAME = 'alpha-workspace'
 
@@ -93,6 +95,26 @@ function readWorkspaces(): Workspace[] {
 
 function writeWorkspaces(workspaces: Workspace[]): void {
   writeFileSync(workspacesFile, JSON.stringify(workspaces, null, 2), 'utf-8')
+}
+
+function ensureSettingsFile(): void {
+  if (!existsSync(settingsFile)) {
+    writeFileSync(settingsFile, JSON.stringify({ theme: 'neon-noir', fontSize: 13 }, null, 2), 'utf-8')
+  }
+}
+
+function readSettings(): Record<string, unknown> {
+  ensureSettingsFile()
+  try {
+    const raw = readFileSync(settingsFile, 'utf-8')
+    return JSON.parse(raw)
+  } catch {
+    return { theme: 'neon-noir', fontSize: 13 }
+  }
+}
+
+function writeSettings(settings: Record<string, unknown>): void {
+  writeFileSync(settingsFile, JSON.stringify(settings, null, 2), 'utf-8')
 }
 
 function createWindow(): void {
@@ -173,13 +195,24 @@ function registerIpcHandlers(): void {
     return readWorkspaces()
   })
 
+  ipcMain.handle('settings:get', () => {
+    return readSettings()
+  })
+
+  ipcMain.handle('settings:update', (_e, updates: Record<string, unknown>) => {
+    const settings = { ...readSettings(), ...updates }
+    writeSettings(settings)
+    return settings
+  })
+
   ipcMain.handle('workspace:create', (_e, name: string, directory?: string) => {
     const workspaces = readWorkspaces()
     const workspace: Workspace = {
       id: uuid(),
       name,
       directory: directory || join(workspacesDir, uuid()),
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      hasProjectPath: !!directory
     }
     if (!existsSync(workspace.directory)) {
       mkdirSync(workspace.directory, { recursive: true })
@@ -187,6 +220,38 @@ function registerIpcHandlers(): void {
     workspaces.push(workspace)
     writeWorkspaces(workspaces)
     return workspace
+  })
+
+  ipcMain.handle('fs:readdir', (_e, dirPath: string) => {
+    if (!dirPath || !existsSync(dirPath)) return []
+    try {
+      const entries = readdirSync(dirPath, { withFileTypes: true })
+      return entries
+        .filter((entry) => entry.name !== 'node_modules' && entry.name !== '.git')
+        .map((entry) => ({
+          name: entry.name,
+          path: join(dirPath, entry.name),
+          isDir: entry.isDirectory()
+        }))
+    } catch (err) {
+      console.error(err)
+      return []
+    }
+  })
+
+  ipcMain.handle('fs:readfile', (_e, filePath: string) => {
+    if (!filePath || !existsSync(filePath)) return ''
+    try {
+      return readFileSync(filePath, 'utf-8')
+    } catch {
+      return ''
+    }
+  })
+
+  ipcMain.handle('fs:openPath', async (_e, filePath: string) => {
+    if (!filePath || !existsSync(filePath)) return false
+    await shell.openPath(filePath)
+    return true
   })
 
   ipcMain.handle('workspace:delete', (_e, id: string) => {
