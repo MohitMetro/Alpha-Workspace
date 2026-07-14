@@ -1,3 +1,17 @@
+import { ThemeType } from './types'
+
+export const DEFAULT_THEME: ThemeType = 'chrono-obsidian'
+
+export const DEFAULT_FONT_SIZE = 13
+export const MIN_FONT_SIZE = 8
+export const MAX_FONT_SIZE = 32
+
+export const DEFAULT_SPLIT_WEIGHT = 0.5
+export const SPLIT_WEIGHT_MIN = 0
+export const SPLIT_WEIGHT_MAX = 1
+
+export const DEFAULT_SPLIT_DIR: 'h' = 'h'
+
 export const IPC = {
   DIALOG_SELECT_DIRECTORY: 'dialog:selectDirectory',
   APP_SET_ICON: 'app:setIcon',

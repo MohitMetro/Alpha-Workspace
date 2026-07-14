@@ -1,6 +1,7 @@
 import { ITheme } from '@xterm/xterm'
+import { ThemeType } from './types'
 
-export const XTERM_THEMES: Record<string, ITheme> = {
+export const XTERM_THEMES: Record<ThemeType, ITheme> = {
   'neon-noir': {
     background: '#11111c',
     foreground: '#e2e0f0',

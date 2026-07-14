@@ -21,6 +21,34 @@ function resolveShell(): { shell: string; args: string[] } {
 
 const { shell, args: shellArgs } = resolveShell()
 
+const SAFE_ENV_KEYS = new Set([
+  'PATH',
+  'HOME',
+  'USER',
+  'LOGNAME',
+  'SHELL',
+  'LANG',
+  'TERM',
+  'TMPDIR',
+  'PWD',
+  'DISPLAY',
+  'TERM_PROGRAM'
+])
+
+function buildSafeEnv(cwd?: string): Record<string, string> {
+  const env: Record<string, string> = {}
+  for (const key of Object.keys(process.env)) {
+    if (SAFE_ENV_KEYS.has(key) || key.startsWith('LC_') || key.startsWith('XDG_')) {
+      const value = process.env[key]
+      if (value !== undefined) env[key] = value
+    }
+  }
+  env.TERM = 'xterm-256color'
+  env.TERM_PROGRAM = 'Alpha-Workspace'
+  if (cwd) env.PWD = cwd
+  return env
+}
+
 interface TerminalSession {
   id: string
   process: pty.IPty
@@ -40,11 +68,7 @@ export function createTerminal(id: string, cwd?: string): TerminalSession {
     cols: 80,
     rows: 24,
     cwd: cwd || os.homedir(),
-    env: {
-      ...process.env,
-      TERM: 'xterm-256color',
-      TERM_PROGRAM: 'Alpha-Workspace'
-    } as Record<string, string>
+    env: buildSafeEnv(cwd || os.homedir()) as Record<string, string>
   })
 
   proc.onData((data) => {
@@ -70,8 +94,13 @@ export function writeToTerminal(id: string, data: string): void {
 
 export function resizeTerminal(id: string, cols: number, rows: number): void {
   const session = sessions.get(id)
-  if (session) {
-    session.process.resize(cols, rows)
+  if (!session) return
+  const safeCols = Math.max(1, Math.floor(cols))
+  const safeRows = Math.max(1, Math.floor(rows))
+  try {
+    session.process.resize(safeCols, safeRows)
+  } catch {
+    // ignore resize errors on a process that is shutting down
   }
 }
 
@@ -81,10 +110,6 @@ export function killTerminal(id: string): void {
     session.process.kill()
     sessions.delete(id)
   }
-}
-
-export function getTerminal(id: string): TerminalSession | undefined {
-  return sessions.get(id)
 }
 
 export function listTerminals(): string[] {

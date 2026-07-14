@@ -48,8 +48,7 @@ function FileNode({ file, level, onFileClick }: FileNodeProps) {
           return a.name.localeCompare(b.name)
         })
         setChildren(sorted)
-      } catch (err) {
-        console.error(err)
+      } catch {
       } finally {
         setLoading(false)
       }

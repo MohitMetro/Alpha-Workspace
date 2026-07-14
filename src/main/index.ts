@@ -1,6 +1,6 @@
-import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell } from 'electron'
-import { join, resolve, normalize } from 'path'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'fs'
+import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell, session } from 'electron'
+import { join, resolve, normalize, sep } from 'path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, realpathSync, statSync } from 'fs'
 import { v4 as uuid } from 'uuid'
 import { homedir } from 'os'
 import { execSync } from 'child_process'
@@ -28,6 +28,40 @@ const workspacesFile = join(userDataPath, 'workspaces.json')
 const settingsFile = join(userDataPath, 'settings.json')
 
 const APP_NAME = 'alpha-workspace'
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024
+
+const CSP_POLICY =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data:; font-src 'self' data:; connect-src 'self'"
+
+function getWorkspaceRoots(): Set<string> {
+  const roots = new Set<string>()
+  for (const ws of readWorkspaces()) {
+    try {
+      roots.add(realpathSync(ws.directory))
+    } catch {
+      // directory may not exist yet; skip it
+    }
+  }
+  return roots
+}
+
+function isWithinWorkspaceRoots(resolved: string, roots: Set<string>): boolean {
+  if (roots.size === 0) return true
+  for (const root of roots) {
+    if (resolved === root || resolved.startsWith(root + sep)) return true
+  }
+  return false
+}
+
+function hasNullByte(p: string): boolean {
+  return p.includes('\u0000')
+}
+
+function safeResolve(p: string): string {
+  return resolve(normalize(p))
+}
 
 function resolveIconSource(): string | null {
   const candidates = [
@@ -144,13 +178,43 @@ function createWindow(): void {
     mainWindow.setIcon(icon)
   }
 
+  const RENDERER_URL = process.env.ELECTRON_RENDERER_URL
+  let effectiveUrl: string | null = null
+  if (RENDERER_URL) {
+    try {
+      const parsed = new URL(RENDERER_URL)
+      if (
+        parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+      ) {
+        effectiveUrl = RENDERER_URL
+      }
+    } catch {
+      effectiveUrl = null
+    }
+  }
+
+  const webContents = mainWindow.webContents
+
+  webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+
+  webContents.on('will-navigate', (event, url) => {
+    const isDevServer = !!effectiveUrl && url.startsWith(effectiveUrl)
+    const isLocalFile = url.startsWith('file://')
+    if (!isDevServer && !isLocalFile) {
+      event.preventDefault()
+    }
+  })
+
   mainWindow.on('closed', () => {
+    for (const id of listTerminals()) {
+      killTerminal(id)
+    }
     mainWindow = null
   })
 
-  const RENDERER_URL = process.env.ELECTRON_RENDERER_URL
-  if (RENDERER_URL) {
-    mainWindow.loadURL(RENDERER_URL)
+  if (effectiveUrl) {
+    mainWindow.loadURL(effectiveUrl)
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
@@ -236,8 +300,16 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('fs:readdir', (_e, dirPath: string) => {
     if (!dirPath) return []
-    const resolved = resolve(normalize(dirPath))
+    if (hasNullByte(dirPath)) {
+      throw new Error('Invalid path')
+    }
+    const resolved = safeResolve(dirPath)
     if (!resolved || !existsSync(resolved)) return []
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      console.error('[fs:readdir] access denied: path outside workspace roots')
+      return []
+    }
     try {
       const entries = readdirSync(resolved, { withFileTypes: true })
       return entries
@@ -254,22 +326,44 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('fs:readfile', (_e, filePath: string) => {
     if (!filePath) return ''
+    if (hasNullByte(filePath)) {
+      throw new Error('Invalid path')
+    }
+    const resolved = safeResolve(filePath)
+    if (!resolved || !existsSync(resolved)) return ''
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: file is outside workspace roots')
+    }
     try {
-      const resolved = resolve(normalize(filePath))
-      if (!resolved || !existsSync(resolved)) return ''
+      const size = statSync(resolved).size
+      if (size > MAX_FILE_SIZE) {
+        throw new Error(`File too large to read (max ${MAX_FILE_SIZE} bytes)`)
+      }
       return readFileSync(resolved, 'utf-8')
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && /too large|outside workspace|Invalid path/.test(err.message)) {
+        throw err
+      }
       return ''
     }
   })
 
   ipcMain.handle('fs:openPath', async (_e, filePath: string) => {
     if (!filePath) return false
+    if (hasNullByte(filePath)) {
+      throw new Error('Invalid path')
+    }
     try {
-      const resolved = resolve(normalize(filePath))
+      const resolved = safeResolve(filePath)
       if (!resolved || !existsSync(resolved)) return false
       await shell.openPath(resolved)
-    } catch {}
+    } catch (err) {
+      if (err instanceof Error && /Invalid path/.test(err.message)) {
+        throw err
+      }
+      return false
+    }
     return true
   })
 
@@ -346,6 +440,16 @@ process.on('unhandledRejection', (reason) => {
 })
 
 app.whenReady().then(() => {
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    if (details.url.startsWith('file://')) {
+      const responseHeaders = { ...details.responseHeaders }
+      responseHeaders['Content-Security-Policy'] = [CSP_POLICY]
+      callback({ responseHeaders })
+    } else {
+      callback({ responseHeaders: details.responseHeaders })
+    }
+  })
+
   registerIpcHandlers()
   createWindow()
 

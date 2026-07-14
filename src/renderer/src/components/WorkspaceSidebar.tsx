@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import Logo from './Logo'
 
@@ -48,7 +49,13 @@ function useUptime() {
 
 export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd, explorerWorkspaceId, onToggleExplorer }: SidebarProps) {
   const { workspaces, activeWorkspaceId, terminals, renameWorkspace, setActiveWorkspace } =
-    useWorkspaceStore()
+    useWorkspaceStore(useShallow((s) => ({
+      workspaces: s.workspaces,
+      activeWorkspaceId: s.activeWorkspaceId,
+      terminals: s.terminals,
+      renameWorkspace: s.renameWorkspace,
+      setActiveWorkspace: s.setActiveWorkspace
+    })))
 
   const activeTerminalCount = terminals.filter((t) => t.workspaceId === activeWorkspaceId).length
   const uptime = useUptime()

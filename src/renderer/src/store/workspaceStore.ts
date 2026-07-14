@@ -1,13 +1,16 @@
 import { create } from 'zustand'
-import { Workspace, TerminalTab, LayoutNode, DropZone, Settings } from '../types'
+import { Workspace, TerminalTab, LayoutNode, DropZone, Settings, ThemeType } from '../types'
 import {
   genId, makePane, makeSplit,
   findPaneByTerminal, findPaneById,
   replaceNode, replaceSplitNode, findLastPane,
   removeNode, splitAtPane
 } from './layoutUtils'
-
-type Listener = () => void
+import { XTERM_THEMES } from '../themes'
+import {
+  DEFAULT_THEME, DEFAULT_FONT_SIZE, MIN_FONT_SIZE, MAX_FONT_SIZE,
+  SPLIT_WEIGHT_MIN, SPLIT_WEIGHT_MAX, DEFAULT_SPLIT_DIR
+} from '../constants'
 
 interface WorkspaceState {
   workspaces: Workspace[]
@@ -39,40 +42,55 @@ interface WorkspaceState {
   setSplitWeight: (splitId: string, weight: number) => void
 }
 
-const listeners = new Set<Listener>()
-
-export function notifyListeners() {
-  listeners.forEach(fn => fn())
-}
-
-export function subscribeToChanges(fn: Listener) {
-  listeners.add(fn)
-  return () => listeners.delete(fn)
-}
-
 const SETTINGS_KEY = 'alpha-workspace-settings'
 const ACTIVE_WS_KEY = 'alpha-active-workspace'
-const defaultSettings: Settings = { theme: 'chrono-obsidian', fontSize: 13 }
+const defaultSettings: Settings = { theme: DEFAULT_THEME, fontSize: DEFAULT_FONT_SIZE }
+
+function sanitizeSettings(raw: unknown): Settings {
+  const clean: Settings = { ...defaultSettings }
+  if (raw && typeof raw === 'object') {
+    const r = raw as Partial<Settings>
+    if (typeof r.theme === 'string' && Object.prototype.hasOwnProperty.call(XTERM_THEMES, r.theme)) {
+      clean.theme = r.theme as ThemeType
+    }
+    const fs = Number(r.fontSize)
+    if (Number.isFinite(fs)) {
+      clean.fontSize = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, fs))
+    }
+  }
+  return clean
+}
 
 function persistSettings(settings: Settings): void {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch {}
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch (err) {
+    console.warn('[store] failed to persist settings', err)
+  }
 }
 
 const loadSettings = (): Settings => {
   try {
     const s = localStorage.getItem(SETTINGS_KEY)
-    if (s) return { ...defaultSettings, ...JSON.parse(s) }
-  } catch {}
-  return defaultSettings
+    if (s) return sanitizeSettings(JSON.parse(s))
+  } catch (err) {
+    console.warn('[store] failed to load settings, using defaults', err)
+  }
+  return { ...defaultSettings }
 }
 
 function persistActiveWorkspace(id: string | null): void {
-  if (id) { try { localStorage.setItem(ACTIVE_WS_KEY, id) } catch {} }
-  else { try { localStorage.removeItem(ACTIVE_WS_KEY) } catch {} }
+  if (id) { try { localStorage.setItem(ACTIVE_WS_KEY, id) } catch (err) {
+    console.warn('[store] failed to persist active workspace', err)
+  } }
+  else { try { localStorage.removeItem(ACTIVE_WS_KEY) } catch (err) {
+    console.warn('[store] failed to clear active workspace', err)
+  } }
 }
 
 function loadActiveWorkspace(): string | null {
-  try { return localStorage.getItem(ACTIVE_WS_KEY) } catch { return null }
+  try { return localStorage.getItem(ACTIVE_WS_KEY) } catch (err) {
+    console.warn('[store] failed to load active workspace', err)
+    return null
+  }
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -91,7 +109,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       persistSettings(settings)
       set({ settings })
     } catch (err) {
-      const merged = { ...get().settings, ...newSettings } as Settings
+      console.error('[store] updateSettings failed, persisting merged settings locally', err)
+      const merged = sanitizeSettings({ ...get().settings, ...newSettings })
       persistSettings(merged)
       set({ settings: merged })
     }
@@ -103,14 +122,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const settings = await window.electronAPI.settings.get()
       persistSettings(settings)
       set({ settings })
-    } catch {}
+    } catch (err) {
+      console.error('[store] loadWorkspaces settings load failed', err)
+    }
     try {
       const workspaces = await window.electronAPI.workspace.list()
       const savedId = get().activeWorkspaceId
       const validId = savedId && workspaces.some((w) => w.id === savedId) ? savedId : workspaces[0]?.id ?? null
       persistActiveWorkspace(validId)
       set({ workspaces, activeWorkspaceId: validId, loading: false })
-    } catch {
+    } catch (err) {
+      console.error('[store] loadWorkspaces workspace list failed', err)
       set({ loading: false })
     }
   },
@@ -139,12 +161,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         delete layouts[id]
         const activeWorkspaceId = s.activeWorkspaceId === id ? workspaces[0]?.id ?? null : s.activeWorkspaceId
         persistActiveWorkspace(activeWorkspaceId)
+        const remainingIds = new Set(terminals.map((t) => t.id))
+        const focusedTerminalId = s.focusedTerminalId && !remainingIds.has(s.focusedTerminalId) ? null : s.focusedTerminalId
+        const draggedTerminalId = s.draggedTerminalId && !remainingIds.has(s.draggedTerminalId) ? null : s.draggedTerminalId
         return {
           workspaces, terminals, layouts,
-          activeWorkspaceId
+          activeWorkspaceId, focusedTerminalId, draggedTerminalId
         }
       })
-    } catch {}
+    } catch (err) {
+      console.error('[store] removeWorkspace failed', err)
+    }
   },
 
   renameWorkspace: async (id: string, name: string) => {
@@ -153,7 +180,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set((s) => ({
         workspaces: s.workspaces.map((w) => (w.id === id ? { ...w, name } : w))
       }))
-    } catch {}
+    } catch (err) {
+      console.error('[store] renameWorkspace failed', err)
+    }
   },
 
   setActiveWorkspace: (id: string) => {
@@ -173,7 +202,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       } else {
         const lastId = findLastPane(existing)
         layouts[workspaceId] = replaceNode(existing, lastId, (pane) =>
-          makeSplit('h', pane, makePane(id))
+          makeSplit(DEFAULT_SPLIT_DIR, pane, makePane(id))
         )
       }
       return { terminals: [...s.terminals, term], layouts, focusedTerminalId: id }
@@ -184,22 +213,27 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   removeTerminal: async (id: string) => {
     try {
       await window.electronAPI.terminal.kill(id)
-    } catch {}
+    } catch (err) {
+      console.error('[store] removeTerminal kill failed', err)
+    }
 
     set((s) => {
-      const root = s.activeWorkspaceId ? s.layouts[s.activeWorkspaceId] : null
+      const term = s.terminals.find((t) => t.id === id)
+      const ownerWsId = term?.workspaceId ?? s.activeWorkspaceId
+      const root = ownerWsId ? s.layouts[ownerWsId] : null
       const paneId = root ? findPaneByTerminal(root, id) : null
       const layouts = { ...s.layouts }
-      if (paneId && s.activeWorkspaceId) {
+      if (paneId && ownerWsId) {
         const next = removeNode(root, paneId)
-        if (next) layouts[s.activeWorkspaceId] = next
-        else delete layouts[s.activeWorkspaceId]
+        if (next) layouts[ownerWsId] = next
+        else delete layouts[ownerWsId]
       }
-      const remaining = s.terminals.filter((t) => t.id !== id && t.workspaceId === s.activeWorkspaceId)
+      const remaining = s.terminals.filter((t) => t.id !== id && t.workspaceId === ownerWsId)
       const focusedTerminalId = s.focusedTerminalId === id
         ? (remaining.length > 0 ? remaining[0].id : null)
         : s.focusedTerminalId
-      return { terminals: s.terminals.filter((t) => t.id !== id), layouts, focusedTerminalId }
+      const draggedTerminalId = s.draggedTerminalId === id ? null : s.draggedTerminalId
+      return { terminals: s.terminals.filter((t) => t.id !== id), layouts, focusedTerminalId, draggedTerminalId }
     })
   },
 
@@ -234,7 +268,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: makePane(id) } }
         }
         const lastId = findLastPane(root)
-        return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: replaceNode(root, lastId, (pane) => makeSplit('h', pane, makePane(id))) } }
+        return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: replaceNode(root, lastId, (pane) => makeSplit(DEFAULT_SPLIT_DIR, pane, makePane(id))) } }
       }
       return { focusedTerminalId: id }
     })
@@ -279,7 +313,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (!root) return
     const pane = findPaneById(root, paneId)
     if (!pane || pane.type !== 'pane') return
-    try { await window.electronAPI.terminal.kill(pane.terminalId) } catch {}
+    try { await window.electronAPI.terminal.kill(pane.terminalId) } catch (err) {
+      console.error('[store] closePaneById kill failed', err)
+    }
 
     const next = removeNode(root, paneId)
     set((s) => {
@@ -295,6 +331,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   setSplitWeight: (splitId: string, weight: number) => {
+    if (!Number.isFinite(weight)) return
+    const clamped = Math.min(SPLIT_WEIGHT_MAX, Math.max(SPLIT_WEIGHT_MIN, weight))
     const s = get()
     const wsId = s.activeWorkspaceId
     if (!wsId) return
@@ -302,7 +340,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (!root) return
     const newRoot = replaceSplitNode(root, splitId, (n) => ({
       ...n,
-      weights: [weight, 1 - weight]
+      weights: [clamped, 1 - clamped]
     }))
     set((s) => ({
       layouts: { ...s.layouts, [wsId]: newRoot }

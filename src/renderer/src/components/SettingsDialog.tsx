@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { ThemeType } from '../types'
 
@@ -10,8 +11,20 @@ interface SettingsDialogProps {
 type TabType = 'appearance' | 'terminal'
 
 export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
-  const { settings, updateSettings } = useWorkspaceStore()
+  const { settings, updateSettings } = useWorkspaceStore(useShallow((s) => ({
+    settings: s.settings,
+    updateSettings: s.updateSettings
+  })))
   const [activeTab, setActiveTab] = useState<TabType>('appearance')
+
+  useEffect(() => {
+    if (!open) return
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [open, onClose])
 
   if (!open) return null
 
@@ -32,7 +45,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
   return (
     <div className="preferences-overlay" onClick={onClose}>
-      <div className="preferences-dialog" onClick={(e) => e.stopPropagation()}>
+      <div className="preferences-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         {/* Left Sidebar */}
         <div className="preferences-sidebar">
           <div className="preferences-sidebar-header">
@@ -71,25 +84,34 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             {activeTab === 'appearance' && (
               <div className="preferences-section">
                 <label className="preferences-label" style={{ marginBottom: 8 }}>Application Theme</label>
-                <div className="theme-cards-container">
+                <div className="theme-cards-container" role="radiogroup" aria-label="Application theme">
                   {themes.map((t) => {
                     const isActive = settings.theme === t.value;
                     return (
-                      <div 
-                        key={t.value} 
+                      <div
+                        key={t.value}
+                        role="radio"
+                        aria-checked={isActive}
+                        tabIndex={0}
                         onClick={() => updateSettings({ theme: t.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            updateSettings({ theme: t.value })
+                          }
+                        }}
                         className={`theme-option-card${isActive ? ' active' : ''}`}
                       >
-                        <span 
-                          style={{ 
-                            width: 10, 
-                            height: 10, 
-                            borderRadius: '50%', 
+                        <span
+                          style={{
+                            width: 10,
+                            height: 10,
+                            borderRadius: '50%',
                             background: t.accent,
                             boxShadow: isActive ? `0 0 8px ${t.accent}` : `0 0 4px ${t.accent}`,
                             marginRight: 8,
                             flexShrink: 0
-                          }} 
+                          }}
                         />
                         {t.label}
                       </div>

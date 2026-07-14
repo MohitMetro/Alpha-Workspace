@@ -1,10 +1,22 @@
 import { useState, useRef, useEffect } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { TAB_COLORS } from '../types'
 
 export default function TerminalTabs() {
   const { terminals, activeWorkspaceId, addTerminal, removeTerminal, setDraggedTerminal, renameTerminal, reorderTerminals, focusTerminal, focusedTerminalId, draggedTerminalId } =
-    useWorkspaceStore()
+    useWorkspaceStore(useShallow((s) => ({
+      terminals: s.terminals,
+      activeWorkspaceId: s.activeWorkspaceId,
+      addTerminal: s.addTerminal,
+      removeTerminal: s.removeTerminal,
+      setDraggedTerminal: s.setDraggedTerminal,
+      renameTerminal: s.renameTerminal,
+      reorderTerminals: s.reorderTerminals,
+      focusTerminal: s.focusTerminal,
+      focusedTerminalId: s.focusedTerminalId,
+      draggedTerminalId: s.draggedTerminalId
+    })))
 
   const wsTerminals = terminals.filter((t) => t.workspaceId === activeWorkspaceId)
 
@@ -80,7 +92,19 @@ export default function TerminalTabs() {
       setDropTargetId(null)
       return
     }
-    reorderTerminals(draggedTerminalId, id)
+    const n = wsTerminals.length
+    const d = wsTerminals.findIndex((t) => t.id === draggedTerminalId)
+    const h = wsTerminals.findIndex((t) => t.id === id)
+    if (d === -1 || h === -1) {
+      setDropTargetId(null)
+      return
+    }
+    const f = dropPosition === 'left'
+      ? (d < h ? h - 1 : h)
+      : (d < h ? h : h + 1)
+    const reduced = wsTerminals.filter((t) => t.id !== draggedTerminalId)
+    const targetId = f < reduced.length ? reduced[f].id : wsTerminals[n - 1].id
+    reorderTerminals(draggedTerminalId, targetId)
     setDropTargetId(null)
   }
 

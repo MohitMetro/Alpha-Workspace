@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from './store/workspaceStore'
 import WorkspaceSidebar from './components/WorkspaceSidebar'
 import TerminalTabs from './components/TerminalTabs'
@@ -12,7 +13,16 @@ import FileExplorer from './components/FileExplorer'
 import ErrorBoundary from './components/ErrorBoundary'
 
 function AppContent() {
-  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore()
+  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore(useShallow((s) => ({
+    loadWorkspaces: s.loadWorkspaces,
+    workspaces: s.workspaces,
+    activeWorkspaceId: s.activeWorkspaceId,
+    addTerminal: s.addTerminal,
+    addWorkspace: s.addWorkspace,
+    removeWorkspace: s.removeWorkspace,
+    loading: s.loading,
+    settings: s.settings
+  })))
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
   const { addToast } = useToast()
   const [sidebarOpen, setSidebarOpen] = useState(true)
