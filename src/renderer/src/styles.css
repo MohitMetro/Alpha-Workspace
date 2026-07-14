@@ -1536,20 +1536,18 @@ button:focus:not(:focus-visible) {
   border: none;
   color: var(--label-tertiary);
   cursor: pointer;
-  padding: 0 12px;
-  display: flex;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: var(--text-caption);
-  font-family: var(--font-ui);
+  justify-content: center;
   transition: color var(--dur-fast), background var(--dur-fast);
   flex-shrink: 0;
-  white-space: nowrap;
 }
 
 .tab-add-btn:hover {
-  color: var(--accent-2);
-  background: rgba(6,182,212,0.07);
+  color: var(--accent);
+  background: rgba(255,255,255,0.03);
 }
 
 /* ─── Empty States ─── */
