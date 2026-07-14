@@ -155,6 +155,116 @@ const XTERM_THEMES = {
     brightMagenta:  '#b698d2',
     brightCyan:     '#00ffcc',
     brightWhite:    '#ffffff'
+  },
+  'one-dark': {
+    background: '#282c34',
+    foreground: '#abb2bf',
+    cursor: '#528bff',
+    cursorAccent: '#282c34',
+    black:          '#3e4451',
+    red:            '#e06c75',
+    green:          '#98c379',
+    yellow:         '#e5c07b',
+    blue:           '#61afef',
+    magenta:        '#c678dd',
+    cyan:           '#56b6c2',
+    white:          '#abb2bf',
+    brightBlack:    '#5c6370',
+    brightRed:      '#e06c75',
+    brightGreen:    '#98c379',
+    brightYellow:   '#e5c07b',
+    brightBlue:     '#61afef',
+    brightMagenta:  '#c678dd',
+    brightCyan:     '#56b6c2',
+    brightWhite:    '#ffffff'
+  },
+  'github-dark': {
+    background: '#0d1117',
+    foreground: '#c9d1d9',
+    cursor: '#58a6ff',
+    cursorAccent: '#0d1117',
+    black:          '#484f58',
+    red:            '#ff7b72',
+    green:          '#3fb950',
+    yellow:         '#d29922',
+    blue:           '#58a6ff',
+    magenta:        '#bc8cff',
+    cyan:           '#39c5cf',
+    white:          '#b1bac4',
+    brightBlack:    '#6e7681',
+    brightRed:      '#ff7b72',
+    brightGreen:    '#3fb950',
+    brightYellow:   '#d29922',
+    brightBlue:     '#58a6ff',
+    brightMagenta:  '#bc8cff',
+    brightCyan:     '#39c5cf',
+    brightWhite:    '#f0f6fc'
+  },
+  'github-light': {
+    background: '#ffffff',
+    foreground: '#24292f',
+    cursor: '#0969da',
+    cursorAccent: '#ffffff',
+    black:          '#afb8c1',
+    red:            '#cf222e',
+    green:          '#116329',
+    yellow:         '#4d2d00',
+    blue:           '#0969da',
+    magenta:        '#8250df',
+    cyan:           '#1b7c83',
+    white:          '#24292f',
+    brightBlack:    '#6e7681',
+    brightRed:      '#cf222e',
+    brightGreen:    '#116329',
+    brightYellow:   '#4d2d00',
+    brightBlue:     '#0969da',
+    brightMagenta:  '#8250df',
+    brightCyan:     '#1b7c83',
+    brightWhite:    '#24292f'
+  },
+  nord: {
+    background: '#2e3440',
+    foreground: '#d8dee9',
+    cursor: '#88c0d0',
+    cursorAccent: '#2e3440',
+    black:          '#3b4252',
+    red:            '#bf616a',
+    green:          '#a3be8c',
+    yellow:         '#ebcb8b',
+    blue:           '#81a1c1',
+    magenta:        '#b48ead',
+    cyan:           '#88c0d0',
+    white:          '#e5e9f0',
+    brightBlack:    '#4c566a',
+    brightRed:      '#bf616a',
+    brightGreen:    '#a3be8c',
+    brightYellow:   '#ebcb8b',
+    brightBlue:     '#81a1c1',
+    brightMagenta:  '#b48ead',
+    brightCyan:     '#8fbcbb',
+    brightWhite:    '#eceff4'
+  },
+  synthwave84: {
+    background: '#2b213a',
+    foreground: '#ffffff',
+    cursor: '#f92b83',
+    cursorAccent: '#2b213a',
+    black:          '#181122',
+    red:            '#fe4450',
+    green:          '#72f1b8',
+    yellow:         '#fede5d',
+    blue:           '#36f9f6',
+    magenta:        '#f92b83',
+    cyan:           '#36f9f6',
+    white:          '#b3a7c6',
+    brightBlack:    '#4c3563',
+    brightRed:      '#fe4450',
+    brightGreen:    '#72f1b8',
+    brightYellow:   '#fede5d',
+    brightBlue:     '#36f9f6',
+    brightMagenta:  '#f92b83',
+    brightCyan:     '#36f9f6',
+    brightWhite:    '#ffffff'
   }
 }
 
@@ -243,7 +353,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       cached = { term, fitAddon }
       terminalCache.set(terminalId, cached)
 
-      window.electronAPI.terminal.create(workspaceId, terminalId)
+      window.electronAPI.terminal.create(workspaceId, terminalId).catch(() => {})
     } else {
       const { term } = cached
       if (term.element) {
@@ -300,28 +410,30 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
         term.element.parentElement.removeChild(term.element)
       }
       termRef.current = null
+      terminalCache.delete(terminalId)
     }
   }, [terminalId, workspaceId])
 
   useEffect(() => {
-    if (visible) {
-      const cached = terminalCache.get(terminalId)
-      if (cached) {
-        let attempts = 0
-        const tryFit = () => {
-          const cr = containerRef.current
-          if (!cr) return
-          if (cr.clientHeight > 0 && cr.clientWidth > 0) {
-            cached.fitAddon.fit()
-            cached.term.focus()
-          } else if (attempts < 10) {
-            attempts++
-            setTimeout(tryFit, 50)
-          }
-        }
-        requestAnimationFrame(() => tryFit())
+    if (!visible) return
+    const cached = terminalCache.get(terminalId)
+    if (!cached) return
+    let active = true
+    let attempts = 0
+    const tryFit = () => {
+      if (!active) return
+      const cr = containerRef.current
+      if (!cr) return
+      if (cr.clientHeight > 0 && cr.clientWidth > 0) {
+        cached.fitAddon.fit()
+        cached.term.focus()
+      } else if (attempts < 10) {
+        attempts++
+        setTimeout(tryFit, 50)
       }
     }
+    requestAnimationFrame(() => tryFit())
+    return () => { active = false }
   }, [visible, terminalId])
 
   useEffect(() => {
@@ -355,6 +467,22 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     setMenuPos({ x: e.clientX, y: e.clientY })
   }, [terminalId, focusTerminal])
 
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    if (e.dataTransfer.types.includes('text/plain')) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    }
+  }, [])
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    const path = e.dataTransfer.getData('text/plain')
+    if (!path) return
+    const text = path.includes(' ') ? `'${path}' ` : `${path} `
+    window.electronAPI.terminal.write(terminalId, text)
+    focusTerminal(terminalId)
+  }, [terminalId, focusTerminal])
+
   const hasSelection = (() => {
     const cached = terminalCache.get(terminalId)
     return !!cached?.term.getSelection()
@@ -362,7 +490,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
 
   return (
     <>
-      <div ref={containerRef} className="terminal-instance" onClick={() => focusTerminal(terminalId)} onContextMenu={handleContextMenu} />
+      <div ref={containerRef} className="terminal-instance" onClick={() => focusTerminal(terminalId)} onContextMenu={handleContextMenu} onDragOver={handleDragOver} onDrop={handleDrop} />
       {menuPos && (
         <div ref={menuRef} className="term-context-menu" style={{ left: menuPos.x, top: menuPos.y }}>
           <button className="term-context-item" onClick={handleCopy} disabled={!hasSelection}>Copy</button>

@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell } from 'electron'
-import { join } from 'path'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs'
+import { join, resolve, normalize } from 'path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'fs'
 import { v4 as uuid } from 'uuid'
 import { homedir } from 'os'
 import { execSync } from 'child_process'
@@ -47,15 +47,16 @@ function resolveIconSource(): string | null {
 // session-cached texture. The entry is rewritten on every launch so the path
 // stays correct even for AppImages that mount at a fresh location each run.
 function setupLinuxIcon(): void {
-  const src = resolveIconSource()
-  if (!src) return
+  try {
+    const src = resolveIconSource()
+    if (!src) return
 
-  const desktopDir = join(homedir(), '.local/share/applications')
-  mkdirSync(desktopDir, { recursive: true })
-  const exec = app.isPackaged
-    ? `"${process.execPath}" --no-sandbox`
-    : `"${process.execPath}" "${app.getAppPath()}"`
-  writeFileSync(join(desktopDir, `${APP_NAME}.desktop`), `[Desktop Entry]
+    const desktopDir = join(homedir(), '.local/share/applications')
+    mkdirSync(desktopDir, { recursive: true })
+    const exec = app.isPackaged
+      ? `"${process.execPath}" --no-sandbox`
+      : `"${process.execPath}" "${app.getAppPath()}"`
+    writeFileSync(join(desktopDir, `${APP_NAME}.desktop`), `[Desktop Entry]
 Type=Application
 Name=Alpha Workspace
 Comment=A workspace manager with multiple embedded terminals
@@ -66,7 +67,8 @@ Categories=Development;Utility;
 StartupWMClass=${APP_NAME}
 StartupNotify=true
 `)
-  try { execSync(`update-desktop-database "${desktopDir}"`, { stdio: 'ignore', timeout: 3000 }) } catch {}
+    execSync(`update-desktop-database "${desktopDir}"`, { stdio: 'ignore', timeout: 3000 })
+  } catch {}
 }
 
 function loadIcon(): nativeImage {
@@ -107,7 +109,11 @@ function readSettings(): Record<string, unknown> {
   ensureSettingsFile()
   try {
     const raw = readFileSync(settingsFile, 'utf-8')
-    return JSON.parse(raw)
+    const parsed = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return { theme: 'neon-noir', fontSize: 13 }
+    }
+    return parsed
   } catch {
     return { theme: 'neon-noir', fontSize: 13 }
   }
@@ -169,9 +175,11 @@ function registerIpcHandlers(): void {
   })
 
   ipcMain.handle('app:setIcon', (_e, pngDataUrl: string) => {
-    if (mainWindow) {
-      const img = nativeImage.createFromDataURL(pngDataUrl)
-      mainWindow.setIcon(img)
+    if (mainWindow && pngDataUrl) {
+      try {
+        const img = nativeImage.createFromDataURL(pngDataUrl)
+        if (!img.isEmpty()) mainWindow.setIcon(img)
+      } catch {}
     }
   })
 
@@ -206,10 +214,12 @@ function registerIpcHandlers(): void {
   })
 
   ipcMain.handle('workspace:create', (_e, name: string, directory?: string) => {
+    const trimmed = (name || '').trim().slice(0, 100)
+    if (!trimmed) throw new Error('Workspace name is required')
     const workspaces = readWorkspaces()
     const workspace: Workspace = {
       id: uuid(),
-      name,
+      name: trimmed,
       directory: directory || join(workspacesDir, uuid()),
       createdAt: Date.now(),
       hasProjectPath: !!directory
@@ -224,17 +234,18 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('fs:readdir', (_e, dirPath: string) => {
     if (!dirPath || !existsSync(dirPath)) return []
+    const resolved = resolve(normalize(dirPath))
+    if (!resolved || !existsSync(resolved)) return []
     try {
-      const entries = readdirSync(dirPath, { withFileTypes: true })
+      const entries = readdirSync(resolved, { withFileTypes: true })
       return entries
         .filter((entry) => entry.name !== 'node_modules' && entry.name !== '.git')
         .map((entry) => ({
           name: entry.name,
-          path: join(dirPath, entry.name),
+          path: join(resolved, entry.name),
           isDir: entry.isDirectory()
         }))
-    } catch (err) {
-      console.error(err)
+    } catch {
       return []
     }
   })
@@ -242,7 +253,9 @@ function registerIpcHandlers(): void {
   ipcMain.handle('fs:readfile', (_e, filePath: string) => {
     if (!filePath || !existsSync(filePath)) return ''
     try {
-      return readFileSync(filePath, 'utf-8')
+      const resolved = resolve(normalize(filePath))
+      if (!resolved || !existsSync(resolved)) return ''
+      return readFileSync(resolved, 'utf-8')
     } catch {
       return ''
     }
@@ -250,13 +263,20 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('fs:openPath', async (_e, filePath: string) => {
     if (!filePath || !existsSync(filePath)) return false
-    await shell.openPath(filePath)
+    try {
+      await shell.openPath(filePath)
+    } catch {}
     return true
   })
 
   ipcMain.handle('workspace:delete', (_e, id: string) => {
-    const workspaces = readWorkspaces().filter((w) => w.id !== id)
+    const all = readWorkspaces()
+    const ws = all.find((w) => w.id === id)
+    const workspaces = all.filter((w) => w.id !== id)
     writeWorkspaces(workspaces)
+    if (ws && !ws.hasProjectPath && ws.directory) {
+      try { rmSync(ws.directory, { recursive: true, force: true }) } catch {}
+    }
     return true
   })
 

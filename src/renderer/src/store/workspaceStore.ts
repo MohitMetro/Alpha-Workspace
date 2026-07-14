@@ -93,14 +93,14 @@ interface WorkspaceState {
   updateSettings: (settings: Partial<Settings>) => Promise<void>
 
   addTerminal: (workspaceId: string) => string
-  removeTerminal: (id: string) => void
+  removeTerminal: (id: string) => Promise<void>
   renameTerminal: (id: string, name: string) => void
   reorderTerminals: (draggedId: string, targetId: string) => void
   setDraggedTerminal: (id: string | null) => void
   focusTerminal: (id: string | null) => void
 
   splitPane: (targetPaneId: string, zone: DropZone) => void
-  closePaneById: (paneId: string) => void
+  closePaneById: (paneId: string) => Promise<void>
   setSplitWeight: (splitId: string, weight: number) => void
 }
 
@@ -115,18 +115,34 @@ export function subscribeToChanges(fn: Listener) {
   return () => listeners.delete(fn)
 }
 
+const SETTINGS_KEY = 'alpha-workspace-settings'
+const ACTIVE_WS_KEY = 'alpha-active-workspace'
 const defaultSettings: Settings = { theme: 'neon-noir', fontSize: 13 }
+
+function persistSettings(settings: Settings): void {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch {}
+}
+
 const loadSettings = (): Settings => {
   try {
-    const s = localStorage.getItem('alpha-workspace-settings')
+    const s = localStorage.getItem(SETTINGS_KEY)
     if (s) return { ...defaultSettings, ...JSON.parse(s) }
   } catch {}
   return defaultSettings
 }
 
+function persistActiveWorkspace(id: string | null): void {
+  if (id) { try { localStorage.setItem(ACTIVE_WS_KEY, id) } catch {} }
+  else { try { localStorage.removeItem(ACTIVE_WS_KEY) } catch {} }
+}
+
+function loadActiveWorkspace(): string | null {
+  try { return localStorage.getItem(ACTIVE_WS_KEY) } catch { return null }
+}
+
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   workspaces: [],
-  activeWorkspaceId: null,
+  activeWorkspaceId: loadActiveWorkspace(),
   terminals: [],
   layouts: {},
   loading: false,
@@ -137,9 +153,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   updateSettings: async (newSettings) => {
     try {
       const settings = await window.electronAPI.settings.update(newSettings)
+      persistSettings(settings)
       set({ settings })
     } catch (err) {
-      console.error('Failed to update settings', err)
+      const merged = { ...get().settings, ...newSettings } as Settings
+      persistSettings(merged)
+      set({ settings: merged })
     }
   },
 
@@ -147,16 +166,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ loading: true })
     try {
       const settings = await window.electronAPI.settings.get()
+      persistSettings(settings)
       set({ settings })
     } catch (err) {
       console.error('Failed to load settings', err)
     }
     try {
       const workspaces = await window.electronAPI.workspace.list()
-      set({ workspaces, loading: false })
-      if (workspaces.length > 0 && !get().activeWorkspaceId) {
-        set({ activeWorkspaceId: workspaces[0].id })
-      }
+      const savedId = get().activeWorkspaceId
+      const validId = savedId && workspaces.some((w) => w.id === savedId) ? savedId : workspaces[0]?.id ?? null
+      persistActiveWorkspace(validId)
+      set({ workspaces, activeWorkspaceId: validId, loading: false })
     } catch {
       set({ loading: false })
     }
@@ -164,6 +184,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   addWorkspace: async (name: string, directory?: string) => {
     const workspace = await window.electronAPI.workspace.create(name, directory)
+    persistActiveWorkspace(workspace.id)
     set((s) => ({
       workspaces: [...s.workspaces, workspace],
       activeWorkspaceId: workspace.id
@@ -173,18 +194,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   removeWorkspace: async (id: string) => {
     try {
-      for (const t of get().terminals) {
-        if (t.workspaceId === id) window.electronAPI.terminal.kill(t.id)
-      }
+      const kills = get().terminals
+        .filter((t) => t.workspaceId === id)
+        .map((t) => window.electronAPI.terminal.kill(t.id).catch(() => {}))
+      await Promise.all(kills)
       await window.electronAPI.workspace.delete(id)
       set((s) => {
         const workspaces = s.workspaces.filter((w) => w.id !== id)
         const terminals = s.terminals.filter((t) => t.workspaceId !== id)
         const layouts = { ...s.layouts }
         delete layouts[id]
+        const activeWorkspaceId = s.activeWorkspaceId === id ? workspaces[0]?.id ?? null : s.activeWorkspaceId
+        persistActiveWorkspace(activeWorkspaceId)
         return {
           workspaces, terminals, layouts,
-          activeWorkspaceId: s.activeWorkspaceId === id ? workspaces[0]?.id ?? null : s.activeWorkspaceId
+          activeWorkspaceId
         }
       })
     } catch {
@@ -199,7 +223,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }))
   },
 
-  setActiveWorkspace: (id: string) => set({ activeWorkspaceId: id }),
+  setActiveWorkspace: (id: string) => {
+    persistActiveWorkspace(id)
+    set({ activeWorkspaceId: id })
+  },
 
   addTerminal: (workspaceId: string) => {
     const id = genId()
@@ -221,12 +248,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     return id
   },
 
-  removeTerminal: (id: string) => {
+  removeTerminal: async (id: string) => {
     try {
-      window.electronAPI.terminal.kill(id)
-    } catch {
-      // kill failed silently
-    }
+      await window.electronAPI.terminal.kill(id)
+    } catch {}
     set((s) => {
       const root = s.activeWorkspaceId ? s.layouts[s.activeWorkspaceId] : null
       const paneId = root ? findPaneByTerminal(root, id) : null
@@ -332,7 +357,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     })
   },
 
-  closePaneById: (paneId: string) => {
+  closePaneById: async (paneId: string) => {
     const s = get()
     const wsId = s.activeWorkspaceId
     if (!wsId) return
@@ -340,7 +365,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (!root) return
     const pane = findPaneById(root, paneId)
     if (!pane || pane.type !== 'pane') return
-    window.electronAPI.terminal.kill(pane.terminalId)
+    try { await window.electronAPI.terminal.kill(pane.terminalId) } catch {}
     const next = removeNode(root, paneId)
     set((s) => {
       const layouts = { ...s.layouts }

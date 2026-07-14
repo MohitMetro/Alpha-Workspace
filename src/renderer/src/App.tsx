@@ -136,9 +136,13 @@ function AppContent() {
   const handleConfirmDelete = async () => {
     if (!confirmDelete) return
     const ws = workspaces.find((w) => w.id === confirmDelete)
-    await removeWorkspace(confirmDelete)
+    try {
+      await removeWorkspace(confirmDelete)
+      if (ws) addToast(`Workspace "${ws.name}" deleted`, 'info')
+    } catch {
+      addToast('Failed to delete workspace', 'error')
+    }
     setConfirmDelete(null)
-    if (ws) addToast(`Workspace "${ws.name}" deleted`, 'info')
   }
 
   return (

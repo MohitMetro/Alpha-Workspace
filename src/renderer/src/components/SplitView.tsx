@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback } from 'react'
+import { useRef, useState, useCallback, useEffect } from 'react'
 import { LayoutNode, SplitNode, DropZone, TAB_COLORS } from '../types'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import TerminalPane from './TerminalPane'
@@ -72,6 +72,14 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
   const setSplitWeight = useWorkspaceStore((s) => s.setSplitWeight)
   const gutterRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
+  const draggingRef = useRef(false)
+  const cleanupRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (cleanupRef.current) cleanupRef.current()
+    }
+  }, [])
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -85,25 +93,36 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
     const totalSize = isHorizontal ? parentRect.width : parentRect.height
 
     setDragging(true)
+    draggingRef.current = true
 
     const onMouseMove = (e: MouseEvent) => {
+      if (!draggingRef.current) return
       const pos = isHorizontal ? e.clientX - parentRect.left : e.clientY - parentRect.top
       const ratio = Math.max(0.1, Math.min(0.9, pos / totalSize))
       setSplitWeight(splitNode.id, ratio)
     }
 
     const onMouseUp = () => {
+      draggingRef.current = false
       setDragging(false)
       document.removeEventListener('mousemove', onMouseMove)
       document.removeEventListener('mouseup', onMouseUp)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
+      cleanupRef.current = null
     }
 
     document.addEventListener('mousemove', onMouseMove)
     document.addEventListener('mouseup', onMouseUp)
     document.body.style.cursor = isHorizontal ? 'col-resize' : 'row-resize'
     document.body.style.userSelect = 'none'
+
+    cleanupRef.current = () => {
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
   }, [splitNode.id, splitNode.dir, setSplitWeight])
 
   return (

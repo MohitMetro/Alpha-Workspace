@@ -35,6 +35,14 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
   const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
 
+  const resizeCleanupRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (resizeCleanupRef.current) resizeCleanupRef.current()
+    }
+  }, [])
+
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
     const startX = e.clientX
@@ -51,6 +59,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
       document.removeEventListener('mouseup', onMouseUp)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
+      resizeCleanupRef.current = null
       onResizeEnd()
     }
 
@@ -58,6 +67,13 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
     document.addEventListener('mouseup', onMouseUp)
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
+
+    resizeCleanupRef.current = () => {
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
   }, [width, onResize, onResizeStart, onResizeEnd])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')

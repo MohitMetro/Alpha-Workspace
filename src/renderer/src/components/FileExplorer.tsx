@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 
 interface FileItem {
   name: string
@@ -20,6 +20,10 @@ interface FileNodeProps {
 }
 
 function FileNode({ file, level, onFileClick }: FileNodeProps) {
+  const handleDragStart = (e: React.DragEvent) => {
+    e.dataTransfer.setData('text/plain', file.path)
+    e.dataTransfer.effectAllowed = 'copy'
+  }
   const [isOpen, setIsOpen] = useState(false)
   const [children, setChildren] = useState<FileItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -58,6 +62,8 @@ function FileNode({ file, level, onFileClick }: FileNodeProps) {
         className={`explorer-item${file.isDir ? ' is-dir' : ' is-file'}`}
         onClick={handleToggle}
         title={file.path}
+        draggable
+        onDragStart={handleDragStart}
         style={{ paddingLeft: `${level * 12 + 8}px` }}
       >
         <span 
@@ -122,6 +128,14 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   })
   const [isResizing, setIsResizing] = useState(false)
 
+  const resizeCleanupRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (resizeCleanupRef.current) resizeCleanupRef.current()
+    }
+  }, [])
+
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
     const startX = e.clientX
@@ -140,12 +154,20 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
       setIsResizing(false)
+      resizeCleanupRef.current = null
     }
 
     document.addEventListener('mousemove', onMouseMove)
     document.addEventListener('mouseup', onMouseUp)
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
+
+    resizeCleanupRef.current = () => {
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
   }, [width])
 
   const loadRootFiles = useCallback(async () => {
