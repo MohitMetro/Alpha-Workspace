@@ -6,3 +6,29 @@ release/
 .env
 *.log
 .DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+# TypeScript
+*.tsbuildinfo
+
+# Dependencies
+.pnp
+.pnp.js
+
+# Testing
+coverage/
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Miscellaneous
+*.swp
+*.swo
+*~
+*.bak
+*.orig
