@@ -52,7 +52,7 @@ export function subscribeToChanges(fn: Listener) {
 
 const SETTINGS_KEY = 'alpha-workspace-settings'
 const ACTIVE_WS_KEY = 'alpha-active-workspace'
-const defaultSettings: Settings = { theme: 'neon-noir', fontSize: 13 }
+const defaultSettings: Settings = { theme: 'chrono-obsidian', fontSize: 13 }
 
 function persistSettings(settings: Settings): void {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch {}

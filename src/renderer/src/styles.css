@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
 :root {
   --font-ui: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: 'Geist Mono', 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
@@ -510,6 +512,197 @@
   box-sizing: border-box;
 }
 
+
+
+.theme-chrono-obsidian {
+  --font-ui: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Geist Mono', 'Cascadia Code', 'Fira Code', monospace;
+
+  --bg-window:   #090a0f;
+  --bg-sidebar:  #0b0d14;
+  --bg-content:  #090a0f;
+  --bg-elevated: #11131c;
+  --bg-hover:    #191c28;
+  --bg-selected: rgba(0, 240, 118, 0.10);
+  --bg-terminal: #090a0f;
+  --bg-inset:    #060709;
+  --bg-split-gap:#040508;
+
+  --label:           #e8eef6;
+  --label-secondary: #a0adc0;
+  --label-tertiary:  #5a6478;
+  --label-quaternary:#2e3448;
+
+  --separator:        #1e2233;
+  --separator-subtle: #141722;
+
+  --fill:           #11131c;
+  --fill-secondary: #0b0d14;
+
+  /* ─── Electric Emerald + Amber Accent ─── */
+  --accent-1: #00f076;
+  --accent-2: #ffd000;
+  --accent-mid: #00d4c8;
+  --accent-gradient: linear-gradient(135deg, #00f076, #00d4c8, #4d9fff);
+  --accent-gradient-h: linear-gradient(90deg, #00f076, #00d4c8);
+  --accent:          #00f076;
+  --accent-soft:     rgba(0, 240, 118, 0.10);
+  --accent-soft-strong: rgba(0, 240, 118, 0.20);
+  --accent-glow:     rgba(0, 240, 118, 0.45);
+  --accent-glow-cyan:rgba(0, 212, 200, 0.35);
+  --accent-tint:     rgba(0, 240, 118, 0.06);
+  --ring-focus: 0 0 0 2px rgba(0, 240, 118, 0.5), 0 0 0 4px rgba(0, 240, 118, 0.12);
+  --ring-focus-cyan: 0 0 0 2px rgba(0, 212, 200, 0.5);
+
+  /* ─── Glass ─── */
+  --glass-bg:           rgba(9, 10, 15, 0.80);
+  --glass-bg-strong:    rgba(17, 19, 28, 0.92);
+  --glass-bg-heavy:     rgba(6, 7, 9, 0.97);
+  --glass-border:       rgba(255, 255, 255, 0.05);
+  --glass-border-strong:rgba(255, 255, 255, 0.09);
+  --glass-border-accent:rgba(0, 240, 118, 0.28);
+  --glass-highlight:    linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 60%);
+
+  /* ─── System Colors ─── */
+  --system-blue:   #4d9fff;
+  --system-green:  #00f076;
+  --system-orange: #ff8c42;
+  --system-red:    #ff5c6e;
+  --system-yellow: #ffd000;
+  --system-purple: #b06cf0;
+  --system-cyan:   #00d4c8;
+  --system-gray:   #5a6478;
+  --system-gray-2: #3a4058;
+  --system-gray-3: #282d3e;
+  --system-gray-4: #1e2233;
+  --system-gray-5: #141722;
+  --system-gray-6: #090a0f;
+
+  /* ─── Shadows ─── */
+  --shadow-1: 0 1px 3px rgba(0,0,0,0.8);
+  --shadow-2: 0 2px 12px rgba(0,0,0,0.7), 0 1px 4px rgba(0,0,0,0.6);
+  --shadow-3: 0 8px 32px rgba(0,0,0,0.8), 0 2px 8px rgba(0,0,0,0.6);
+  --shadow-4: 0 24px 64px rgba(0,0,0,0.9), 0 4px 20px rgba(0,0,0,0.7);
+  --shadow-glow: 0 0 20px -4px rgba(0, 240, 118, 0.55);
+  --shadow-glow-cyan: 0 0 20px -4px rgba(0, 212, 200, 0.4);
+  --shadow-elevated: 0 16px 48px rgba(0,0,0,0.85), 0 0 0 0.5px rgba(255,255,255,0.05);
+}
+
+/* ─── Chrono Obsidian Unique Decorators ─── */
+.theme-chrono-obsidian .sidebar {
+  background-image: linear-gradient(180deg,
+    rgba(0, 240, 118, 0.04) 0%,
+    transparent 35%,
+    transparent 75%,
+    rgba(0, 212, 200, 0.025) 100%);
+}
+
+.theme-chrono-obsidian .titlebar::after {
+  background: linear-gradient(90deg, transparent, rgba(0,240,118,0.3), rgba(0,212,200,0.2), transparent);
+}
+
+.theme-chrono-obsidian .tab-bar::after {
+  background: linear-gradient(90deg, transparent, rgba(0,240,118,0.2), rgba(0,212,200,0.15), transparent);
+}
+
+.theme-chrono-obsidian .sidebar-count-badge {
+  color: var(--accent-1);
+  background: rgba(0, 240, 118, 0.10);
+  border: 0.5px solid rgba(0, 240, 118, 0.25);
+}
+
+.theme-chrono-obsidian .workspace-item.active::before {
+  background: var(--accent-gradient);
+  box-shadow: 0 0 8px rgba(0, 240, 118, 0.6);
+}
+
+.theme-chrono-obsidian .sidebar-bottom-bar button {
+  background: rgba(0, 240, 118, 0.07);
+  border: 0.5px solid rgba(0, 240, 118, 0.20);
+}
+
+.theme-chrono-obsidian .sidebar-bottom-bar button:hover {
+  background: rgba(0, 240, 118, 0.14);
+  border-color: rgba(0, 240, 118, 0.42);
+  box-shadow: 0 0 14px -4px rgba(0, 240, 118, 0.4);
+}
+
+.theme-chrono-obsidian .pane-container.focused {
+  border-color: rgba(0, 240, 118, 0.35);
+  box-shadow: 0 0 0 0.5px rgba(0, 240, 118, 0.20), 0 0 24px -6px rgba(0, 240, 118, 0.4), var(--shadow-2);
+}
+
+.theme-chrono-obsidian .tab-item::after {
+  background: var(--accent-gradient-h);
+  box-shadow: 0 0 8px rgba(0, 240, 118, 0.5);
+}
+
+.theme-chrono-obsidian ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(0,240,118,0.3), rgba(0,212,200,0.2));
+}
+
+.theme-chrono-obsidian ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(0,240,118,0.55), rgba(0,212,200,0.4));
+}
+
+/* Telemetry scan line — the signature element of Chrono Obsidian */
+.theme-chrono-obsidian .app-body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(0, 240, 118, 0) 20%,
+    rgba(0, 240, 118, 0.7) 50%,
+    rgba(0, 240, 118, 0) 80%,
+    transparent 100%
+  );
+  animation: scanline 6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+@keyframes scanline {
+  0%   { top: 0; opacity: 0; }
+  5%   { opacity: 1; }
+  95%  { opacity: 0.6; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* Ambient glow pulses on sidebar in chrono-obsidian */
+.theme-chrono-obsidian .welcome-logo-ring {
+  background: conic-gradient(from 0deg, rgba(0,240,118,0.45), rgba(0,212,200,0.35), rgba(77,159,255,0.4), rgba(0,240,118,0.45));
+}
+
+.theme-chrono-obsidian .cyber-btn {
+  background: linear-gradient(135deg, #00f076, #00d4c8);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5), 0 6px 20px -4px rgba(0,240,118,0.5);
+}
+
+.theme-chrono-obsidian .cyber-btn:hover {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5), 0 10px 28px -4px rgba(0,240,118,0.65), 0 0 20px -8px rgba(0,212,200,0.5);
+}
+
+.theme-chrono-obsidian .split-gutter:hover,
+.theme-chrono-obsidian .split-gutter.dragging {
+  background: var(--accent-gradient);
+  box-shadow: 0 0 8px rgba(0, 240, 118, 0.5);
+}
+
+.theme-chrono-obsidian .titlebar-workspace-pill .pill-dot {
+  background: var(--accent-gradient);
+  box-shadow: 0 0 6px rgba(0, 240, 118, 0.6);
+}
+
+/* Telemetry grid indicator in tab bar */
+.theme-chrono-obsidian .tab-indicator {
+  box-shadow: 0 0 5px currentColor, 0 0 8px rgba(0, 240, 118, 0.3);
+}
+
+
 html, body, #root {
   height: 100%;
   width: 100%;
@@ -692,6 +885,46 @@ button:focus:not(:focus-visible) {
   border-radius: 50%;
   background: var(--accent-gradient);
   flex-shrink: 0;
+  animation: pillPulse 3s ease-in-out infinite;
+}
+
+@keyframes pillPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 4px var(--accent); }
+  50% { opacity: 0.65; box-shadow: none; }
+}
+
+.pill-terminal-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 14px;
+  padding: 0 4px;
+  background: var(--accent-soft);
+  border: 0.5px solid var(--glass-border-accent);
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--accent-1);
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.titlebar-clock {
+  margin-left: var(--space-3);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  font-family: var(--font-mono);
+  color: var(--label-quaternary);
+  letter-spacing: 0.06em;
+  -webkit-app-region: no-drag;
+  tabular-nums: all;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--dur-fast);
+}
+
+.titlebar-clock:hover {
+  color: var(--label-tertiary);
 }
 
 /* ─── App Layout ─── */
@@ -1004,7 +1237,108 @@ button:focus:not(:focus-visible) {
   transform: scale(1.1);
 }
 
+/* ─── Telemetry Status Deck ─── */
+
+.sidebar-telemetry-deck {
+  margin: 0 var(--space-2) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-inset);
+  border: 0.5px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  position: relative;
+}
+
+.sidebar-telemetry-deck::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--accent-gradient-h);
+  opacity: 0.5;
+}
+
+.telemetry-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-bottom: var(--space-2);
+}
+
+.telemetry-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.telemetry-divider {
+  width: 0.5px;
+  height: 24px;
+  background: var(--separator);
+  flex-shrink: 0;
+  margin: 0 4px;
+}
+
+.telemetry-label {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--label-quaternary);
+  text-transform: uppercase;
+}
+
+.telemetry-value {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--label-secondary);
+  line-height: 1;
+}
+
+.telemetry-mono {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.telemetry-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: var(--space-1);
+  border-top: 0.5px solid var(--separator-subtle);
+}
+
+.telemetry-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-1);
+  flex-shrink: 0;
+  box-shadow: 0 0 5px var(--accent-1);
+  animation: telemetryPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes telemetryPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 5px var(--accent-1); }
+  50% { opacity: 0.5; box-shadow: 0 0 2px var(--accent-1); }
+}
+
+.telemetry-status-text {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-1);
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+}
+
 .sidebar-bottom-bar {
+
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

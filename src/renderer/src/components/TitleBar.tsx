@@ -1,11 +1,26 @@
+import { useEffect, useState } from 'react'
 import { useWorkspaceStore } from '../store/workspaceStore'
 
 export default function TitleBar() {
   const handleMinimize = () => window.electronAPI.window.minimize()
   const handleMaximize = () => window.electronAPI.window.maximize()
   const handleClose = () => window.electronAPI.window.close()
-  const { workspaces, activeWorkspaceId } = useWorkspaceStore()
+  const { workspaces, activeWorkspaceId, terminals } = useWorkspaceStore()
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId)
+  const activeTerminalCount = terminals.filter((t) => t.workspaceId === activeWorkspaceId).length
+
+  const [clock, setClock] = useState(() => {
+    const now = new Date()
+    return now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+  })
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = new Date()
+      setClock(now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }))
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [])
 
   return (
     <div className="titlebar">
@@ -26,8 +41,12 @@ export default function TitleBar() {
           <div className="titlebar-workspace-pill">
             <span className="pill-dot" />
             <span>{activeWorkspace.name}</span>
+            {activeTerminalCount > 0 && (
+              <span className="pill-terminal-count">{activeTerminalCount}</span>
+            )}
           </div>
         )}
+        <div className="titlebar-clock">{clock}</div>
       </div>
     </div>
   )

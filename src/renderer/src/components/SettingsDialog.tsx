@@ -16,6 +16,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   if (!open) return null
 
   const themes: { value: ThemeType; label: string; bg: string; accent: string }[] = [
+    { value: 'chrono-obsidian', label: 'Chrono Obsidian', bg: '#090a0f', accent: '#00f076' },
     { value: 'neon-noir', label: 'Neon Noir', bg: '#0e0e14', accent: '#7c3aed' },
     { value: 'one-dark', label: 'One Dark Pro', bg: '#282c34', accent: '#61afef' },
     { value: 'github-dark', label: 'GitHub Dark', bg: '#0d1117', accent: '#58a6ff' },

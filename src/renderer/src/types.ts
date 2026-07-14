@@ -11,7 +11,7 @@ export interface TerminalTab {
   workspaceId: string
 }
 
-export type ThemeType = 'neon-noir' | 'dracula' | 'light' | 'oceanic' | 'monokai' | 'cyberpunk' | 'one-dark' | 'github-dark' | 'github-light' | 'nord' | 'synthwave84'
+export type ThemeType = 'neon-noir' | 'dracula' | 'light' | 'oceanic' | 'monokai' | 'cyberpunk' | 'one-dark' | 'github-dark' | 'github-light' | 'nord' | 'synthwave84' | 'chrono-obsidian'
 
 export interface Settings {
   theme: ThemeType

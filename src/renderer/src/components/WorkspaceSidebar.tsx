@@ -31,9 +31,27 @@ const MAX_SIDEBAR_WIDTH = 500
 
 const isMac = typeof window !== 'undefined' && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent)
 
+function useUptime() {
+  const [uptime, setUptime] = useState(0)
+  useEffect(() => {
+    const start = Date.now()
+    const id = setInterval(() => setUptime(Math.floor((Date.now() - start) / 1000)), 1000)
+    return () => clearInterval(id)
+  }, [])
+  const h = Math.floor(uptime / 3600)
+  const m = Math.floor((uptime % 3600) / 60)
+  const s = uptime % 60
+  return h > 0
+    ? `${h}h ${String(m).padStart(2, '0')}m`
+    : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
 export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd, explorerWorkspaceId, onToggleExplorer }: SidebarProps) {
-  const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
+  const { workspaces, activeWorkspaceId, terminals, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore()
+
+  const activeTerminalCount = terminals.filter((t) => t.workspaceId === activeWorkspaceId).length
+  const uptime = useUptime()
 
   const resizeCleanupRef = useRef<(() => void) | null>(null)
 
@@ -75,6 +93,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
       document.body.style.userSelect = ''
     }
   }, [width, onResize, onResizeStart, onResizeEnd])
+
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const editRef = useRef<HTMLInputElement>(null)
@@ -183,6 +202,31 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
           </div>
         )}
       </div>
+
+      {/* ─── Telemetry Status Deck ─── */}
+      <div className="sidebar-telemetry-deck">
+        <div className="telemetry-row">
+          <div className="telemetry-cell">
+            <span className="telemetry-label">SESSION</span>
+            <span className="telemetry-value telemetry-mono">{uptime}</span>
+          </div>
+          <div className="telemetry-divider" />
+          <div className="telemetry-cell">
+            <span className="telemetry-label">TERMS</span>
+            <span className="telemetry-value">{activeTerminalCount}</span>
+          </div>
+          <div className="telemetry-divider" />
+          <div className="telemetry-cell">
+            <span className="telemetry-label">WS</span>
+            <span className="telemetry-value">{workspaces.length}</span>
+          </div>
+        </div>
+        <div className="telemetry-status-bar">
+          <span className="telemetry-status-dot" />
+          <span className="telemetry-status-text">OPERATIONAL</span>
+        </div>
+      </div>
+
       <div className="sidebar-bottom-bar">
         <div style={{ display: 'flex', gap: 6 }}>
           <button onClick={onNewWorkspace} title={`New workspace (${isMac ? '⌘N' : 'Ctrl+N'})`}>

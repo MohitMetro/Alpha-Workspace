@@ -232,7 +232,7 @@ function registerIpcHandlers(): void {
     workspaces.push(workspace)
     writeWorkspaces(workspaces)
     return workspace
-  }))
+  })
 
   ipcMain.handle('fs:readdir', (_e, dirPath: string) => {
     if (!dirPath) return []
