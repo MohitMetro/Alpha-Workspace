@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { useWorkspaceStore } from '../store/workspaceStore'
+import { ThemeType } from '../types'
+
+interface SettingsDialogProps {
+  open: boolean
+  onClose: () => void
+}
+
+type TabType = 'appearance' | 'terminal'
+
+export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
+  const { settings, updateSettings } = useWorkspaceStore()
+  const [activeTab, setActiveTab] = useState<TabType>('appearance')
+
+  if (!open) return null
+
+  const themes: { value: ThemeType; label: string; bg: string; accent: string }[] = [
+    { value: 'neon-noir', label: 'Neon Noir', bg: '#0e0e14', accent: '#7c3aed' },
+    { value: 'one-dark', label: 'One Dark Pro', bg: '#282c34', accent: '#61afef' },
+    { value: 'github-dark', label: 'GitHub Dark', bg: '#0d1117', accent: '#58a6ff' },
+    { value: 'github-light', label: 'GitHub Light', bg: '#f6f8fa', accent: '#0969da' },
+    { value: 'dracula', label: 'Dracula', bg: '#282a36', accent: '#bd93f9' },
+    { value: 'oceanic', label: 'Oceanic', bg: '#1b2b34', accent: '#5fb3b3' },
+    { value: 'monokai', label: 'Monokai', bg: '#272822', accent: '#a6e22e' },
+    { value: 'cyberpunk', label: 'Cyberpunk', bg: '#0d0415', accent: '#ff0055' },
+    { value: 'nord', label: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
+    { value: 'synthwave84', label: 'SynthWave \'84', bg: '#2b213a', accent: '#f92b83' },
+    { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' }
+  ]
+
+  return (
+    <div className="preferences-overlay" onClick={onClose}>
+      <div className="preferences-dialog" onClick={(e) => e.stopPropagation()}>
+        {/* Left Sidebar */}
+        <div className="preferences-sidebar">
+          <div className="preferences-sidebar-header">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent)' }}>
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span className="preferences-sidebar-title">Settings</span>
+          </div>
+
+          <button 
+            className={`preferences-tab-button${activeTab === 'appearance' ? ' active' : ''}`}
+            onClick={() => setActiveTab('appearance')}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+            Appearance
+          </button>
+
+          <button 
+            className={`preferences-tab-button${activeTab === 'terminal' ? ' active' : ''}`}
+            onClick={() => setActiveTab('terminal')}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            Terminal
+          </button>
+        </div>
+
+        {/* Right Content Area */}
+        <div className="preferences-content-area">
+          <div className="preferences-content-body">
+            {activeTab === 'appearance' && (
+              <div className="preferences-section">
+                <label className="preferences-label" style={{ marginBottom: 8 }}>Application Theme</label>
+                <div className="theme-cards-container">
+                  {themes.map((t) => {
+                    const isActive = settings.theme === t.value;
+                    return (
+                      <div 
+                        key={t.value} 
+                        onClick={() => updateSettings({ theme: t.value })}
+                        className={`theme-option-card${isActive ? ' active' : ''}`}
+                      >
+                        <span 
+                          style={{ 
+                            width: 10, 
+                            height: 10, 
+                            borderRadius: '50%', 
+                            background: t.accent,
+                            boxShadow: isActive ? `0 0 8px ${t.accent}` : `0 0 4px ${t.accent}`,
+                            marginRight: 8,
+                            flexShrink: 0
+                          }} 
+                        />
+                        {t.label}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'terminal' && (
+              <div className="preferences-section">
+                <div className="fontSize-header-row">
+                  <label className="preferences-label">Terminal Font Size</label>
+                  <div className="fontSize-badge">{settings.fontSize}px</div>
+                </div>
+                
+                <div className="fontSize-slider-container">
+                  <span>A</span>
+                  <input 
+                    type="range" 
+                    min={10} 
+                    max={24} 
+                    value={settings.fontSize} 
+                    onChange={(e) => updateSettings({ fontSize: parseInt(e.target.value, 10) })}
+                  />
+                  <span style={{ fontSize: 18 }}>A</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="preferences-dialog-footer">
+            <button className="cyber-btn" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

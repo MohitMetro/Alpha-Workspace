@@ -1,0 +1,289 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useWorkspaceStore } from './store/workspaceStore'
+import WorkspaceSidebar from './components/WorkspaceSidebar'
+import TerminalTabs from './components/TerminalTabs'
+import SplitView from './components/SplitView'
+import TitleBar from './components/TitleBar'
+import Logo from './components/Logo'
+import { ToastProvider, useToast } from './components/Toast'
+import ConfirmDialog from './components/ConfirmDialog'
+import SettingsDialog from './components/SettingsDialog'
+import FileExplorer from './components/FileExplorer'
+import ErrorBoundary from './components/ErrorBoundary'
+
+function AppContent() {
+  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore()
+  const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
+  const { addToast } = useToast()
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try { return parseInt(localStorage.getItem('alpha-sidebar-width') || '240', 10) }
+    catch { return 240 }
+  })
+  const [isResizing, setIsResizing] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
+  const [showCreateForm, setShowCreateForm] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newPath, setNewPath] = useState('')
+  const [createError, setCreateError] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [explorerWorkspaceId, setExplorerWorkspaceId] = useState<string | null>(null)
+
+  useEffect(() => {
+    loadWorkspaces()
+  }, [loadWorkspaces])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.key === 'n' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault()
+        setShowCreateForm(true)
+      }
+      if (e.key === 'w' && (e.ctrlKey || e.metaKey) && activeWorkspaceId) {
+        e.preventDefault()
+        const state = useWorkspaceStore.getState()
+        const lastTerminal = state.terminals.filter((t) => t.workspaceId === activeWorkspaceId).pop()
+        if (lastTerminal) state.removeTerminal(lastTerminal.id)
+      }
+      if (e.key === '`' && (e.ctrlKey || e.metaKey) && activeWorkspaceId) {
+        e.preventDefault()
+        addTerminal(activeWorkspaceId)
+      }
+      if (e.key === '\\' && e.ctrlKey) {
+        e.preventDefault()
+        setSidebarOpen((v) => !v)
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [activeWorkspaceId, addTerminal])
+
+  const handleSidebarResize = useCallback((width: number) => {
+    setSidebarWidth(width)
+    localStorage.setItem('alpha-sidebar-width', String(width))
+  }, [])
+
+  useEffect(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 64
+    canvas.height = 64
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const dpr = window.devicePixelRatio || 1
+    canvas.width = 64 * dpr
+    canvas.height = 64 * dpr
+    ctx.scale(dpr, dpr)
+    const r = 16
+    ctx.beginPath()
+    ctx.moveTo(r, 0)
+    ctx.lineTo(64 - r, 0)
+    ctx.quadraticCurveTo(64, 0, 64, r)
+    ctx.lineTo(64, 64 - r)
+    ctx.quadraticCurveTo(64, 64, 64 - r, 64)
+    ctx.lineTo(r, 64)
+    ctx.quadraticCurveTo(0, 64, 0, 64 - r)
+    ctx.lineTo(0, r)
+    ctx.quadraticCurveTo(0, 0, r, 0)
+    ctx.closePath()
+    ctx.fillStyle = '#007aff'
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.font = 'bold 36px Inter, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillText('α', 32, 46)
+    window.electronAPI.app.setIcon(canvas.toDataURL('image/png'))
+  }, [])
+
+  useEffect(() => {
+    document.body.className = `theme-${settings.theme}`
+  }, [settings.theme])
+
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId)
+  const hasLayout = !!layout
+
+  const handleBrowse = async () => {
+    const dir = await window.electronAPI.dialog.selectDirectory()
+    if (dir) setNewPath(dir)
+  }
+
+  const handleCreate = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    const name = newName.trim()
+    if (!name) return
+    try {
+      await addWorkspace(name, newPath || undefined)
+      setNewName('')
+      setNewPath('')
+      setCreateError(null)
+      setShowCreateForm(false)
+      addToast(`Workspace "${name}" created`, 'success')
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : 'Failed to create workspace')
+    }
+  }
+
+  const handleCancelCreate = () => {
+    setNewName('')
+    setNewPath('')
+    setShowCreateForm(false)
+  }
+
+  const handleRequestDelete = (id: string) => {
+    setConfirmDelete(id)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDelete) return
+    const ws = workspaces.find((w) => w.id === confirmDelete)
+    try {
+      await removeWorkspace(confirmDelete)
+      if (ws) addToast(`Workspace "${ws.name}" deleted`, 'info')
+    } catch {
+      addToast('Failed to delete workspace', 'error')
+    }
+    setConfirmDelete(null)
+  }
+
+  return (
+    <>
+      <div className="app-layout">
+        <TitleBar />
+        <div className="app-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
+            <WorkspaceSidebar
+              open={sidebarOpen}
+              onToggle={() => setSidebarOpen((v) => !v)}
+              onNewWorkspace={() => setShowCreateForm(true)}
+              onDeleteWorkspace={handleRequestDelete}
+              onOpenSettings={() => setShowSettings(true)}
+              width={sidebarWidth}
+              onResize={handleSidebarResize}
+              onResizeStart={() => setIsResizing(true)}
+              onResizeEnd={() => setIsResizing(false)}
+              explorerWorkspaceId={explorerWorkspaceId}
+              onToggleExplorer={(id) => setExplorerWorkspaceId((cur) => (cur === id ? null : id))}
+            />
+            {explorerWorkspaceId && (() => {
+              const ws = workspaces.find((w) => w.id === explorerWorkspaceId)
+              if (!ws) return null
+              return (
+                <FileExplorer
+                  workspaceId={ws.id}
+                  workspaceName={ws.name}
+                  directory={ws.directory}
+                  onClose={() => setExplorerWorkspaceId(null)}
+                />
+              )
+            })()}
+            <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
+              {!sidebarOpen && (
+                <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              )}
+              {showCreateForm ? (
+                <div className="empty-state">
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
+                  <div className="create-card" style={{ zIndex: 1 }}>
+                    <div className="create-card-header">
+                      <h2>New Workspace</h2>
+                      <p>Give your workspace a name and an optional project path.</p>
+                    </div>
+                    <form className="create-form" onSubmit={handleCreate}>
+                      <span className="create-form-label">Name</span>
+                      <input
+                        autoFocus
+                        className="create-form-input"
+                        value={newName}
+                        onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
+                        placeholder="e.g. My Project"
+                      />
+                      <span className="create-form-label">Project path</span>
+                      <div className="create-path-row">
+                        <input
+                          className="create-form-input create-path-input"
+                          value={newPath}
+                          onChange={(e) => setNewPath(e.target.value)}
+                          placeholder="Choose a folder (optional)"
+                        />
+                        <button type="button" className="create-browse-btn" onClick={handleBrowse}>
+                          Browse
+                        </button>
+                      </div>
+                      {createError && <div className="create-error">{createError}</div>}
+                      <div className="create-actions">
+                        <button type="submit" className="cyber-btn" disabled={!newName.trim()}>
+                          Create Workspace
+                        </button>
+                        <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              ) : !activeWorkspace ? (
+                <div className="empty-state">
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
+                  <div className="welcome-logo" style={{ zIndex: 1 }}>
+                    <div className="welcome-logo-ring" />
+                    <Logo size={72} />
+                  </div>
+                  <h2 className="gradient-text" style={{ zIndex: 1 }}>Alpha Workspace</h2>
+                  <p className="empty-subtitle" style={{ zIndex: 1 }}>A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
+                  <button className="cyber-btn" onClick={() => setShowCreateForm(true)} style={{ zIndex: 1 }}>Create Workspace</button>
+                </div>
+              ) : !hasLayout ? (
+                <div className="empty-state">
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
+                  <div className="icon" style={{ zIndex: 1 }}>&gt;_</div>
+                  <h2 style={{ zIndex: 1 }}>{activeWorkspace.name}</h2>
+                  <p className="empty-subtitle" style={{ zIndex: 1 }}>No terminals open yet.<br />Open one to start working.</p>
+                  <button className="cyber-btn" onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)} style={{ zIndex: 1 }}>
+                    Open Terminal
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <TerminalTabs />
+                  <SplitView workspaceId={activeWorkspaceId!} />
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+        {loading && (
+          <div className="loading-overlay">
+            <div className="loading-spinner" />
+          </div>
+        )}
+        <ConfirmDialog
+          open={!!confirmDelete}
+          title="Delete Workspace"
+          message={`Are you sure you want to delete "${workspaces.find((w) => w.id === confirmDelete)?.name ?? ''}"? This action cannot be undone.`}
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setConfirmDelete(null)}
+        />
+        <SettingsDialog 
+          open={showSettings} 
+          onClose={() => setShowSettings(false)} 
+        />
+      </>
+    )
+  }
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <ToastProvider>
+        <AppContent />
+      </ToastProvider>
+    </ErrorBoundary>
+  )
+}
