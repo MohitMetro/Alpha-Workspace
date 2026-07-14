@@ -13,111 +13,76 @@ interface FileExplorerProps {
   onClose: () => void
 }
 
-interface FileNodeProps {
-  file: FileItem
-  level: number
-  onFileClick: (file: FileItem) => void
+function basename(p: string): string {
+  const clean = p.replace(/\/+$/, '')
+  const idx = clean.lastIndexOf('/')
+  return idx === -1 ? clean : clean.slice(idx + 1)
 }
 
-function FileNode({ file, level, onFileClick }: FileNodeProps) {
+function getAncestry(p: string): string[] {
+  const clean = p.replace(/\/+$/, '')
+  if (clean === '' || clean === '/') return ['/']
+  const parts = clean.split('/').filter(Boolean)
+  const acc: string[] = ['/']
+  let cur = ''
+  for (const part of parts) {
+    cur += '/' + part
+    acc.push(cur)
+  }
+  return acc
+}
+
+function ExplorerRow({
+  file,
+  onActivate,
+}: {
+  file: FileItem
+  onActivate: (file: FileItem) => void
+}) {
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('text/plain', file.path)
     e.dataTransfer.effectAllowed = 'copy'
   }
-  const [isOpen, setIsOpen] = useState(false)
-  const [children, setChildren] = useState<FileItem[]>([])
-  const [loading, setLoading] = useState(false)
-
-  const handleToggle = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (!file.isDir) {
-      onFileClick(file)
-      return
-    }
-
-    const nextOpen = !isOpen
-    setIsOpen(nextOpen)
-
-    if (nextOpen && children.length === 0) {
-      setLoading(true)
-      try {
-        const result = await window.electronAPI.fs.readdir(file.path)
-        const sorted = [...result].sort((a, b) => {
-          if (a.isDir && !b.isDir) return -1
-          if (!a.isDir && b.isDir) return 1
-          return a.name.localeCompare(b.name)
-        })
-        setChildren(sorted)
-      } catch {
-      } finally {
-        setLoading(false)
-      }
-    }
-  }
 
   return (
-    <div>
-      <div
-        className={`explorer-item${file.isDir ? ' is-dir' : ' is-file'}`}
-        onClick={handleToggle}
-        title={file.path}
-        draggable
-        onDragStart={handleDragStart}
-        style={{ paddingLeft: `${level * 12 + 8}px` }}
-      >
-        <span 
-          className="file-icon" 
-          style={{ 
-            transform: file.isDir && isOpen ? 'rotate(90deg)' : 'none', 
-            transition: 'transform 0.15s ease' 
-          }}
-        >
-          {file.isDir ? (
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-mid)' }}>
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          ) : (
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--label-tertiary)' }}>
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-            </svg>
-          )}
+    <div
+      className={`explorer-item${file.isDir === true ? ' is-dir' : ' is-file'}`}
+      onClick={() => onActivate(file)}
+      title={file.path}
+      draggable
+      onDragStart={handleDragStart}
+    >
+      <span className="file-icon">
+        {file.isDir ? (
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-mid)' }}>
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          </svg>
+        ) : (
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--label-tertiary)' }}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+        )}
+      </span>
+      <span className="file-name">{file.name}</span>
+      {file.isDir && (
+        <span className="explorer-row-chevron">
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
         </span>
-        <span className="file-name">{file.name}</span>
-      </div>
-
-      {isOpen && file.isDir && (
-        <div className="explorer-sub-list">
-          {loading ? (
-            <div className="explorer-loading-tiny" style={{ paddingLeft: `${(level + 1) * 12 + 18}px` }}>
-              <span className="explorer-spinner-tiny" />
-            </div>
-          ) : children.length === 0 ? (
-            <div className="explorer-empty-tiny" style={{ paddingLeft: `${(level + 1) * 12 + 18}px` }}>
-              Empty Folder
-            </div>
-          ) : (
-            children.map((child) => (
-              <FileNode
-                key={child.path}
-                file={child}
-                level={level + 1}
-                onFileClick={onFileClick}
-              />
-            ))
-          )}
-        </div>
       )}
     </div>
   )
 }
 
 export default function FileExplorer({ workspaceName, directory, onClose }: FileExplorerProps) {
-  const [rootFiles, setRootFiles] = useState<FileItem[]>([])
+  const [pathStack, setPathStack] = useState<string[]>(() => getAncestry(directory))
+  const [files, setFiles] = useState<FileItem[]>([])
   const [loading, setLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
-  
+
   const [width, setWidth] = useState(() => {
     try {
       return parseInt(localStorage.getItem('alpha-explorer-width') || '220', 10)
@@ -169,40 +134,71 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     }
   }, [width])
 
-  const loadRootFiles = useCallback(async () => {
+  const currentPath = pathStack[pathStack.length - 1]
+  const canGoBack = currentPath !== '/'
+
+  useEffect(() => {
+    setPathStack(getAncestry(directory))
+    setSearchQuery('')
+  }, [directory])
+
+  const loadDir = useCallback(async (path: string) => {
     setLoading(true)
     setError(null)
     try {
-      const result = await window.electronAPI.fs.readdir(directory)
+      const result = await window.electronAPI.fs.readdir(path)
       const sorted = [...result].sort((a, b) => {
         if (a.isDir && !b.isDir) return -1
         if (!a.isDir && b.isDir) return 1
         return a.name.localeCompare(b.name)
       })
-      setRootFiles(sorted)
+      setFiles(sorted)
     } catch (err) {
       console.error(err)
-      setError('Failed to read root directory')
+      setError('Failed to read directory')
     } finally {
       setLoading(false)
     }
-  }, [directory])
+  }, [])
 
   useEffect(() => {
-    loadRootFiles()
-  }, [loadRootFiles])
+    loadDir(currentPath)
+  }, [currentPath, loadDir])
 
-  const handleFileClick = async (file: FileItem) => {
-    await window.electronAPI.fs.openPath(file.path)
-  }
+  const handleActivate = useCallback((file: FileItem) => {
+    if (file.isDir === true) {
+      setSearchQuery('')
+      setPathStack((s) => [...s, file.path])
+    } else {
+      window.electronAPI.fs.openPath(file.path)
+    }
+  }, [])
 
-  const filteredFiles = rootFiles.filter((f) =>
+  const handleBack = useCallback(() => {
+    setSearchQuery('')
+    setPathStack((s) => (s.length > 1 ? s.slice(0, -1) : s))
+  }, [])
+
+  const handleCrumb = useCallback((index: number) => {
+    setSearchQuery('')
+    setPathStack((s) => s.slice(0, index + 1))
+  }, [])
+
+  const filteredFiles = files.filter((f) =>
     f.name.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
+  const crumbs = pathStack.map((p, i) => {
+    let label: string
+    if (p === '/') label = '/'
+    else if (p === directory) label = workspaceName
+    else label = basename(p)
+    return { path: p, label, index: i }
+  })
+
   return (
-    <div 
-      className="file-explorer" 
+    <div
+      className="file-explorer"
       style={{ width, minWidth: width }}
       data-resizing={isResizing || undefined}
     >
@@ -216,7 +212,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
             <span className="explorer-title" title={workspaceName}>{workspaceName} Files</span>
           </div>
           <div className="explorer-actions">
-            <button className="explorer-icon-btn" onClick={loadRootFiles} title="Refresh Files">
+            <button className="explorer-icon-btn" onClick={() => loadDir(currentPath)} title="Refresh Files">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
               </svg>
@@ -229,11 +225,47 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
             </button>
           </div>
         </div>
+
+        <div className="explorer-breadcrumb" role="navigation" aria-label="Folder path">
+          <button
+            className="explorer-back-btn"
+            onClick={handleBack}
+            disabled={!canGoBack}
+            title="Go back to previous folder"
+            aria-label="Go back"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div className="explorer-crumbs">
+            {crumbs.map((c, i) => (
+              <span key={c.path} className="explorer-crumb-wrap">
+                <button
+                  className={`explorer-crumb${i === crumbs.length - 1 ? ' current' : ''}`}
+                  onClick={() => handleCrumb(c.index)}
+                  title={c.path}
+                >
+                  {c.label}
+                </button>
+                {i < crumbs.length - 1 && (
+                  <span className="explorer-crumb-sep">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
+        </div>
+
         <div className="explorer-search-wrapper">
           <input
             type="text"
             className="explorer-search"
-            placeholder="Filter files..."
+            placeholder="Search..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -247,17 +279,30 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
           </div>
         ) : error ? (
           <div className="explorer-error">{error}</div>
-        ) : filteredFiles.length === 0 ? (
-          <div className="explorer-empty">No files found</div>
         ) : (
-          filteredFiles.map((file) => (
-            <FileNode
-              key={file.path}
-              file={file}
-              level={0}
-              onFileClick={handleFileClick}
-            />
-          ))
+          <>
+            {currentPath !== '/' && (
+              <div
+                className="explorer-item explorer-up"
+                onClick={handleBack}
+                title="Go up one level"
+              >
+                <span className="file-icon">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--label-tertiary)' }}>
+                    <path d="M12 19V5M5 12l7-7 7 7"></path>
+                  </svg>
+                </span>
+                <span className="file-name">..</span>
+              </div>
+            )}
+            {filteredFiles.length === 0 ? (
+              <div className="explorer-empty">No files found</div>
+            ) : (
+              filteredFiles.map((file) => (
+                <ExplorerRow key={file.path} file={file} onActivate={handleActivate} />
+              ))
+            )}
+          </>
         )}
       </div>
     </div>

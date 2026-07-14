@@ -74,11 +74,6 @@ export interface ElectronAPI {
   }
 }
 
-export const TAB_COLORS = [
-  '#61afef', '#98c379', '#e5c07b', '#e06c75',
-  '#56b6c2', '#c678dd', '#d19a66', '#528bff'
-] as const
-
 declare global {
   interface Window {
     electronAPI: ElectronAPI

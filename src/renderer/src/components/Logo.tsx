@@ -21,9 +21,9 @@ export default function Logo({ size = 32, variant = 'icon' }: LogoProps) {
         </defs>
         <rect x="0" y="2" width="28" height="28" rx="7" fill={`url(#${gradId})`} />
         <rect x="0" y="2" width="28" height="14" rx="7" fill="rgba(255,255,255,0.08)" />
-        <text x="14" y="22" textAnchor="middle" fill="white" fontSize="16" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700">α</text>
-        <text x="38" y="22" fill="white" fontSize="15" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="600" letterSpacing="-0.3">Alpha</text>
-        <text x="84" y="22" fill="#5a6478" fontSize="13" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="400">Workspace</text>
+        <text x="14" y="22" textAnchor="middle" fill="white" fontSize="16" fontFamily="Geist, Inter, sans-serif" fontWeight="700">α</text>
+        <text x="38" y="22" fill="white" fontSize="15" fontFamily="Geist, Inter, sans-serif" fontWeight="600" letterSpacing="-0.3">Alpha</text>
+        <text x="84" y="22" fill="#5a6478" fontSize="13" fontFamily="Geist, Inter, sans-serif" fontWeight="400">Workspace</text>
       </svg>
     )
   }
@@ -43,7 +43,7 @@ export default function Logo({ size = 32, variant = 'icon' }: LogoProps) {
       </defs>
       <rect width="32" height="32" rx="8" fill={`url(#${gradId})`} />
       <rect width="32" height="16" rx="8" fill={`url(#${shineId})`} />
-      <text x="16" y="23" textAnchor="middle" fill="white" fontSize="18" fontFamily="Space Grotesk, Inter, sans-serif" fontWeight="700">α</text>
+      <text x="16" y="23" textAnchor="middle" fill="white" fontSize="18" fontFamily="Geist, Inter, sans-serif" fontWeight="700">α</text>
     </svg>
   )
 }

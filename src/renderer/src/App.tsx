@@ -43,6 +43,11 @@ function AppContent() {
     loadWorkspaces()
   }, [loadWorkspaces])
 
+  // Keep the open file explorer following the active workspace.
+  useEffect(() => {
+    if (explorerWorkspaceId) setExplorerWorkspaceId(activeWorkspaceId)
+  }, [activeWorkspaceId])
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
@@ -96,10 +101,10 @@ function AppContent() {
     ctx.lineTo(0, r)
     ctx.quadraticCurveTo(0, 0, r, 0)
     ctx.closePath()
-    ctx.fillStyle = '#007aff'
+    ctx.fillStyle = '#00f076'
     ctx.fill()
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 36px Inter, sans-serif'
+    ctx.font = 'bold 36px Geist, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
     ctx.fillText('α', 32, 46)
@@ -179,6 +184,7 @@ function AppContent() {
               if (!ws) return null
               return (
                 <FileExplorer
+                  key={explorerWorkspaceId}
                   workspaceId={ws.id}
                   workspaceName={ws.name}
                   directory={ws.directory}
@@ -196,8 +202,7 @@ function AppContent() {
               )}
               {showCreateForm ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
+
                   <div className="create-card" style={{ zIndex: 1 }}>
                     <div className="create-card-header">
                       <div className="create-card-icon">
@@ -249,20 +254,17 @@ function AppContent() {
                 </div>
               ) : !activeWorkspace ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
+
                   <div className="welcome-logo" style={{ zIndex: 1 }}>
-                    <div className="welcome-logo-ring" />
-                    <Logo size={72} />
+                    <Logo size={64} />
                   </div>
-                  <h2 className="gradient-text" style={{ zIndex: 1 }}>Alpha Workspace</h2>
+                  <h2 style={{ zIndex: 1 }}>Alpha Workspace</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
                   <button className="cyber-btn" onClick={() => setShowCreateForm(true)} style={{ zIndex: 1 }}>Create Workspace</button>
                 </div>
               ) : !hasLayout ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
+
                   <div className="icon" style={{ zIndex: 1 }}>&gt;_</div>
                   <h2 style={{ zIndex: 1 }}>{activeWorkspace.name}</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>No terminals open yet.<br />Open one to start working.</p>

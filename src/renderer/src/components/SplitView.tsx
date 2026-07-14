@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { LayoutNode, SplitNode, DropZone, TAB_COLORS } from '../types'
+import { LayoutNode, SplitNode, DropZone } from '../types'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import TerminalPane from './TerminalPane'
 
@@ -170,8 +170,7 @@ function SplitPane({ node, expandedTerminalId, onExpand }: {
   const isFocused = node.terminalId === focusedTerminalId
   const term = terminals.find((t) => t.id === node.terminalId)
   const termName = term?.name ?? 'Terminal'
-  const colorIdx = terminals.findIndex((t) => t.id === node.terminalId)
-  const badgeColor = TAB_COLORS[Math.max(0, colorIdx) % TAB_COLORS.length]
+  const badgeColor = 'var(--accent)'
 
   return (
     <PaneDropTarget paneId={node.id} terminalId={node.terminalId}>
@@ -240,8 +239,7 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
       if (paneId) closePaneById(paneId)
       setExpandedTerminalId(null)
     }
-    const expIdx = wsTerminals.findIndex((t) => t.id === expandedTerminalId)
-    const badgeColor = TAB_COLORS[Math.max(0, expIdx) % TAB_COLORS.length]
+    const badgeColor = 'var(--accent)'
     return (
       <div className="split-view">
         <div className="pane-fullscreen">
@@ -297,10 +295,10 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="split-view">
-      {wsTerminals.map((t, idx) => {
+      {wsTerminals.map((t) => {
         const isVisible = t.id === focusedTerminalId
         const paneId = layout ? findPaneId(layout, t.id) : null
-        const badgeColor = TAB_COLORS[idx % TAB_COLORS.length]
+        const badgeColor = 'var(--accent)'
         const content = (
           <div className={`pane-container${isVisible ? ' focused' : ''}`}>
             <div className="pane-toolbar">

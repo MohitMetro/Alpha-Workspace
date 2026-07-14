@@ -96,7 +96,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
         lineHeight: 1.4,
         fontWeight: '400',
         fontFamily: "'Geist Mono', 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace",
-        theme: XTERM_THEMES['neon-noir'],
+        theme: XTERM_THEMES[settings.theme],
         allowTransparency: true
       })
 
@@ -200,7 +200,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       if (cached.term.options.fontSize !== settings.fontSize) {
         cached.term.options.fontSize = settings.fontSize
       }
-      cached.term.options.theme = XTERM_THEMES[settings.theme] || XTERM_THEMES['neon-noir']
+      cached.term.options.theme = XTERM_THEMES[settings.theme]
       
       requestAnimationFrame(() => {
         if (containerRef.current?.clientHeight && containerRef.current?.clientWidth) {

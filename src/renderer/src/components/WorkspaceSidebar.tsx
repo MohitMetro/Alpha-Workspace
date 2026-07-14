@@ -32,33 +32,14 @@ const MAX_SIDEBAR_WIDTH = 500
 
 const isMac = typeof window !== 'undefined' && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent)
 
-function useUptime() {
-  const [uptime, setUptime] = useState(0)
-  useEffect(() => {
-    const start = Date.now()
-    const id = setInterval(() => setUptime(Math.floor((Date.now() - start) / 1000)), 1000)
-    return () => clearInterval(id)
-  }, [])
-  const h = Math.floor(uptime / 3600)
-  const m = Math.floor((uptime % 3600) / 60)
-  const s = uptime % 60
-  return h > 0
-    ? `${h}h ${String(m).padStart(2, '0')}m`
-    : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-}
-
 export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd, explorerWorkspaceId, onToggleExplorer }: SidebarProps) {
-  const { workspaces, activeWorkspaceId, terminals, renameWorkspace, setActiveWorkspace } =
+  const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
     useWorkspaceStore(useShallow((s) => ({
       workspaces: s.workspaces,
       activeWorkspaceId: s.activeWorkspaceId,
-      terminals: s.terminals,
       renameWorkspace: s.renameWorkspace,
       setActiveWorkspace: s.setActiveWorkspace
     })))
-
-  const activeTerminalCount = terminals.filter((t) => t.workspaceId === activeWorkspaceId).length
-  const uptime = useUptime()
 
   const resizeCleanupRef = useRef<(() => void) | null>(null)
 
@@ -210,30 +191,6 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
         )}
       </div>
 
-      {/* ─── Telemetry Status Deck ─── */}
-      <div className="sidebar-telemetry-deck">
-        <div className="telemetry-row">
-          <div className="telemetry-cell">
-            <span className="telemetry-label">SESSION</span>
-            <span className="telemetry-value telemetry-mono">{uptime}</span>
-          </div>
-          <div className="telemetry-divider" />
-          <div className="telemetry-cell">
-            <span className="telemetry-label">TERMS</span>
-            <span className="telemetry-value">{activeTerminalCount}</span>
-          </div>
-          <div className="telemetry-divider" />
-          <div className="telemetry-cell">
-            <span className="telemetry-label">WS</span>
-            <span className="telemetry-value">{workspaces.length}</span>
-          </div>
-        </div>
-        <div className="telemetry-status-bar">
-          <span className="telemetry-status-dot" />
-          <span className="telemetry-status-text">OPERATIONAL</span>
-        </div>
-      </div>
-
       <div className="sidebar-bottom-bar">
         <div style={{ display: 'flex', gap: 6 }}>
           <button onClick={onNewWorkspace} title={`New workspace (${isMac ? '⌘N' : 'Ctrl+N'})`} style={{ flex: 1, padding: '7px' }}>
@@ -243,20 +200,10 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
           </button>
           <button onClick={onOpenSettings} title={`Settings (${isMac ? '⌘,' : 'Ctrl+,'})`} style={{ flex: 1, padding: '7px' }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="3"></circle>
+               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
-        </div>
-        <div className="sidebar-kbd-hints">
-          <span className="sidebar-kbd-hint-item">
-            <span className="kbd-hint">{isMac ? '⌘N' : 'Ctrl+N'}</span>
-            <span style={{ fontSize: 9, color: 'var(--label-quaternary)' }}>new</span>
-          </span>
-          <span className="sidebar-kbd-hint-item">
-            <span className="kbd-hint">{isMac ? '⌃\\' : 'Ctrl+\\'}</span>
-            <span style={{ fontSize: 9, color: 'var(--label-quaternary)' }}>toggle</span>
-          </span>
         </div>
       </div>
     </div>
