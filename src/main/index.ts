@@ -29,8 +29,6 @@ const settingsFile = join(userDataPath, 'settings.json')
 
 const APP_NAME = 'alpha-workspace'
 
-// icon.png lives in resources/ during dev and is copied to resourcesPath (via
-// electron-builder extraResources) when packaged — check both.
 function resolveIconSource(): string | null {
   const candidates = [
     join(process.resourcesPath, 'icon.png'),
@@ -39,13 +37,6 @@ function resolveIconSource(): string | null {
   return candidates.find(existsSync) ?? null
 }
 
-// GNOME (and most Linux DEs) render a running window's taskbar/dock icon from
-// the .desktop file matched via StartupWMClass, not from _NET_WM_ICON. Point
-// Icon= at the absolute PNG path: it works on X11 and Wayland, dev and packaged
-// (extraResources unpacks icon.png to a real file), and — unlike a themed icon
-// name — GNOME re-reads it when the file changes instead of serving a stale,
-// session-cached texture. The entry is rewritten on every launch so the path
-// stays correct even for AppImages that mount at a fresh location each run.
 function setupLinuxIcon(): void {
   const src = resolveIconSource()
   if (!src) return
@@ -159,6 +150,17 @@ function createWindow(): void {
   }
 }
 
+function wrapIpc<T>(fn: (...args: any[]) => T) {
+  return (_e: Electron.IpcMainInvokeEvent, ...args: any[]): T => {
+    try {
+      return fn(...args)
+    } catch (err) {
+      console.error('[IPC Error]', err)
+      throw err
+    }
+  }
+}
+
 function registerIpcHandlers(): void {
   ipcMain.handle('dialog:selectDirectory', async () => {
     if (!mainWindow) return null
@@ -168,12 +170,12 @@ function registerIpcHandlers(): void {
     return result.canceled ? null : result.filePaths[0]
   })
 
-  ipcMain.handle('app:setIcon', (_e, pngDataUrl: string) => {
+  ipcMain.handle('app:setIcon', wrapIpc((pngDataUrl: string) => {
     if (mainWindow) {
       const img = nativeImage.createFromDataURL(pngDataUrl)
       mainWindow.setIcon(img)
     }
-  })
+  }))
 
   ipcMain.handle('window:minimize', () => {
     mainWindow?.minimize()
@@ -199,13 +201,13 @@ function registerIpcHandlers(): void {
     return readSettings()
   })
 
-  ipcMain.handle('settings:update', (_e, updates: Record<string, unknown>) => {
+  ipcMain.handle('settings:update', wrapIpc((updates: Record<string, unknown>) => {
     const settings = { ...readSettings(), ...updates }
     writeSettings(settings)
     return settings
-  })
+  }))
 
-  ipcMain.handle('workspace:create', (_e, name: string, directory?: string) => {
+  ipcMain.handle('workspace:create', wrapIpc((name: string, directory?: string) => {
     const workspaces = readWorkspaces()
     const workspace: Workspace = {
       id: uuid(),
@@ -220,33 +222,24 @@ function registerIpcHandlers(): void {
     workspaces.push(workspace)
     writeWorkspaces(workspaces)
     return workspace
-  })
+  }))
 
-  ipcMain.handle('fs:readdir', (_e, dirPath: string) => {
+  ipcMain.handle('fs:readdir', wrapIpc((dirPath: string) => {
     if (!dirPath || !existsSync(dirPath)) return []
-    try {
-      const entries = readdirSync(dirPath, { withFileTypes: true })
-      return entries
-        .filter((entry) => entry.name !== 'node_modules' && entry.name !== '.git')
-        .map((entry) => ({
-          name: entry.name,
-          path: join(dirPath, entry.name),
-          isDir: entry.isDirectory()
-        }))
-    } catch (err) {
-      console.error(err)
-      return []
-    }
-  })
+    const entries = readdirSync(dirPath, { withFileTypes: true })
+    return entries
+      .filter((entry) => entry.name !== 'node_modules' && entry.name !== '.git')
+      .map((entry) => ({
+        name: entry.name,
+        path: join(dirPath, entry.name),
+        isDir: entry.isDirectory()
+      }))
+  }))
 
-  ipcMain.handle('fs:readfile', (_e, filePath: string) => {
+  ipcMain.handle('fs:readfile', wrapIpc((filePath: string) => {
     if (!filePath || !existsSync(filePath)) return ''
-    try {
-      return readFileSync(filePath, 'utf-8')
-    } catch {
-      return ''
-    }
-  })
+    return readFileSync(filePath, 'utf-8')
+  }))
 
   ipcMain.handle('fs:openPath', async (_e, filePath: string) => {
     if (!filePath || !existsSync(filePath)) return false
@@ -254,22 +247,22 @@ function registerIpcHandlers(): void {
     return true
   })
 
-  ipcMain.handle('workspace:delete', (_e, id: string) => {
+  ipcMain.handle('workspace:delete', wrapIpc((id: string) => {
     const workspaces = readWorkspaces().filter((w) => w.id !== id)
     writeWorkspaces(workspaces)
     return true
-  })
+  }))
 
-  ipcMain.handle('workspace:update', (_e, id: string, updates: Partial<Workspace>) => {
+  ipcMain.handle('workspace:update', wrapIpc((id: string, updates: Partial<Workspace>) => {
     const workspaces = readWorkspaces()
     const idx = workspaces.findIndex((w) => w.id === id)
     if (idx === -1) throw new Error('Workspace not found')
     workspaces[idx] = { ...workspaces[idx], ...updates }
     writeWorkspaces(workspaces)
     return workspaces[idx]
-  })
+  }))
 
-  ipcMain.handle('terminal:create', (_e, workspaceId: string, terminalId: string) => {
+  ipcMain.handle('terminal:create', wrapIpc((workspaceId: string, terminalId: string) => {
     const workspaces = readWorkspaces()
     const ws = workspaces.find((w) => w.id === workspaceId)
     const session = createTerminal(terminalId, ws?.directory)
@@ -291,25 +284,35 @@ function registerIpcHandlers(): void {
     }
 
     return true
-  })
+  }))
 
-  ipcMain.handle('terminal:write', (_e, terminalId: string, data: string) => {
+  ipcMain.handle('terminal:write', wrapIpc((terminalId: string, data: string) => {
     writeToTerminal(terminalId, data)
     return true
-  })
+  }))
 
-  ipcMain.handle('terminal:resize', (_e, terminalId: string, cols: number, rows: number) => {
+  ipcMain.handle('terminal:resize', wrapIpc((terminalId: string, cols: number, rows: number) => {
     resizeTerminal(terminalId, cols, rows)
     return true
-  })
+  }))
 
-  ipcMain.handle('terminal:kill', (_e, terminalId: string) => {
+  ipcMain.handle('terminal:kill', wrapIpc((terminalId: string) => {
     killTerminal(terminalId)
     return true
-  })
+  }))
 }
 
 app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('disable-gpu')
+app.commandLine.appendSwitch('disable-software-rasterizer')
+
+process.on('uncaughtException', (err) => {
+  console.error('[Fatal]', err)
+})
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[Unhandled Rejection]', reason)
+})
 
 app.whenReady().then(() => {
   registerIpcHandlers()

@@ -36,7 +36,7 @@ const api = {
       const listener = (_e: Electron.IpcRendererEvent, terminalId: string, data: string) =>
         callback(terminalId, data)
       ipcRenderer.on('terminal:data', listener)
-      return () => ipcRenderer.removeListener('terminal:data', listener)
+      return () => { ipcRenderer.removeListener('terminal:data', listener) }
     },
     onExit: (callback: (terminalId: string, exitCode: number, signal: number) => void) => {
       const listener = (
@@ -46,7 +46,7 @@ const api = {
         signal: number
       ) => callback(terminalId, exitCode, signal)
       ipcRenderer.on('terminal:exit', listener)
-      return () => ipcRenderer.removeListener('terminal:exit', listener)
+      return () => { ipcRenderer.removeListener('terminal:exit', listener) }
     }
   },
   fs: {

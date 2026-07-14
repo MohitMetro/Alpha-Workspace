@@ -124,27 +124,25 @@ function isSplitLayout(node: LayoutNode | undefined): boolean {
   return node?.type === 'split'
 }
 
-function SplitPane({ node, terminalSet, expandedTerminalId, onExpand }: {
+function SplitPane({ node, expandedTerminalId, onExpand }: {
   node: LayoutNode
-  terminalSet: Set<string>
   expandedTerminalId: string | null
   onExpand: (id: string | null) => void
 }) {
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
   const closePaneById = useWorkspaceStore((s) => s.closePaneById)
   const terminals = useWorkspaceStore((s) => s.terminals)
-  terminalSet.add(node.type === 'pane' ? node.terminalId : '')
 
   if (node.type === 'split') {
     const w = node.weights[0]
     return (
       <div className={`split-${node.dir}`} key={node.id}>
         <div style={{ display: 'flex', flex: w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-          <SplitPane key={node.children[0].id} node={node.children[0]} terminalSet={terminalSet} expandedTerminalId={expandedTerminalId} onExpand={onExpand} />
+          <SplitPane key={node.children[0].id} node={node.children[0]} expandedTerminalId={expandedTerminalId} onExpand={onExpand} />
         </div>
         <SplitGutter splitNode={node} />
         <div style={{ display: 'flex', flex: 1 - w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-          <SplitPane key={node.children[1].id} node={node.children[1]} terminalSet={terminalSet} expandedTerminalId={expandedTerminalId} onExpand={onExpand} />
+          <SplitPane key={node.children[1].id} node={node.children[1]} expandedTerminalId={expandedTerminalId} onExpand={onExpand} />
         </div>
       </div>
     )
@@ -271,10 +269,9 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
   }
 
   if (isSplit) {
-    const terminalSet = new Set<string>()
     return (
       <div className="split-view">
-        <SplitPane node={layout!} terminalSet={terminalSet} expandedTerminalId={expandedTerminalId} onExpand={setExpandedTerminalId} />
+        <SplitPane node={layout!} expandedTerminalId={expandedTerminalId} onExpand={setExpandedTerminalId} />
       </div>
     )
   }

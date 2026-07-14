@@ -9,6 +9,7 @@ import { ToastProvider, useToast } from './components/Toast'
 import ConfirmDialog from './components/ConfirmDialog'
 import SettingsDialog from './components/SettingsDialog'
 import FileExplorer from './components/FileExplorer'
+import ErrorBoundary from './components/ErrorBoundary'
 
 function AppContent() {
   const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore()
@@ -275,8 +276,10 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ToastProvider>
-      <AppContent />
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        <AppContent />
+      </ToastProvider>
+    </ErrorBoundary>
   )
 }
