@@ -1,8 +1,7 @@
-import { memo, useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { useWorkspaceStore } from '../store/workspaceStore'
-import { XTERM_THEMES } from '../themes'
 import '@xterm/xterm/css/xterm.css'
 
 interface TerminalPaneProps {
