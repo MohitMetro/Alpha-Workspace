@@ -202,7 +202,8 @@ function AppContent() {
               )}
               {showCreateForm ? (
                 <div className="empty-state">
-
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
                   <div className="create-card" style={{ zIndex: 1 }}>
                     <div className="create-card-header">
                       <div className="create-card-icon">
@@ -243,18 +244,19 @@ function AppContent() {
                       {createError && <div className="create-error">{createError}</div>}
                     </form>
                     <div className="create-actions">
-                      <button type="submit" form="create-workspace-form" className="create-btn" disabled={!newName.trim()}>
-                        Create Workspace
-                      </button>
                       <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
                         Cancel
+                      </button>
+                      <button type="submit" form="create-workspace-form" className="create-btn" disabled={!newName.trim()}>
+                        Create Workspace
                       </button>
                     </div>
                   </div>
                 </div>
               ) : !activeWorkspace ? (
                 <div className="empty-state">
-
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
                   <div className="welcome-logo" style={{ zIndex: 1 }}>
                     <Logo size={64} />
                   </div>
@@ -264,7 +266,8 @@ function AppContent() {
                 </div>
               ) : !hasLayout ? (
                 <div className="empty-state">
-
+                  <div className="bg-glow bg-glow-violet" />
+                  <div className="bg-glow bg-glow-cyan" />
                   <div className="icon" style={{ zIndex: 1 }}>&gt;_</div>
                   <h2 style={{ zIndex: 1 }}>{activeWorkspace.name}</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>No terminals open yet.<br />Open one to start working.</p>

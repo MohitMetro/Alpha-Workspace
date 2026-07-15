@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useWorkspaceStore } from '../store/workspaceStore'
+import Logo from './Logo'
 
 export default function TitleBar() {
   const handleMinimize = () => window.electronAPI.window.minimize()
@@ -25,28 +26,37 @@ export default function TitleBar() {
   return (
     <div className="titlebar">
       <div className="titlebar-drag">
-        <div className="titlebar-controls">
-          <button className="win-btn win-close" onClick={handleClose} aria-label="Close">
-            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 3l4 4M7 3l-4 4" strokeWidth="1.15" strokeLinecap="round" /></svg>
-          </button>
-          <button className="win-btn win-minimize" onClick={handleMinimize} aria-label="Minimize">
-            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 5h5" strokeWidth="1.15" strokeLinecap="round" /></svg>
-          </button>
-          <button className="win-btn win-maximize" onClick={handleMaximize} aria-label="Maximize">
-            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 2.5v5M2.5 5h5" strokeWidth="1.15" strokeLinecap="round" /></svg>
-          </button>
-        </div>
-        <span className="titlebar-title">Alpha Workspace</span>
-        {activeWorkspace && (
-          <div className="titlebar-workspace-pill">
-            <span className="pill-dot" />
-            <span>{activeWorkspace.name}</span>
-            {activeTerminalCount > 0 && (
-              <span className="pill-terminal-count">{activeTerminalCount}</span>
-            )}
+        <div className="titlebar-left">
+          <div className="titlebar-controls">
+            <button className="win-btn win-close" onClick={handleClose} aria-label="Close">
+              <svg width="6" height="6" viewBox="0 0 10 10"><path d="M3 3l4 4M7 3l-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+            </button>
+            <button className="win-btn win-minimize" onClick={handleMinimize} aria-label="Minimize">
+              <svg width="6" height="6" viewBox="0 0 10 10"><path d="M2 5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+            </button>
+            <button className="win-btn win-maximize" onClick={handleMaximize} aria-label="Maximize">
+              <svg width="6" height="6" viewBox="0 0 10 10"><path d="M5 2v6M2 5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+            </button>
           </div>
-        )}
-        <div className="titlebar-clock">{clock}</div>
+          <Logo size={14} />
+          <span className="titlebar-title">Alpha Workspace</span>
+        </div>
+
+        <div className="titlebar-center">
+          {activeWorkspace && (
+            <div className="titlebar-workspace-pill">
+              <span className="pill-dot" />
+              <span>{activeWorkspace.name}</span>
+              {activeTerminalCount > 0 && (
+                <span className="pill-terminal-count">{activeTerminalCount}</span>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="titlebar-right">
+          <div className="titlebar-clock">{clock}</div>
+        </div>
       </div>
     </div>
   )

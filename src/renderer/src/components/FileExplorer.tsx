@@ -6,6 +6,16 @@ interface FileItem {
   isDir: boolean
 }
 
+const ServerIcon = () => (
+  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', marginTop: '-2.5px' }}>
+    <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+    <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+    <line x1="6" y1="6" x2="6.01" y2="6" strokeWidth="3" />
+    <line x1="6" y1="18" x2="6.01" y2="18" strokeWidth="3" strokeLinecap="round" />
+  </svg>
+)
+
+
 interface FileExplorerProps {
   workspaceId: string
   workspaceName: string
@@ -247,7 +257,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
                   onClick={() => handleCrumb(c.index)}
                   title={c.path}
                 >
-                  {c.label}
+                  {c.path === '/' ? <ServerIcon /> : c.label}
                 </button>
                 {i < crumbs.length - 1 && (
                   <span className="explorer-crumb-sep">
