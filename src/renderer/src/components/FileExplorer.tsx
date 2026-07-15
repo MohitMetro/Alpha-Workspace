@@ -103,6 +103,8 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   const [isResizing, setIsResizing] = useState(false)
 
   const resizeCleanupRef = useRef<(() => void) | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const pendingWidthRef = useRef(width)
 
   useEffect(() => {
     return () => {
@@ -118,8 +120,14 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
 
     const onMouseMove = (moveEvent: MouseEvent) => {
       const newWidth = Math.max(160, Math.min(450, startWidth + moveEvent.clientX - startX))
-      setWidth(newWidth)
-      localStorage.setItem('alpha-explorer-width', String(newWidth))
+      // Write straight to the DOM during the drag; committing to React state +
+      // localStorage on every mousemove is what made resizing feel laggy.
+      pendingWidthRef.current = newWidth
+      const el = rootRef.current
+      if (el) {
+        el.style.width = `${newWidth}px`
+        el.style.minWidth = `${newWidth}px`
+      }
     }
 
     const onMouseUp = () => {
@@ -128,6 +136,9 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
       setIsResizing(false)
+      const finalWidth = pendingWidthRef.current
+      setWidth(finalWidth)
+      try { localStorage.setItem('alpha-explorer-width', String(finalWidth)) } catch {}
       resizeCleanupRef.current = null
     }
 
@@ -208,6 +219,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
 
   return (
     <div
+      ref={rootRef}
       className="file-explorer"
       style={{ width, minWidth: width }}
       data-resizing={isResizing || undefined}

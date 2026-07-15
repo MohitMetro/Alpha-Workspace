@@ -73,6 +73,7 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
   const gutterRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
   const draggingRef = useRef(false)
+  const pendingRatioRef = useRef(splitNode.weights[0])
   const cleanupRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
@@ -88,18 +89,30 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
     const parent = gutter.parentElement
     if (!parent) return
 
+    // Grab the flex children on either side of the gutter so we can resize them
+    // directly during the drag instead of round-tripping through the store.
+    const prevPane = gutter.previousElementSibling as HTMLElement | null
+    const nextPane = gutter.nextElementSibling as HTMLElement | null
+
     const parentRect = parent.getBoundingClientRect()
     const isHorizontal = splitNode.dir === 'h'
     const totalSize = isHorizontal ? parentRect.width : parentRect.height
 
     setDragging(true)
     draggingRef.current = true
+    let moved = false
 
     const onMouseMove = (e: MouseEvent) => {
       if (!draggingRef.current) return
       const pos = isHorizontal ? e.clientX - parentRect.left : e.clientY - parentRect.top
       const ratio = Math.max(0.1, Math.min(0.9, pos / totalSize))
-      setSplitWeight(splitNode.id, ratio)
+      // Write flex weights straight to the DOM during the drag. Committing to the
+      // store on every mousemove re-rendered the whole split tree (and every
+      // terminal in it) per frame, which is what made dragging feel laggy.
+      moved = true
+      pendingRatioRef.current = ratio
+      if (prevPane) prevPane.style.flex = String(ratio)
+      if (nextPane) nextPane.style.flex = String(1 - ratio)
     }
 
     const onMouseUp = () => {
@@ -109,6 +122,8 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
       document.removeEventListener('mouseup', onMouseUp)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
+      // Commit the final ratio once so the store stays the source of truth.
+      if (moved) setSplitWeight(splitNode.id, pendingRatioRef.current)
       cleanupRef.current = null
     }
 

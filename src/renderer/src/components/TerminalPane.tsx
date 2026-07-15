@@ -89,13 +89,13 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     if (!cached) {
         const term = new Terminal({
         cursorBlink: true,
-        cursorStyle: 'line',
+        cursorStyle: 'bar',
         cursorWidth: 2,
         rightClickSelectsWord: false,
         fontSize: 13,
         lineHeight: 1.4,
         fontWeight: '400',
-        fontFamily: "'Geist Mono', 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace",
+        fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, monospace",
         theme: XTERM_THEMES[settings.theme],
         allowTransparency: true
       })
@@ -137,8 +137,17 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     doFit()
     requestAnimationFrame(() => doFit())
 
+    // Coalesce bursts of resize callbacks (e.g. while dragging the sidebar or a
+    // split gutter) into a single fit per animation frame. fitAddon.fit()
+    // reflows the terminal and can trigger a PTY resize IPC, so running it on
+    // every callback is what made resizing feel janky.
+    let resizeRaf = 0
     const resizeObserver = new ResizeObserver(() => {
-      doFit()
+      if (resizeRaf) return
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0
+        doFit()
+      })
     })
     resizeObserver.observe(container)
 
@@ -163,6 +172,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
 
     return () => {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
+      if (resizeRaf) cancelAnimationFrame(resizeRaf)
       cleanupData()
       resizeObserver.disconnect()
       if (term.element && term.element.parentElement) {

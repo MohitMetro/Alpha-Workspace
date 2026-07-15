@@ -115,8 +115,13 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
     }
   }
 
+  // Width is driven by the --sidebar-width CSS var (set on .app-body from
+  // state, and written directly to the DOM during a resize drag). We
+  // deliberately do NOT set an inline width on the sidebar: an inline style
+  // would override the CSS var and freeze the live drag — the sidebar would
+  // only jump to the new width on mouse-up instead of tracking the cursor.
   return (
-    <div className={`sidebar${!open ? ' closed' : ''}`} style={{ width, minWidth: width }}>
+    <div className={`sidebar${!open ? ' closed' : ''}`}>
       {open && <div className="sidebar-resize-handle" onMouseDown={handleResizeMouseDown} />}
       <div className="sidebar-header">
         <div className="logo-wrapper">

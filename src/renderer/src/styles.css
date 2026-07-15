@@ -1,6 +1,6 @@
 :root {
-  --font-ui: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-mono: 'Geist Mono', 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+  --font-ui: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, monospace;
   --text-body: 13px;
   --text-caption: 11px;
   --text-footnote: 10px;
@@ -55,11 +55,11 @@
   --accent-rgb: 124, 58, 237;
   /* Fixed brand color — matches the app icon (resources/icon.svg); constant across all themes */
   --brand: #007aff;
-  --accent-2: #06b6d4;
-  --accent-2-rgb: 6, 182, 212;
-  --accent-mid: #5b5cf6;
-  --accent-gradient: linear-gradient(135deg, #7c3aed, #5b5cf6, #06b6d4);
-  --accent-gradient-h: linear-gradient(90deg, #7c3aed, #06b6d4);
+  --accent-2: #a171f2;
+  --accent-2-rgb: 161, 113, 242;
+  --accent-mid: #8e56ef;
+  --accent-gradient: linear-gradient(135deg, #7c3aed, #a171f2);
+  --accent-gradient-h: linear-gradient(90deg, #7c3aed, #a171f2);
   --accent:          #7c3aed;
   --accent-soft:     rgba(124, 58, 237, 0.12);
   --accent-soft-strong: rgba(124, 58, 237, 0.22);
@@ -127,12 +127,12 @@
   --fill-secondary: #0a0b11;
 
   --accent-1: #00f076;
-  --accent-2: #00d4c8;
-  --accent-mid: #00e0a4;
+  --accent-2: #47f49c;
+  --accent-mid: #47f49c;
   --accent-rgb: 0, 240, 118;
-  --accent-2-rgb: 0, 212, 200;
-  --accent-gradient: linear-gradient(135deg, #00f076, #00d4c8, #4d9fff);
-  --accent-gradient-h: linear-gradient(90deg, #00f076, #00d4c8);
+  --accent-2-rgb: 71, 244, 156;
+  --accent-gradient: linear-gradient(135deg, #00f076, #47f49c);
+  --accent-gradient-h: linear-gradient(90deg, #00f076, #47f49c);
   --accent:          #00f076;
   --accent-soft:     rgba(0, 240, 118, 0.12);
   --accent-soft-strong: rgba(0, 240, 118, 0.22);
@@ -180,11 +180,11 @@
   --accent-1: #bd93f9;
 
   --accent-rgb: 189, 147, 249;
-  --accent-2: #ff79c6;
-  --accent-2-rgb: 255, 121, 198;
-  --accent-mid: #d68cf0;
-  --accent-gradient: linear-gradient(135deg, #bd93f9, #ff79c6);
-  --accent-gradient-h: linear-gradient(90deg, #bd93f9, #ff79c6);
+  --accent-2: #cfb1fb;
+  --accent-2-rgb: 207, 177, 251;
+  --accent-mid: #cfb1fb;
+  --accent-gradient: linear-gradient(135deg, #bd93f9, #cfb1fb);
+  --accent-gradient-h: linear-gradient(90deg, #bd93f9, #cfb1fb);
   --accent:          #bd93f9;
   --accent-soft:     rgba(189, 147, 249, 0.12);
   --accent-soft-strong: rgba(189, 147, 249, 0.22);
@@ -220,11 +220,11 @@
   --accent-1: #6d28d9;
 
   --accent-rgb: 109, 40, 217;
-  --accent-2: #0284c7;
-  --accent-2-rgb: 2, 132, 199;
-  --accent-mid: #4f46e5;
-  --accent-gradient: linear-gradient(135deg, #6d28d9, #4f46e5, #0284c7);
-  --accent-gradient-h: linear-gradient(90deg, #6d28d9, #0284c7);
+  --accent-2: #9664e4;
+  --accent-2-rgb: 150, 100, 228;
+  --accent-mid: #9664e4;
+  --accent-gradient: linear-gradient(135deg, #6d28d9, #9664e4);
+  --accent-gradient-h: linear-gradient(90deg, #6d28d9, #9664e4);
   --accent:          #6d28d9;
   --accent-soft:     rgba(109, 40, 217, 0.08);
   --accent-soft-strong: rgba(109, 40, 217, 0.15);
@@ -276,11 +276,11 @@
   --accent-1: #5fb3b3;
 
   --accent-rgb: 95, 179, 179;
-  --accent-2: #6699cc;
-  --accent-2-rgb: 102, 153, 204;
-  --accent-mid: #c594c5;
-  --accent-gradient: linear-gradient(135deg, #5fb3b3, #6699cc);
-  --accent-gradient-h: linear-gradient(90deg, #5fb3b3, #6699cc);
+  --accent-2: #8cc8c8;
+  --accent-2-rgb: 140, 200, 200;
+  --accent-mid: #8cc8c8;
+  --accent-gradient: linear-gradient(135deg, #5fb3b3, #8cc8c8);
+  --accent-gradient-h: linear-gradient(90deg, #5fb3b3, #8cc8c8);
   --accent:          #5fb3b3;
   --accent-soft:     rgba(95, 179, 179, 0.12);
   --accent-soft-strong: rgba(95, 179, 179, 0.22);
@@ -316,11 +316,11 @@
   --accent-1: #a6e22e;
 
   --accent-rgb: 166, 226, 46;
-  --accent-2: #fd971f;
-  --accent-2-rgb: 253, 151, 31;
-  --accent-mid: #f92672;
-  --accent-gradient: linear-gradient(135deg, #a6e22e, #fd971f);
-  --accent-gradient-h: linear-gradient(90deg, #a6e22e, #fd971f);
+  --accent-2: #bfea69;
+  --accent-2-rgb: 191, 234, 105;
+  --accent-mid: #bfea69;
+  --accent-gradient: linear-gradient(135deg, #a6e22e, #bfea69);
+  --accent-gradient-h: linear-gradient(90deg, #a6e22e, #bfea69);
   --accent:          #a6e22e;
   --accent-soft:     rgba(166, 226, 46, 0.12);
   --accent-soft-strong: rgba(166, 226, 46, 0.22);
@@ -356,11 +356,11 @@
   --accent-1: #ff0055;
 
   --accent-rgb: 255, 0, 85;
-  --accent-2: #00ffcc;
-  --accent-2-rgb: 0, 255, 204;
-  --accent-mid: #fdfc00;
-  --accent-gradient: linear-gradient(135deg, #ff0055, #00ffcc);
-  --accent-gradient-h: linear-gradient(90deg, #ff0055, #00ffcc);
+  --accent-2: #ff4785;
+  --accent-2-rgb: 255, 71, 133;
+  --accent-mid: #ff4785;
+  --accent-gradient: linear-gradient(135deg, #ff0055, #ff4785);
+  --accent-gradient-h: linear-gradient(90deg, #ff0055, #ff4785);
   --accent:          #ff0055;
   --accent-soft:     rgba(255, 0, 85, 0.15);
   --accent-soft-strong: rgba(255, 0, 85, 0.25);
@@ -396,11 +396,11 @@
   --accent-1: #61afef;
 
   --accent-rgb: 97, 175, 239;
-  --accent-2: #98c379;
-  --accent-2-rgb: 152, 195, 121;
-  --accent-mid: #c678dd;
-  --accent-gradient: linear-gradient(135deg, #61afef, #c678dd);
-  --accent-gradient-h: linear-gradient(90deg, #61afef, #c678dd);
+  --accent-2: #8dc5f3;
+  --accent-2-rgb: 141, 197, 243;
+  --accent-mid: #8dc5f3;
+  --accent-gradient: linear-gradient(135deg, #61afef, #8dc5f3);
+  --accent-gradient-h: linear-gradient(90deg, #61afef, #8dc5f3);
   --accent:          #61afef;
   --accent-soft:     rgba(97, 175, 239, 0.12);
   --accent-soft-strong: rgba(97, 175, 239, 0.22);
@@ -436,11 +436,11 @@
   --accent-1: #58a6ff;
 
   --accent-rgb: 88, 166, 255;
-  --accent-2: #56d364;
-  --accent-2-rgb: 86, 211, 100;
-  --accent-mid: #bc8cff;
-  --accent-gradient: linear-gradient(135deg, #58a6ff, #bc8cff);
-  --accent-gradient-h: linear-gradient(90deg, #58a6ff, #bc8cff);
+  --accent-2: #87bfff;
+  --accent-2-rgb: 135, 191, 255;
+  --accent-mid: #87bfff;
+  --accent-gradient: linear-gradient(135deg, #58a6ff, #87bfff);
+  --accent-gradient-h: linear-gradient(90deg, #58a6ff, #87bfff);
   --accent:          #58a6ff;
   --accent-soft:     rgba(88, 166, 255, 0.12);
   --accent-soft-strong: rgba(88, 166, 255, 0.22);
@@ -476,11 +476,11 @@
   --accent-1: #0969da;
 
   --accent-rgb: 9, 105, 218;
-  --accent-2: #1a7f37;
-  --accent-2-rgb: 26, 127, 55;
-  --accent-mid: #8250df;
-  --accent-gradient: linear-gradient(135deg, #0969da, #8250df);
-  --accent-gradient-h: linear-gradient(90deg, #0969da, #8250df);
+  --accent-2: #4e93e4;
+  --accent-2-rgb: 78, 147, 228;
+  --accent-mid: #4e93e4;
+  --accent-gradient: linear-gradient(135deg, #0969da, #4e93e4);
+  --accent-gradient-h: linear-gradient(90deg, #0969da, #4e93e4);
   --accent:          #0969da;
   --accent-soft:     rgba(9, 105, 218, 0.08);
   --accent-soft-strong: rgba(9, 105, 218, 0.15);
@@ -532,11 +532,11 @@
   --accent-1: #88c0d0;
 
   --accent-rgb: 136, 192, 208;
-  --accent-2: #a3be8c;
-  --accent-2-rgb: 163, 190, 140;
-  --accent-mid: #b48ead;
-  --accent-gradient: linear-gradient(135deg, #88c0d0, #b48ead);
-  --accent-gradient-h: linear-gradient(90deg, #88c0d0, #b48ead);
+  --accent-2: #a9d2dd;
+  --accent-2-rgb: 169, 210, 221;
+  --accent-mid: #a9d2dd;
+  --accent-gradient: linear-gradient(135deg, #88c0d0, #a9d2dd);
+  --accent-gradient-h: linear-gradient(90deg, #88c0d0, #a9d2dd);
   --accent:          #88c0d0;
   --accent-soft:     rgba(136, 192, 208, 0.12);
   --accent-soft-strong: rgba(136, 192, 208, 0.22);
@@ -572,11 +572,11 @@
   --accent-1: #f92b83;
 
   --accent-rgb: 249, 43, 131;
-  --accent-2: #37f4f9;
-  --accent-2-rgb: 55, 244, 249;
-  --accent-mid: #fcf250;
-  --accent-gradient: linear-gradient(135deg, #f92b83, #37f4f9);
-  --accent-gradient-h: linear-gradient(90deg, #f92b83, #37f4f9);
+  --accent-2: #fb66a6;
+  --accent-2-rgb: 251, 102, 166;
+  --accent-mid: #fb66a6;
+  --accent-gradient: linear-gradient(135deg, #f92b83, #fb66a6);
+  --accent-gradient-h: linear-gradient(90deg, #f92b83, #fb66a6);
   --accent:          #f92b83;
   --accent-soft:     rgba(249, 43, 131, 0.15);
   --accent-soft-strong: rgba(249, 43, 131, 0.25);
@@ -817,6 +817,15 @@ button:focus:not(:focus-visible) {
 
 .app-body[data-resizing] .sidebar {
   transition: none !important;
+  /* Skip the expensive 24px backdrop blur while dragging — it would otherwise
+     re-composite every frame as the width changes. Restored on release. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Disable text selection everywhere during a drag so the cursor stays crisp. */
+.app-body[data-resizing] {
+  cursor: col-resize;
 }
 
 .sidebar-header {
@@ -840,9 +849,12 @@ button:focus:not(:focus-visible) {
 
 .sidebar-title {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--brand);
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -880,24 +892,36 @@ button:focus:not(:focus-visible) {
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 5;
+  /* Sit above the sidebar (z-index:10) and all main-area content so the click
+     always lands here, and mark it no-drag so a frameless-window drag region can
+     never swallow the click. The old z-index:5 + tiny low-contrast styling made
+     this easy to miss / mis-click. */
+  z-index: 30;
+  -webkit-app-region: no-drag;
   background: var(--bg-elevated);
   border: none;
-  border-right: 0.5px solid var(--separator-subtle);
-  border-bottom: 0.5px solid var(--separator-subtle);
-  color: var(--label-tertiary);
+  border-right: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
+  color: var(--label-secondary);
   cursor: pointer;
-  padding: 9px 6px;
-  border-radius: 0 0 var(--radius-sm) 0;
+  padding: 10px 11px;
+  border-radius: 0 0 var(--radius-md) 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
+  box-shadow: 2px 3px 10px rgba(0, 0, 0, 0.22);
+  transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
 }
 
 .sidebar-reopen:hover {
-  color: var(--accent-2);
+  color: var(--accent);
   background: var(--bg-hover);
+  border-right-color: rgba(var(--accent-rgb), 0.6);
+  border-bottom-color: rgba(var(--accent-rgb), 0.6);
+}
+
+.sidebar-reopen:active {
+  transform: scale(0.92);
 }
 
 .sidebar-section-label {
@@ -930,12 +954,30 @@ button:focus:not(:focus-visible) {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-1) var(--space-2);
+  /* Keep wheel/trackpad momentum inside the list instead of chaining to the
+     window, which gave a dead rubber-band feel at the top/bottom. */
+  overscroll-behavior: contain;
 }
 
-.sidebar-list::-webkit-scrollbar { width: 2px; }
+/* A real, grabbable scrollbar. The old 2px sliver was practically invisible and
+   impossible to drag. A transparent border + padding-box clip give a slim 6px
+   thumb centered inside a full 10px hit area, so it's easy to grab. */
+.sidebar-list::-webkit-scrollbar { width: 10px; }
+.sidebar-list::-webkit-scrollbar-track { background: transparent; }
 .sidebar-list::-webkit-scrollbar-thumb {
-  background: rgba(var(--accent-rgb), 0.2);
-  border-radius: 1px;
+  background: rgba(var(--accent-rgb), 0.22);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  min-height: 32px;
+}
+.sidebar-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), 0.45);
+  background-clip: padding-box;
+}
+.sidebar-list::-webkit-scrollbar-thumb:active {
+  background: rgba(var(--accent-rgb), 0.62);
+  background-clip: padding-box;
 }
 
 .workspace-item {
@@ -949,7 +991,13 @@ button:focus:not(:focus-visible) {
   border-radius: var(--radius-lg);
   border: 1px solid rgba(255, 255, 255, 0.02);
   background: rgba(255, 255, 255, 0.01);
-  transition: all var(--dur-fast) var(--ease-smooth);
+  /* Only transition the properties that actually change on hover/active/selected.
+     `all` made every workspace item re-animate all its colors on theme switches
+     and added needless style-diffing as items scroll under the cursor. */
+  transition: background var(--dur-fast) var(--ease-smooth),
+              border-color var(--dur-fast) var(--ease-smooth),
+              box-shadow var(--dur-fast) var(--ease-smooth),
+              transform var(--dur-fast) var(--ease-smooth);
   font-family: var(--font-ui);
   height: 38px;
   position: relative;
@@ -1185,6 +1233,13 @@ button:focus:not(:focus-visible) {
 
 .tab-bar::-webkit-scrollbar { height: 0; }
 
+/* When the sidebar is collapsed the reopen button sits at the top-left, over
+   the tab bar. Reserve space so it never overlaps (and steals clicks from) the
+   first tab. */
+.main-area.expanded .tab-bar {
+  padding-left: 40px;
+}
+
 .tab-item {
   display: flex;
   align-items: center;
@@ -1371,11 +1426,6 @@ button:focus:not(:focus-visible) {
   letter-spacing: -0.02em;
 }
 
-.empty-state h2.welcome-title {
-  color: var(--brand);
-  font-weight: 700;
-}
-
 .empty-state p {
   font-size: var(--text-label);
   color: var(--label-tertiary);
@@ -1462,7 +1512,7 @@ button:focus:not(:focus-visible) {
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(var(--accent-rgb), 0.35), rgba(var(--accent-2-rgb), 0.3), rgba(91,92,246,0.35), rgba(var(--accent-rgb), 0.35));
+  background: conic-gradient(from 0deg, rgba(var(--accent-rgb), 0.35), rgba(var(--accent-2-rgb), 0.3), rgba(var(--accent-rgb), 0.35));
   filter: blur(14px);
   animation: spinRing 8s linear infinite;
   pointer-events: none;
@@ -2089,7 +2139,7 @@ button:focus:not(:focus-visible) {
 .toast-item.info {
   background: var(--glass-bg-strong);
   color: var(--label);
-  border-left: 2.5px solid var(--accent-mid);
+  border-left: 2.5px solid var(--accent);
 }
 
 .toast-item.success {

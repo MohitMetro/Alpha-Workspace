@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from './store/workspaceStore'
 import WorkspaceSidebar from './components/WorkspaceSidebar'
@@ -31,6 +31,8 @@ function AppContent() {
     catch { return 240 }
   })
   const [isResizing, setIsResizing] = useState(false)
+  const appBodyRef = useRef<HTMLDivElement>(null)
+  const pendingSidebarWidthRef = useRef(sidebarWidth)
   const [showSettings, setShowSettings] = useState(false)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
@@ -74,9 +76,26 @@ function AppContent() {
     return () => document.removeEventListener('keydown', handler)
   }, [activeWorkspaceId, addTerminal])
 
+  // During an active drag, write the width straight to the DOM (the CSS var
+  // the sidebar reads) instead of going through React state. This avoids
+  // re-rendering the entire app tree — and a synchronous localStorage write —
+  // on every mousemove, which is what made resizing feel laggy. State and
+  // persistence are committed once when the drag ends.
   const handleSidebarResize = useCallback((width: number) => {
+    pendingSidebarWidthRef.current = width
+    appBodyRef.current?.style.setProperty('--sidebar-width', `${width}px`)
+  }, [])
+
+  const handleSidebarResizeStart = useCallback(() => {
+    pendingSidebarWidthRef.current = sidebarWidth
+    setIsResizing(true)
+  }, [sidebarWidth])
+
+  const handleSidebarResizeEnd = useCallback(() => {
+    setIsResizing(false)
+    const width = pendingSidebarWidthRef.current
     setSidebarWidth(width)
-    localStorage.setItem('alpha-sidebar-width', String(width))
+    try { localStorage.setItem('alpha-sidebar-width', String(width)) } catch {}
   }, [])
 
   useEffect(() => {
@@ -101,10 +120,10 @@ function AppContent() {
     ctx.lineTo(0, r)
     ctx.quadraticCurveTo(0, 0, r, 0)
     ctx.closePath()
-    ctx.fillStyle = '#00f076'
+    ctx.fillStyle = '#007aff'
     ctx.fill()
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 36px Geist, sans-serif'
+    ctx.font = 'bold 36px "Inter Variable", Inter, -apple-system, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
     ctx.fillText('α', 32, 46)
@@ -165,7 +184,7 @@ function AppContent() {
     <>
       <div className="app-layout">
         <TitleBar />
-        <div className="app-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
+        <div ref={appBodyRef} className="app-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
             <WorkspaceSidebar
               open={sidebarOpen}
               onToggle={() => setSidebarOpen((v) => !v)}
@@ -174,8 +193,8 @@ function AppContent() {
               onOpenSettings={() => setShowSettings(true)}
               width={sidebarWidth}
               onResize={handleSidebarResize}
-              onResizeStart={() => setIsResizing(true)}
-              onResizeEnd={() => setIsResizing(false)}
+              onResizeStart={handleSidebarResizeStart}
+              onResizeEnd={handleSidebarResizeEnd}
               explorerWorkspaceId={explorerWorkspaceId}
               onToggleExplorer={(id) => setExplorerWorkspaceId((cur) => (cur === id ? null : id))}
             />
@@ -260,7 +279,7 @@ function AppContent() {
                   <div className="welcome-logo" style={{ zIndex: 1 }}>
                     <Logo size={64} />
                   </div>
-                  <h2 className="welcome-title" style={{ zIndex: 1 }}>Alpha Workspace</h2>
+                  <h2 style={{ zIndex: 1 }}>Alpha Workspace</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
                   <button className="cyber-btn" onClick={() => setShowCreateForm(true)} style={{ zIndex: 1 }}>Create Workspace</button>
                 </div>

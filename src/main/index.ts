@@ -32,8 +32,8 @@ const APP_NAME = 'alpha-workspace'
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
 const CSP_POLICY =
-  "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.bunny.net 'unsafe-inline'; " +
-  "img-src 'self' data:; font-src 'self' data: https://fonts.bunny.net; connect-src 'self'"
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data:; font-src 'self' data:; connect-src 'self'"
 
 function getWorkspaceRoots(): Set<string> {
   const roots = new Set<string>()
