@@ -102,17 +102,15 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                         }}
                         className={`theme-option-card${isActive ? ' active' : ''}`}
                       >
-                        <span
-                          style={{
-                            width: 10,
-                            height: 10,
-                            borderRadius: '50%',
-                            background: t.accent,
-                            boxShadow: isActive ? `0 0 8px ${t.accent}` : `0 0 4px ${t.accent}`,
-                            marginRight: 8,
-                            flexShrink: 0
-                          }}
-                        />
+                        <span className="theme-swatch" style={{ background: t.bg }}>
+                          <span
+                            className="theme-swatch-accent"
+                            style={{
+                              background: t.accent,
+                              boxShadow: `0 0 ${isActive ? 7 : 4}px ${t.accent}`
+                            }}
+                          />
+                        </span>
                         {t.label}
                       </div>
                     )
