@@ -53,6 +53,8 @@
   /* ─── Gradient Accent (violet → cyan) ─── */
   --accent-1: #7c3aed;
   --accent-rgb: 124, 58, 237;
+  /* Fixed brand color — matches the app icon (resources/icon.svg); constant across all themes */
+  --brand: #007aff;
   --accent-2: #06b6d4;
   --accent-2-rgb: 6, 182, 212;
   --accent-mid: #5b5cf6;
@@ -695,154 +697,49 @@ button:focus:not(:focus-visible) {
   flex: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   -webkit-app-region: drag;
   height: 100%;
-  padding: 0 var(--space-4);
-}
-
-.titlebar-left {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex: 1;
-  min-width: 0;
-}
-
-.titlebar-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 2;
-  min-width: 0;
-}
-
-.titlebar-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  height: 100%;
-  flex: 1;
-  min-width: 0;
+  padding: 0 var(--space-2);
 }
 
 .titlebar-controls {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 2px;
   -webkit-app-region: no-drag;
 }
 
 .win-btn {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+  width: 30px;
+  height: 26px;
+  border-radius: var(--radius-sm);
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  position: relative;
-  background: var(--label-quaternary);
-  transition: background var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
+  background: transparent;
+  color: var(--label-tertiary);
+  transition: background var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth);
 }
 
 .win-btn svg {
-  opacity: 0;
-  width: 6px;
-  height: 6px;
-  stroke: rgba(0, 0, 0, 0.7);
-  transition: opacity var(--dur-fast) var(--ease-smooth);
-}
-
-.titlebar-controls:hover .win-btn svg {
-  opacity: 1;
+  display: block;
 }
 
 .win-btn:hover {
-  transform: scale(1.1);
+  background: var(--bg-hover);
+  color: var(--label);
 }
 
 .win-btn:active {
-  transform: scale(0.92);
+  background: var(--fill);
 }
 
-.win-close:hover { background: #ff5c6e; box-shadow: 0 0 6px rgba(255,92,110,0.3); }
-.win-minimize:hover { background: #febc2e; box-shadow: 0 0 6px rgba(254,188,46,0.3); }
-.win-maximize:hover { background: #00ff88; box-shadow: 0 0 6px rgba(0,255,136,0.3); }
-
-.titlebar-title {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--label-tertiary);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  margin-left: 2px;
-}
-
-.titlebar-workspace-pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--separator);
-  border-radius: 20px;
-  font-size: var(--text-caption);
-  color: var(--label-secondary);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
-  box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255,255,255,0.03);
-}
-
-.titlebar-workspace-pill:hover {
-  background: var(--bg-hover);
-  border-color: rgba(var(--accent-rgb), 0.3);
-  transform: translateY(-0.5px);
-}
-
-.titlebar-workspace-pill .pill-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
-  box-shadow: 0 0 6px var(--accent-glow);
-  animation: pillPulse 2s infinite ease-in-out;
-}
-
-@keyframes pillPulse {
-  0% { transform: scale(0.9); opacity: 0.7; }
-  50% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 10px var(--accent-glow); }
-  100% { transform: scale(0.9); opacity: 0.7; }
-}
-
-.pill-terminal-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 14px;
-  padding: 0 4px;
-  background: rgba(var(--accent-rgb), 0.12);
-  border: 0.5px solid rgba(var(--accent-rgb), 0.25);
-  border-radius: 8px;
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--accent-1);
-  letter-spacing: 0;
-  line-height: 1;
-}
-
-.titlebar-clock {
-  font-size: var(--text-caption);
-  font-weight: 500;
-  font-family: var(--font-mono);
-  color: var(--label-tertiary);
-  letter-spacing: 0.06em;
-  tabular-nums: all;
-  font-variant-numeric: tabular-nums;
+.win-close:hover {
+  background: #e5484d;
+  color: #fff;
 }
 
 /* ─── App Layout ─── */
@@ -943,12 +840,9 @@ button:focus:not(:focus-visible) {
 
 .sidebar-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.02em;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--brand);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1477,6 +1371,11 @@ button:focus:not(:focus-visible) {
   letter-spacing: -0.02em;
 }
 
+.empty-state h2.welcome-title {
+  color: var(--brand);
+  font-weight: 700;
+}
+
 .empty-state p {
   font-size: var(--text-label);
   color: var(--label-tertiary);
@@ -1543,10 +1442,10 @@ button:focus:not(:focus-visible) {
   position: absolute;
   width: 90px;
   height: 90px;
-  background: var(--accent-gradient);
+  background: var(--brand);
   border-radius: var(--radius-lg);
   filter: blur(28px);
-  opacity: 0.45;
+  opacity: 0.4;
   animation: logoGlow 4s infinite ease-in-out;
   pointer-events: none;
   z-index: -1;
@@ -2007,17 +1906,26 @@ button:focus:not(:focus-visible) {
   z-index: 1;
 }
 
-.pane-terminal .terminal-instance .xterm-viewport {
-  scrollbar-width: thin;
+/* Terminal scrollbar — webkit-only styling.
+   Do NOT set `scrollbar-width`/`scrollbar-color` here: in Chromium 121+ that
+   switches the element to the standard scrollbar and disables ::-webkit-scrollbar,
+   falling back to the default light scrollbar (the "white scrollbar" bug). */
+.pane-terminal .terminal-instance .xterm-viewport::-webkit-scrollbar {
+  width: 10px;
 }
-
-.pane-terminal .terminal-instance .xterm-viewport::-webkit-scrollbar { width: 3px; }
+.pane-terminal .terminal-instance .xterm-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
 .pane-terminal .terminal-instance .xterm-viewport::-webkit-scrollbar-thumb {
-  background: rgba(var(--accent-rgb), 0.25);
-  border-radius: 2px;
+  background: rgba(var(--accent-rgb), 0.32);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 6px;
+  min-height: 28px;
 }
 .pane-terminal .terminal-instance .xterm-viewport::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.55);
+  background-clip: content-box;
 }
 
 /* ─── Pane Status Bar ─── */
@@ -3104,6 +3012,7 @@ button:focus:not(:focus-visible) {
 
 /* ─── Keyboard Focus ─── */
 
+.win-btn:focus-visible,
 .sidebar-toggle:focus-visible,
 .sidebar-reopen:focus-visible,
 .sidebar-bottom-bar button:focus-visible,

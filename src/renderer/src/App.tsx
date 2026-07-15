@@ -260,7 +260,7 @@ function AppContent() {
                   <div className="welcome-logo" style={{ zIndex: 1 }}>
                     <Logo size={64} />
                   </div>
-                  <h2 style={{ zIndex: 1 }}>Alpha Workspace</h2>
+                  <h2 className="welcome-title" style={{ zIndex: 1 }}>Alpha Workspace</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
                   <button className="cyber-btn" onClick={() => setShowCreateForm(true)} style={{ zIndex: 1 }}>Create Workspace</button>
                 </div>
