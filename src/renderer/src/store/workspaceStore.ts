@@ -125,7 +125,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (settingsDebounceTimer) clearTimeout(settingsDebounceTimer)
     settingsDebounceTimer = setTimeout(async () => {
       try {
-        const settings = await window.electronAPI.settings.update(merged)
+        const raw = await window.electronAPI.settings.update(merged)
+        const settings = sanitizeSettings(raw)
         persistSettings(settings)
         set({ settings })
       } catch (err) {
@@ -137,7 +138,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   loadWorkspaces: async () => {
     set({ loading: true })
     try {
-      const settings = await window.electronAPI.settings.get()
+      const raw = await window.electronAPI.settings.get()
+      const settings = sanitizeSettings(raw)
       persistSettings(settings)
       set({ settings })
     } catch (err) {
