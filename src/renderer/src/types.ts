@@ -84,7 +84,8 @@ export interface ElectronAPI {
     resize: (terminalId: string, cols: number, rows: number) => Promise<boolean>
     kill: (terminalId: string) => Promise<boolean>
     onData: (callback: (terminalId: string, data: string) => void) => () => void
-    onExit: (callback: (terminalId: string, exitCode: number, signal: number) => void) => () => void
+    onExit: (callback: (terminalId: string, exitCode: number, signal: number) => void) => () => void;
+    onError: (callback: (terminalId: string, message: string) => void) => () => void;
   }
   fs: {
     readdir: (dirPath: string) => Promise<FileEntry[]>

@@ -137,12 +137,22 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
 
       const profiles = useWorkspaceStore.getState().settings.profiles
       const defaultProfile = profiles.length > 0 ? profiles[0] : undefined
+      const profileCommand = defaultProfile && defaultProfile.command && defaultProfile.command.trim()
+        ? defaultProfile.command.trim()
+        : undefined
+      const profileArgs = defaultProfile && Array.isArray(defaultProfile.args) && defaultProfile.args.length > 0
+        ? defaultProfile.args
+        : undefined
       window.electronAPI.terminal.create(
         workspaceId,
         terminalId,
-        defaultProfile?.command,
-        defaultProfile?.args
-      ).catch(() => {})
+        profileCommand,
+        profileArgs
+      ).then((ok) => {
+        if (!ok) {
+          term.write('\x1b[91m[Failed to start terminal — could not spawn shell]\x1b[0m\r\n')
+        }
+      }).catch(() => {})
     } else {
       const { term } = cached
       if (term.element) {
@@ -266,6 +276,17 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
         cached.term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
       }
       disposeTerminal(id)
+    })
+    return cleanup
+  }, [terminalId])
+
+  useEffect(() => {
+    const cleanup = window.electronAPI.terminal.onError((id, message) => {
+      if (id !== terminalId) return
+      const cached = terminalCache.get(id)
+      if (cached && cached.term.element) {
+        cached.term.write(`\r\n\x1b[91m[Terminal error] ${message}\x1b[0m\r\n`)
+      }
     })
     return cleanup
   }, [terminalId])

@@ -44,6 +44,7 @@
   --label:           #e2e0f0;
   --label-secondary: #a8a4c8;
   --label-tertiary:  #6a668a;
+  --label-muted:    #6a668a;
   --label-quaternary:#3e3b56;
 
   --separator:        #2a2740;
@@ -120,6 +121,7 @@
   --label:           #e8eef6;
   --label-secondary: #a6b0c0;
   --label-tertiary:  #6a7488;
+  --label-muted:    #6a7488;
   --label-quaternary:#3b4258;
 
   --separator:        #1d212e;
@@ -171,6 +173,7 @@
   --label:           #f8f8f2;
   --label-secondary: #e2e2dc;
   --label-tertiary:  #bfbfb9;
+  --label-muted:    #bfbfb9;
   --label-quaternary:#6272a4;
 
   --separator:        #44475a;
@@ -211,6 +214,7 @@
   --label:           #111827;
   --label-secondary: #374151;
   --label-tertiary:  #6b7280;
+  --label-muted:    #6b7280;
   --label-quaternary:#9ca3af;
 
   --separator:        #e5e7eb;
@@ -267,6 +271,7 @@
   --label:           #d8dee9;
   --label-secondary: #a7adba;
   --label-tertiary:  #65737e;
+  --label-muted:    #65737e;
   --label-quaternary:#4f5b66;
 
   --separator:        #343d46;
@@ -307,6 +312,7 @@
   --label:           #f8f8f2;
   --label-secondary: #cfcfc2;
   --label-tertiary:  #8f908a;
+  --label-muted:    #8f908a;
   --label-quaternary:#75715e;
 
   --separator:        #49483e;
@@ -347,6 +353,7 @@
   --label:           #fdfc00;
   --label-secondary: #b698d2;
   --label-tertiary:  #755594;
+  --label-muted:    #755594;
   --label-quaternary:#46305a;
 
   --separator:        #2a1240;
@@ -387,6 +394,7 @@
   --label:           #abb2bf;
   --label-secondary: #828997;
   --label-tertiary:  #5c6370;
+  --label-muted:    #5c6370;
   --label-quaternary:#4b5263;
 
   --separator:        #3e4451;
@@ -427,6 +435,7 @@
   --label:           #c9d1d9;
   --label-secondary: #8b949e;
   --label-tertiary:  #484f58;
+  --label-muted:    #484f58;
   --label-quaternary:#30363d;
 
   --separator:        #30363d;
@@ -467,6 +476,7 @@
   --label:           #24292f;
   --label-secondary: #57606a;
   --label-tertiary:  #8c959f;
+  --label-muted:    #8c959f;
   --label-quaternary:#afb8c1;
 
   --separator:        #d0d7de;
@@ -523,6 +533,7 @@
   --label:           #d8dee9;
   --label-secondary: #e5e9f0;
   --label-tertiary:  #88c0d0;
+  --label-muted:    #88c0d0;
   --label-quaternary:#4c566a;
 
   --separator:        #434c5e;
@@ -563,6 +574,7 @@
   --label:           #ffffff;
   --label-secondary: #b3a7c6;
   --label-tertiary:  #fe4450;
+  --label-muted:    #fe4450;
   --label-quaternary:#f92b83;
 
   --separator:        #4c3563;
@@ -1472,6 +1484,15 @@ button:focus:not(:focus-visible) {
   text-align: center;
   max-width: 280px;
   line-height: 1.55;
+}
+
+.empty-credit {
+  font-size: var(--text-micro);
+  color: var(--label-quaternary);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  margin-bottom: var(--space-3);
+  text-align: center;
 }
 
 .empty-state > button {
@@ -3091,7 +3112,7 @@ button:focus:not(:focus-visible) {
 .file-create-input {
   flex: 1;
   min-width: 0;
-  padding: 2px 6px;
+  padding: 7px 10px;
   background: var(--bg-inset);
   border: 1px solid rgba(var(--accent-rgb), 0.5);
   border-radius: var(--radius-sm);
@@ -3099,10 +3120,73 @@ button:focus:not(:focus-visible) {
   font-family: var(--font-ui);
   font-size: var(--text-caption);
   outline: none;
+  transition: border-color var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth);
+}
+
+.file-create-input::placeholder {
+  color: var(--label-muted);
+  opacity: 0.7;
 }
 
 .file-create-input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 8px var(--accent-glow);
+}
+
+/* Shell profile row + remove button in Settings > Terminal */
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.profile-row .file-create-input {
+  flex: 1;
+}
+
+.profile-row .file-create-input.command {
+  flex: 2;
+  font-family: var(--font-mono);
+}
+
+.profile-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--glass-border-strong);
+  color: var(--label-muted);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-smooth);
+}
+
+.profile-remove-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 59, 92, 0.16);
+  border-color: rgba(255, 59, 92, 0.6);
+  box-shadow: 0 0 10px rgba(255, 59, 92, 0.35);
+}
+
+.profile-remove-btn:active {
+  transform: scale(0.92);
+}
+
+.profile-add-btn {
+  margin-top: 4px;
+}
+
+.profile-field-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--label-muted);
+  font-size: var(--text-micro);
+  line-height: 1.4;
 }
 
 .explorer-context-menu {

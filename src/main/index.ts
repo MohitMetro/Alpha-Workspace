@@ -495,10 +495,18 @@ function registerIpcHandlers(): void {
         }
       })
 
+      session.emitter.on('error', (message: string) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('terminal:error', terminalId, message)
+        }
+      })
+
       session.ipcReady = true
     }
 
-    return true
+    // Return whether the shell actually spawned so the renderer can surface
+    // failures instead of assuming success.
+    return !!session.process
   }))
 
   ipcMain.handle('terminal:write', wrapIpc((terminalId: string, data: string) => {

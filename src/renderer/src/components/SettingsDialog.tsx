@@ -169,12 +169,11 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
                 <label className="preferences-label" style={{ marginTop: 16 }}>Shell Profiles</label>
                 {(settings.profiles || []).map((profile, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
+                  <div key={idx} className="profile-row">
                     <input
                       className="file-create-input"
-                      style={{ flex: 1 }}
                       value={profile.name}
-                      placeholder="Name"
+                      placeholder="Profile name"
                       onChange={(e) => {
                         const profiles = [...(settings.profiles || [])]
                         profiles[idx] = { ...profile, name: e.target.value }
@@ -182,10 +181,9 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                       }}
                     />
                     <input
-                      className="file-create-input"
-                      style={{ flex: 2 }}
+                      className="file-create-input command"
                       value={profile.command}
-                      placeholder="Command (e.g. /bin/zsh)"
+                      placeholder="Shell command (e.g. /bin/zsh)"
                       onChange={(e) => {
                         const profiles = [...(settings.profiles || [])]
                         profiles[idx] = { ...profile, command: e.target.value }
@@ -193,26 +191,36 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                       }}
                     />
                     <button
-                      className="cyber-btn"
-                      style={{ padding: '0 8px', color: 'var(--system-red)' }}
+                      type="button"
+                      className="profile-remove-btn"
+                      title="Remove profile"
+                      aria-label="Remove profile"
                       onClick={() => {
                         const profiles = (settings.profiles || []).filter((_, i) => i !== idx)
                         updateSettings({ profiles })
                       }}
                     >
-                      ✕
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
                     </button>
                   </div>
                 ))}
                 <button
-                  className="cyber-btn"
+                  className="cyber-btn profile-add-btn"
                   onClick={() => {
-                    const profiles = [...(settings.profiles || []), { name: '', command: '/bin/bash', args: [] }]
+                    const isWindows = typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent)
+                    const defaultCommand = isWindows ? 'powershell.exe' : '/bin/bash'
+                    const profiles = [...(settings.profiles || []), { name: '', command: defaultCommand, args: [] }]
                     updateSettings({ profiles })
                   }}
                 >
                   + Add Profile
                 </button>
+                <span className="profile-field-hint">
+                  The first profile is used by default for new terminals. The command should be an absolute path to a shell executable.
+                </span>
               </div>
             )}
           </div>

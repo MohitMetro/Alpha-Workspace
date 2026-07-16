@@ -307,6 +307,7 @@ function AppContent() {
                   </div>
                   <h2 style={{ zIndex: 1 }}>Alpha Workspace</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
+                  <p className="empty-credit" style={{ zIndex: 1 }}>Created By Depender</p>
                   <button className="cyber-btn" onClick={() => setShowCreateForm(true)} style={{ zIndex: 1 }}>Create Workspace</button>
                 </div>
               ) : !hasLayout ? (

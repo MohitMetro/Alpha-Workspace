@@ -26,8 +26,6 @@ export default function TerminalTabs() {
 
   const [dropTargetId, setDropTargetId] = useState<string | null>(null)
   const [dropPosition, setDropPosition] = useState<'left' | 'right'>('left')
-  const [shellMenuOpen, setShellMenuOpen] = useState(false)
-  const shellMenuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (editingId && editRef.current) {
@@ -35,17 +33,6 @@ export default function TerminalTabs() {
       editRef.current.select()
     }
   }, [editingId])
-
-  useEffect(() => {
-    if (!shellMenuOpen) return
-    const handler = (e: MouseEvent) => {
-      if (shellMenuRef.current && !shellMenuRef.current.contains(e.target as Node)) {
-        setShellMenuOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [shellMenuOpen])
 
   const handleAdd = () => {
     if (activeWorkspaceId) addTerminal(activeWorkspaceId)
@@ -177,35 +164,6 @@ export default function TerminalTabs() {
           <path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       </button>
-      {settings.profiles && settings.profiles.length > 0 && (
-        <div ref={shellMenuRef} style={{ position: 'relative' }}>
-          <button
-            className="tab-add-btn"
-            aria-label="New terminal with shell"
-            onClick={() => setShellMenuOpen(!shellMenuOpen)}
-            title="Choose shell profile"
-            style={{ fontSize: 9, gap: 3 }}
-          >
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 4l2 2-2 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-          {shellMenuOpen && (
-            <div className="explorer-context-menu" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, minWidth: 140 }}>
-              {settings.profiles.map((p, idx) => (
-                <button
-                  key={idx}
-                  className="explorer-context-item"
-                  onClick={() => {
-                    if (activeWorkspaceId) addTerminal(activeWorkspaceId, p.command)
-                    setShellMenuOpen(false)
-                  }}
-                >
-                  {p.name || p.command}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
       <span className="tab-spacer" />
     </div>
   )
