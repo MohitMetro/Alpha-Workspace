@@ -1,12 +1,14 @@
 :root {
   --font-ui: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, monospace;
-  --text-body: 13px;
-  --text-caption: 11px;
+  --text-micro: 9px;
   --text-footnote: 10px;
+  --text-caption: 11px;
   --text-label: 12px;
+  --text-body: 13px;
   --text-headline: 14px;
   --text-title: 16px;
+  --text-large-title: 18px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -651,7 +653,7 @@ button:focus:not(:focus-visible) {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 9px;
+  font-size: var(--text-micro);
   font-family: var(--font-ui);
   font-weight: 500;
   color: var(--label-tertiary);
@@ -848,7 +850,7 @@ button:focus:not(:focus-visible) {
 }
 
 .sidebar-title {
-  font-size: 13px;
+  font-size: var(--text-headline);
   font-weight: 600;
   letter-spacing: -0.02em;
   background: var(--accent-gradient);
@@ -940,7 +942,7 @@ button:focus:not(:focus-visible) {
 }
 
 .sidebar-count-badge {
-  font-size: 9px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--accent-1);
   background: rgba(var(--accent-rgb), 0.12);
@@ -1005,13 +1007,13 @@ button:focus:not(:focus-visible) {
 }
 
 .workspace-item {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   margin-bottom: var(--space-1);
   cursor: pointer;
   font-size: var(--text-label);
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   border-radius: var(--radius-lg);
   border: 1px solid rgba(255, 255, 255, 0.02);
   background: rgba(255, 255, 255, 0.01);
@@ -1097,18 +1099,23 @@ button:focus:not(:focus-visible) {
 }
 
 .workspace-item .delete-btn {
-  opacity: 0;
+  opacity: 0.6;
   background: none;
   border: none;
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
   cursor: pointer;
-  padding: 3px;
+  padding: 4px;
   line-height: 0;
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   transition: color var(--dur-fast), opacity var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
+}
+
+.workspace-item .delete-btn svg {
+  shape-rendering: geometricPrecision;
 }
 
 .workspace-item:hover .delete-btn {
@@ -1183,12 +1190,13 @@ button:focus:not(:focus-visible) {
   background: transparent;
   border: 0.5px solid var(--separator);
   border-radius: var(--radius-md);
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-spring);
 }
 
 .sidebar-settings-btn svg {
+  shape-rendering: geometricPrecision;
   transition: transform var(--dur-med) var(--ease-smooth);
 }
 
@@ -1217,7 +1225,7 @@ button:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 9px;
+  font-size: var(--text-micro);
   color: var(--label-quaternary);
 }
 
@@ -1333,7 +1341,7 @@ button:focus:not(:focus-visible) {
   border: none;
   color: var(--label-tertiary);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-family: var(--font-ui);
   padding: 2px;
   line-height: 0;
@@ -1443,7 +1451,7 @@ button:focus:not(:focus-visible) {
 }
 
 .empty-state h2 {
-  font-size: 16px;
+  font-size: var(--text-title);
   font-weight: 650;
   color: var(--label);
   font-family: var(--font-ui);
@@ -1567,7 +1575,7 @@ button:focus:not(:focus-visible) {
 }
 
 .create-card-header h2 {
-  font-size: 18px;
+  font-size: var(--text-large-title);
   font-weight: 650;
   color: var(--label);
   letter-spacing: -0.03em;
@@ -1999,7 +2007,7 @@ button:focus:not(:focus-visible) {
 }
 
 .pane-status-text {
-  font-size: 9px;
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-quaternary);
   font-family: var(--font-mono);
@@ -2012,7 +2020,7 @@ button:focus:not(:focus-visible) {
 }
 
 .pane-status-count {
-  font-size: 9px;
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-tertiary);
   font-family: var(--font-mono);
@@ -2020,7 +2028,7 @@ button:focus:not(:focus-visible) {
 }
 
 .pane-status-git {
-  font-size: 9px;
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--accent);
   font-family: var(--font-mono);
@@ -2040,6 +2048,13 @@ button:focus:not(:focus-visible) {
 }
 
 /* ─── Drop Zone Overlay ─── */
+
+.pane-drop-catcher {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background: transparent;
+}
 
 .drop-overlay {
   position: absolute;
@@ -2121,7 +2136,7 @@ button:focus:not(:focus-visible) {
   border: 0.5px solid var(--glass-border-strong);
   border-radius: var(--radius-md);
   padding: 2px 8px;
-  font-size: 9px;
+  font-size: var(--text-micro);
   font-weight: 600;
   font-family: var(--font-mono);
   color: var(--label-tertiary);
@@ -2330,7 +2345,7 @@ button:focus:not(:focus-visible) {
 }
 
 .confirm-title {
-  font-size: 15px;
+  font-size: var(--text-headline);
   font-weight: 650;
   color: var(--label);
   letter-spacing: -0.02em;
@@ -2446,7 +2461,7 @@ button:focus:not(:focus-visible) {
 }
 
 .preferences-sidebar-title {
-  font-size: 13px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--label);
   letter-spacing: -0.01em;
@@ -2771,9 +2786,9 @@ button:focus:not(:focus-visible) {
 .explorer-icon-btn {
   background: none;
   border: none;
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
   cursor: pointer;
-  padding: 4px;
+  padding: 5px;
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
@@ -2781,9 +2796,19 @@ button:focus:not(:focus-visible) {
   transition: all var(--dur-fast) var(--ease-smooth);
 }
 
+.explorer-icon-btn svg {
+  width: 15px;
+  height: 15px;
+  shape-rendering: geometricPrecision;
+}
+
 .explorer-icon-btn:hover {
   color: var(--label);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.explorer-icon-btn:active {
+  transform: scale(0.9);
 }
 
 .explorer-icon-btn.close-btn:hover {
@@ -2831,9 +2856,13 @@ button:focus:not(:focus-visible) {
   background: none;
   border: none;
   border-radius: var(--radius-sm);
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
   cursor: pointer;
   transition: color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
+}
+
+.explorer-back-btn svg {
+  shape-rendering: geometricPrecision;
 }
 
 .explorer-back-btn:hover:not(:disabled) {
@@ -2873,9 +2902,9 @@ button:focus:not(:focus-visible) {
   background: none;
   border: none;
   border-radius: var(--radius-sm);
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
   font-family: var(--font-ui);
-  font-size: var(--text-caption);
+  font-size: var(--text-label);
   font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;
@@ -2883,6 +2912,18 @@ button:focus:not(:focus-visible) {
   text-overflow: ellipsis;
   cursor: pointer;
   transition: color var(--dur-fast), background var(--dur-fast);
+}
+
+.explorer-crumb svg {
+  shape-rendering: geometricPrecision;
+}
+
+.explorer-crumb.root-crumb {
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: visible;
+  min-width: 24px;
+  padding: 2px 4px;
 }
 
 .explorer-crumb:hover {
@@ -2894,18 +2935,39 @@ button:focus:not(:focus-visible) {
   color: var(--label);
   font-weight: 600;
   cursor: default;
+  flex-shrink: 0;
+  max-width: 140px;
 }
 
 .explorer-crumb.current:hover {
   background: none;
 }
 
+.explorer-crumb.ellipsis {
+  max-width: none;
+  flex-shrink: 0;
+  cursor: default;
+  letter-spacing: 1px;
+}
+
+.explorer-crumb.ellipsis:hover {
+  background: none;
+  color: var(--label-tertiary);
+}
+
 .explorer-crumb-sep {
   display: inline-flex;
   align-items: center;
-  color: var(--label-quaternary);
+  color: var(--label-tertiary);
   flex-shrink: 0;
+  margin: 0 1px;
   pointer-events: none;
+}
+
+.explorer-crumb-sep svg {
+  width: 12px;
+  height: 12px;
+  shape-rendering: geometricPrecision;
 }
 
 .explorer-row-chevron {
@@ -2973,8 +3035,14 @@ button:focus:not(:focus-visible) {
   flex-shrink: 0;
 }
 
+.explorer-item .file-icon svg {
+  width: 12px;
+  height: 12px;
+  shape-rendering: geometricPrecision;
+}
+
 .explorer-item .file-name {
-  font-size: var(--text-caption);
+  font-size: var(--text-label);
   color: var(--label-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3088,19 +3156,22 @@ button:focus:not(:focus-visible) {
 
 /* Also style the explorer toggle button in WorkspaceSidebar */
 .workspace-item .explorer-toggle-btn {
-  opacity: 0;
+  opacity: 0.6;
   background: none;
   border: none;
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
   cursor: pointer;
   padding: 4px;
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   transition: all var(--dur-fast) var(--ease-smooth);
-  margin-left: auto;
-  margin-right: 2px;
+}
+
+.workspace-item .explorer-toggle-btn svg {
+  shape-rendering: geometricPrecision;
 }
 
 .workspace-item:hover .explorer-toggle-btn,
@@ -3140,7 +3211,7 @@ button:focus:not(:focus-visible) {
 }
 
 .explorer-empty-tiny {
-  font-size: 10px;
+  font-size: var(--text-footnote);
   color: var(--label-quaternary);
   font-style: italic;
   padding: 4px var(--space-2);
@@ -3243,7 +3314,7 @@ button:focus:not(:focus-visible) {
 }
 
 .error-boundary h2 {
-  font-size: 18px;
+  font-size: var(--text-large-title);
   font-weight: 650;
   color: var(--label);
 }

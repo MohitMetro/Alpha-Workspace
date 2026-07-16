@@ -152,7 +152,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
       {open && <div className="sidebar-resize-handle" onMouseDown={handleResizeMouseDown} />}
       <div className="sidebar-header">
         <div className="logo-wrapper">
-          <Logo size={20} />
+          <Logo size={26} />
           <span className="sidebar-title">Alpha Workspace</span>
         </div>
         <button className="sidebar-toggle" onClick={onToggle} title={`Toggle sidebar (${isMac ? '⌃\\' : 'Ctrl+\\'})`}>
@@ -299,56 +299,6 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
             <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           <span className="sidebar-new-btn-label">New Workspace</span>
-        </button>
-        {activeWorkspaceId && (
-          <button
-            className="sidebar-settings-btn"
-            onClick={async () => {
-              const ws = workspaces.find((w) => w.id === activeWorkspaceId)
-              if (!ws) return
-              const json = await window.electronAPI.workspaceExport.export(ws.id)
-              const blob = new Blob([json], { type: 'application/json' })
-              const url = URL.createObjectURL(blob)
-              const a = document.createElement('a')
-              a.href = url
-              a.download = `${ws.name.replace(/\s+/g, '-').toLowerCase()}.json`
-              a.click()
-              URL.revokeObjectURL(url)
-            }}
-            title="Export workspace"
-            aria-label="Export workspace"
-          >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-          </button>
-        )}
-        <button
-          className="sidebar-settings-btn"
-          onClick={async () => {
-            const input = document.createElement('input')
-            input.type = 'file'
-            input.accept = '.json'
-            input.onchange = async () => {
-              const file = input.files?.[0]
-              if (!file) return
-              const text = await file.text()
-              await window.electronAPI.workspaceExport.import(text)
-              const { loadWorkspaces } = useWorkspaceStore.getState()
-              loadWorkspaces()
-            }
-            input.click()
-          }}
-          title="Import workspace"
-          aria-label="Import workspace"
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
         </button>
         <button
           className="sidebar-settings-btn"

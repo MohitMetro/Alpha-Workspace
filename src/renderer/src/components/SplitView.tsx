@@ -63,6 +63,14 @@ function PaneDropTarget({
       onDrop={handleDrop}
     >
       {children}
+      {draggedTerminalId && (
+        <div
+          className="pane-drop-catcher"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        />
+      )}
       {showOverlay && <div className={`drop-overlay drop-${zone}`} />}
     </div>
   )
@@ -190,15 +198,38 @@ function PaneToolbar({
   onExpand,
   expandIcon,
   expandTitle,
+  terminalId,
 }: {
   termName: string
   onClose: () => void
   onExpand: () => void
   expandIcon: React.ReactNode
   expandTitle: string
+  terminalId?: string
 }) {
+  const setDraggedTerminal = useWorkspaceStore((s) => s.setDraggedTerminal)
+
+  const handleDragStart = (e: React.DragEvent) => {
+    if (!terminalId) return
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', terminalId)
+    // Defer the state update so the browser locks in the native drag operation
+    // (and drag image) before the drop-catcher overlay mounts. Setting it
+    // synchronously covers the source node mid-dragstart and cancels the drag.
+    setTimeout(() => setDraggedTerminal(terminalId), 0)
+  }
+
+  const handleDragEnd = () => {
+    setDraggedTerminal(null)
+  }
+
   return (
-    <div className="pane-toolbar">
+    <div
+      className="pane-toolbar"
+      draggable={!!terminalId}
+      onDragStart={terminalId ? handleDragStart : undefined}
+      onDragEnd={terminalId ? handleDragEnd : undefined}
+    >
       <span className="pane-badge" style={{ background: 'var(--accent)' }} />
       <span className="pane-toolbar-label">{termName}</span>
       <div className="pane-toolbar-actions">
@@ -307,6 +338,7 @@ function SplitPane({ node, expandedTerminalId, onExpand }: {
       <div className={`pane-container${isFocused ? ' focused' : ''}`}>
         <PaneToolbar
           termName={term?.name ?? 'Terminal'}
+          terminalId={node.terminalId}
           onClose={() => closePaneById(node.id)}
           onExpand={() => onExpand(node.terminalId)}
           expandIcon={EXPAND_ICON}
@@ -367,6 +399,7 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
           <div className={`pane-container${isVisible ? ' focused' : ''}`}>
             <PaneToolbar
               termName={t.name}
+              terminalId={t.id}
               onClose={() => paneId && closePaneById(paneId)}
               onExpand={() => setExpandedTerminalId(t.id)}
               expandIcon={EXPAND_ICON}

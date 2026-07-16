@@ -60,10 +60,6 @@ const api = {
   },
   git: {
     branch: (workspacePath: string) => ipcRenderer.invoke('git:branch', workspacePath)
-  },
-  workspaceExport: {
-    export: (id: string) => ipcRenderer.invoke('workspace:export', id),
-    import: (jsonStr: string) => ipcRenderer.invoke('workspace:import', jsonStr)
   }
 }
 

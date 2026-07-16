@@ -528,24 +528,6 @@ function registerIpcHandlers(): void {
     }
   }))
 
-  ipcMain.handle('workspace:export', wrapIpc(async (id: string) => {
-    const workspaces = readWorkspaces()
-    const ws = workspaces.find((w) => w.id === id)
-    if (!ws) throw new Error('Workspace not found')
-    return JSON.stringify(ws, null, 2)
-  }))
-
-  ipcMain.handle('workspace:import', wrapIpc(async (jsonStr: string) => {
-    const data = JSON.parse(jsonStr) as Workspace
-    if (!data.name || !data.id) throw new Error('Invalid workspace JSON')
-    const workspaces = readWorkspaces()
-    if (workspaces.some((w) => w.id === data.id)) {
-      data.id = crypto.randomUUID()
-    }
-    workspaces.push(data)
-    writeWorkspaces(workspaces)
-    return data
-  }))
 }
 
 app.disableHardwareAcceleration()

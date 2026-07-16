@@ -1,3 +1,9 @@
+export interface FileEntry {
+  name: string
+  path: string
+  isDir: boolean
+}
+
 export interface Workspace {
   id: string
   name: string
@@ -91,11 +97,6 @@ export interface ElectronAPI {
   git: {
     branch: (workspacePath: string) => Promise<string | null>
   }
-  workspaceExport: {
-    export: (id: string) => Promise<string>
-    import: (jsonStr: string) => Promise<Workspace>
-  }
-}
 }
 
 declare global {

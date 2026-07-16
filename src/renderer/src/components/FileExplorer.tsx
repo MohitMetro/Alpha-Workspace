@@ -83,7 +83,7 @@ function getFileIcon(name: string, isDir: boolean): React.ReactNode {
 }
 
 const ServerIcon = () => (
-  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', marginTop: '-2.5px' }}>
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flexShrink: 0 }}>
     <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
     <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
     <line x1="6" y1="6" x2="6.01" y2="6" strokeWidth="3" />
@@ -332,13 +332,17 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     f.name.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  const crumbs = pathStack.map((p, i) => {
-    let label: string
-    if (p === '/') label = '/'
-    else if (p === directory) label = workspaceName
-    else label = basename(p)
+  const allCrumbs = pathStack.map((p, i) => {
+    const label = p === '/' ? '/' : basename(p)
     return { path: p, label, index: i }
   })
+
+  const MAX_CRUMBS = 4
+  type Crumb = (typeof allCrumbs)[number]
+  const crumbs: (Crumb | { ellipsis: true })[] =
+    allCrumbs.length > MAX_CRUMBS
+      ? [allCrumbs[0], { ellipsis: true }, ...allCrumbs.slice(-2)]
+      : allCrumbs
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -441,24 +445,35 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
             </svg>
           </button>
           <div className="explorer-crumbs">
-            {crumbs.map((c, i) => (
-              <span key={c.path} className="explorer-crumb-wrap">
-                <button
-                  className={`explorer-crumb${i === crumbs.length - 1 ? ' current' : ''}`}
-                  onClick={() => handleCrumb(c.index)}
-                  title={c.path}
-                >
-                  {c.path === '/' ? <ServerIcon /> : c.label}
-                </button>
-                {i < crumbs.length - 1 && (
-                  <span className="explorer-crumb-sep">
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="9 18 15 12 9 6"></polyline>
-                    </svg>
+            {crumbs.map((c, i) => {
+              const sep = i < crumbs.length - 1 && (
+                <span className="explorer-crumb-sep">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </span>
+              )
+              if ('ellipsis' in c) {
+                return (
+                  <span key="ellipsis" className="explorer-crumb-wrap">
+                    <span className="explorer-crumb ellipsis" title="Collapsed folders">…</span>
+                    {sep}
                   </span>
-                )}
-              </span>
-            ))}
+                )
+              }
+              return (
+                <span key={c.path} className="explorer-crumb-wrap">
+                  <button
+                    className={`explorer-crumb${i === crumbs.length - 1 ? ' current' : ''}${c.path === '/' ? ' root-crumb' : ''}`}
+                    onClick={() => handleCrumb(c.index)}
+                    title={c.path}
+                  >
+                    {c.path === '/' ? <ServerIcon /> : c.label}
+                  </button>
+                  {sep}
+                </span>
+              )
+            })}
           </div>
         </div>
 
