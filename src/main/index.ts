@@ -296,6 +296,10 @@ function registerIpcHandlers(): void {
     return result.canceled ? null : result.filePaths[0]
   })
 
+  ipcMain.handle('app:getHomeDir', () => {
+    return require('os').homedir()
+  })
+
   ipcMain.handle('app:setIcon', (_e, pngDataUrl: string) => {
     if (mainWindow && pngDataUrl) {
       try {

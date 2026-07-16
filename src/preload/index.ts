@@ -2,7 +2,8 @@ import { contextBridge, ipcRenderer } from 'electron'
 
 const api = {
   app: {
-    setIcon: (pngDataUrl: string) => ipcRenderer.invoke('app:setIcon', pngDataUrl)
+    setIcon: (pngDataUrl: string) => ipcRenderer.invoke('app:setIcon', pngDataUrl),
+    getHomeDir: () => ipcRenderer.invoke('app:getHomeDir')
   },
   dialog: {
     selectDirectory: () => ipcRenderer.invoke('dialog:selectDirectory')

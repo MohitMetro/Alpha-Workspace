@@ -184,6 +184,35 @@ const CLOSE_ICON = (
   </svg>
 )
 
+function PaneToolbar({
+  termName,
+  onClose,
+  onExpand,
+  expandIcon,
+  expandTitle,
+}: {
+  termName: string
+  onClose: () => void
+  onExpand: () => void
+  expandIcon: React.ReactNode
+  expandTitle: string
+}) {
+  return (
+    <div className="pane-toolbar">
+      <span className="pane-badge" style={{ background: 'var(--accent)' }} />
+      <span className="pane-toolbar-label">{termName}</span>
+      <div className="pane-toolbar-actions">
+        <button className="pane-btn pane-expand-btn" onClick={onExpand} title={expandTitle}>
+          {expandIcon}
+        </button>
+        <button className="pane-btn pane-close-btn" onClick={onClose} title="Close terminal pane">
+          {CLOSE_ICON}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function PaneStatusBar({ terminalId, paneCount }: { terminalId: string; paneCount: number }) {
   const terminals = useWorkspaceStore((s) => s.terminals)
   const allWorkspaces = useWorkspaceStore((s) => s.workspaces)

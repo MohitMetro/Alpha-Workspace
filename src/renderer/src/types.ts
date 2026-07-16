@@ -52,6 +52,7 @@ export type LayoutNode = PaneNode | SplitNode
 export interface ElectronAPI {
   app: {
     setIcon: (pngDataUrl: string) => Promise<void>
+    getHomeDir: () => Promise<string>
   }
   dialog: {
     selectDirectory: () => Promise<string | null>

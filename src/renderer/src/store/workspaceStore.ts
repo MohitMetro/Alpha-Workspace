@@ -144,7 +144,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       console.error('[store] loadWorkspaces settings load failed', err)
     }
     try {
-      const workspaces = await window.electronAPI.workspace.list()
+      let workspaces = await window.electronAPI.workspace.list()
+      if (workspaces.length === 0) {
+        const homeDir = await window.electronAPI.app.getHomeDir()
+        const ws = await window.electronAPI.workspace.create('Home', homeDir)
+        workspaces = [ws]
+      }
       const savedId = get().activeWorkspaceId
       const validId = savedId && workspaces.some((w) => w.id === savedId) ? savedId : workspaces[0]?.id ?? null
       persistActiveWorkspace(validId)
