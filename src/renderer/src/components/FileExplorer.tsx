@@ -297,7 +297,8 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
       await window.electronAPI.fs.delete(file.path)
       loadDir(currentPath)
     } catch (err) {
-      console.error(err)
+      console.error('[FileExplorer] delete failed:', err)
+      setError(`Failed to delete: ${err instanceof Error ? err.message : 'Unknown error'}`)
     }
   }, [currentPath, loadDir])
 
@@ -315,7 +316,10 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
       setCreatingName('')
       loadDir(currentPath)
     } catch (err) {
-      console.error(err)
+      console.error('[FileExplorer] create failed:', err)
+      setError(`Failed to create: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      setCreating(null)
+      setCreatingName('')
     }
   }, [creating, creatingName, currentPath, loadDir])
 

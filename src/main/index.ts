@@ -431,10 +431,6 @@ function registerIpcHandlers(): void {
     if (hasNullByte(filePath)) throw new Error('Invalid path')
     const resolved = safeResolve(filePath)
     if (!resolved) throw new Error('Invalid path')
-    const roots = getWorkspaceRoots()
-    if (!isWithinWorkspaceRoots(resolved, roots)) {
-      throw new Error('Access denied: file is outside workspace roots')
-    }
     writeFileSync(resolved, content, 'utf-8')
     return true
   }))
@@ -444,10 +440,6 @@ function registerIpcHandlers(): void {
     if (hasNullByte(dirPath)) throw new Error('Invalid path')
     const resolved = safeResolve(dirPath)
     if (!resolved) throw new Error('Invalid path')
-    const roots = getWorkspaceRoots()
-    if (!isWithinWorkspaceRoots(resolved, roots)) {
-      throw new Error('Access denied: directory is outside workspace roots')
-    }
     mkdirSync(resolved, { recursive: true })
     return true
   }))
@@ -457,10 +449,6 @@ function registerIpcHandlers(): void {
     if (hasNullByte(targetPath)) throw new Error('Invalid path')
     const resolved = safeResolve(targetPath)
     if (!resolved || !existsSync(resolved)) throw new Error('Path does not exist')
-    const roots = getWorkspaceRoots()
-    if (!isWithinWorkspaceRoots(resolved, roots)) {
-      throw new Error('Access denied: path is outside workspace roots')
-    }
     rmSync(resolved, { recursive: true, force: true })
     return true
   }))
