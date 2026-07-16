@@ -26,6 +26,7 @@ function AppContent() {
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
   const { addToast } = useToast()
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [barVisible, setBarVisible] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try { return parseInt(localStorage.getItem('alpha-sidebar-width') || '240', 10) }
     catch { return 240 }
@@ -44,6 +45,15 @@ function AppContent() {
   useEffect(() => {
     loadWorkspaces()
   }, [loadWorkspaces])
+
+  useEffect(() => {
+    if (!sidebarOpen) {
+      setBarVisible(true)
+    } else {
+      const t = setTimeout(() => setBarVisible(false), 200)
+      return () => clearTimeout(t)
+    }
+  }, [sidebarOpen])
 
   // Keep the open file explorer following the active workspace.
   useEffect(() => {
@@ -136,6 +146,7 @@ function AppContent() {
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId)
   const hasLayout = !!layout
+  const explorerWs = explorerWorkspaceId ? workspaces.find((w) => w.id === explorerWorkspaceId) : null
 
   const handleBrowse = async () => {
     const dir = await window.electronAPI.dialog.selectDirectory()
@@ -198,31 +209,25 @@ function AppContent() {
               explorerWorkspaceId={explorerWorkspaceId}
               onToggleExplorer={(id) => setExplorerWorkspaceId((cur) => (cur === id ? null : id))}
             />
-            {explorerWorkspaceId && (() => {
-              const ws = workspaces.find((w) => w.id === explorerWorkspaceId)
-              if (!ws) return null
-              return (
+            {barVisible && (
+              <button className={`sidebar-collapsed-bar${sidebarOpen ? ' closing' : ''}`} onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )}
+            {explorerWs && (
                 <FileExplorer
                   key={explorerWorkspaceId}
-                  workspaceId={ws.id}
-                  workspaceName={ws.name}
-                  directory={ws.directory}
+                  workspaceId={explorerWs.id}
+                  workspaceName={explorerWs.name}
+                  directory={explorerWs.directory}
                   onClose={() => setExplorerWorkspaceId(null)}
                 />
-              )
-            })()}
+            )}
             <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
-              {!sidebarOpen && (
-                <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              )}
               {showCreateForm ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
                   <div className="create-card" style={{ zIndex: 1 }}>
                     <div className="create-card-header">
                       <div className="create-card-icon">
@@ -274,8 +279,6 @@ function AppContent() {
                 </div>
               ) : !activeWorkspace ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
                   <div className="welcome-logo" style={{ zIndex: 1 }}>
                     <Logo size={64} />
                   </div>
@@ -285,8 +288,6 @@ function AppContent() {
                 </div>
               ) : !hasLayout ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
                   <div className="icon" style={{ zIndex: 1 }}>&gt;_</div>
                   <h2 style={{ zIndex: 1 }}>{activeWorkspace.name}</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>No terminals open yet.<br />Open one to start working.</p>

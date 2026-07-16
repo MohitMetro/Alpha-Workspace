@@ -352,9 +352,13 @@ function registerIpcHandlers(): void {
     try {
       const resolved = safeResolve(filePath)
       if (!resolved || !existsSync(resolved)) return false
+      const roots = getWorkspaceRoots()
+      if (!isWithinWorkspaceRoots(resolved, roots)) {
+        throw new Error('Access denied: file is outside workspace roots')
+      }
       await shell.openPath(resolved)
     } catch (err) {
-      if (err instanceof Error && /Invalid path/.test(err.message)) {
+      if (err instanceof Error && /Invalid path|outside workspace/.test(err.message)) {
         throw err
       }
       return false
@@ -362,7 +366,7 @@ function registerIpcHandlers(): void {
     return true
   })
 
-  ipcMain.handle('workspace:delete', (_e, id: string) => {
+  ipcMain.handle('workspace:delete', wrapIpc((id: string) => {
     const all = readWorkspaces()
     const ws = all.find((w) => w.id === id)
     const workspaces = all.filter((w) => w.id !== id)
@@ -371,13 +375,17 @@ function registerIpcHandlers(): void {
       try { rmSync(ws.directory, { recursive: true, force: true }) } catch {}
     }
     return true
-  })
+  }))
 
   ipcMain.handle('workspace:update', wrapIpc((id: string, updates: Partial<Workspace>) => {
     const workspaces = readWorkspaces()
     const idx = workspaces.findIndex((w) => w.id === id)
     if (idx === -1) throw new Error('Workspace not found')
-    workspaces[idx] = { ...workspaces[idx], ...updates }
+    if (updates.name !== undefined) {
+      const trimmed = updates.name.trim().slice(0, 100)
+      if (!trimmed) throw new Error('Workspace name is required')
+      workspaces[idx].name = trimmed
+    }
     writeWorkspaces(workspaces)
     return workspaces[idx]
   }))

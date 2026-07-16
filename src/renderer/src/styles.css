@@ -642,10 +642,6 @@ button:focus:not(:focus-visible) {
   background-clip: text;
 }
 
-.bg-glow {
-  display: none;
-}
-
 @keyframes pulseGlow {
   0% { transform: scale(1) translate(0, 0); opacity: 0.14; }
   100% { transform: scale(1.1) translate(10px, -10px); opacity: 0.22; }
@@ -892,40 +888,42 @@ button:focus:not(:focus-visible) {
   transform: rotate(180deg);
 }
 
-.sidebar-reopen {
-  position: absolute;
-  left: 0;
-  top: 0;
-  /* Sit above the sidebar (z-index:10) and all main-area content so the click
-     always lands here, and mark it no-drag so a frameless-window drag region can
-     never swallow the click. The old z-index:5 + tiny low-contrast styling made
-     this easy to miss / mis-click. */
-  z-index: 30;
+.sidebar-collapsed-bar {
+  width: 28px;
+  min-width: 28px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 12px;
+  z-index: 10;
+  user-select: none;
   -webkit-app-region: no-drag;
-  background: var(--bg-elevated);
+  background: none;
   border: none;
-  border-right: 1px solid rgba(var(--accent-rgb), 0.35);
-  border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
   color: var(--label-secondary);
   cursor: pointer;
-  padding: 10px 11px;
-  border-radius: 0 0 var(--radius-md) 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 2px 3px 10px rgba(0, 0, 0, 0.22);
-  transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
+  border-radius: var(--radius-sm);
+  justify-content: flex-start;
+  transition: color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-spring), width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth), padding var(--dur-med) var(--ease-smooth);
 }
 
-.sidebar-reopen:hover {
-  color: var(--accent);
+.sidebar-collapsed-bar:hover {
+  color: var(--label);
   background: var(--bg-hover);
-  border-right-color: rgba(var(--accent-rgb), 0.6);
-  border-bottom-color: rgba(var(--accent-rgb), 0.6);
 }
 
-.sidebar-reopen:active {
-  transform: scale(0.92);
+.sidebar-collapsed-bar:active {
+  background: var(--bg-selected);
+}
+
+.sidebar-collapsed-bar.closing {
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth), padding var(--dur-med) var(--ease-smooth);
 }
 
 .sidebar-section-label {
@@ -1511,22 +1509,6 @@ button:focus:not(:focus-visible) {
   100% { transform: scale(0.9); opacity: 0.35; }
 }
 
-.welcome-logo-ring {
-  position: absolute;
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(var(--accent-rgb), 0.35), rgba(var(--accent-2-rgb), 0.3), rgba(var(--accent-rgb), 0.35));
-  filter: blur(14px);
-  animation: spinRing 8s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes spinRing {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
 /* ─── Create Card ─── */
 
 .create-card {
@@ -1872,19 +1854,6 @@ button:focus:not(:focus-visible) {
 
 .pane-container.focused .pane-toolbar-label {
   color: var(--label);
-}
-
-.pane-toolbar-dir {
-  font-size: 9px;
-  color: var(--label-quaternary);
-  font-family: var(--font-mono);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 90px;
-  background: var(--fill);
-  padding: 1px 5px;
-  border-radius: 4px;
 }
 
 .pane-toolbar-actions {
@@ -3074,7 +3043,7 @@ button:focus:not(:focus-visible) {
 
 .win-btn:focus-visible,
 .sidebar-toggle:focus-visible,
-.sidebar-reopen:focus-visible,
+.sidebar-collapsed-bar:focus-visible,
 .sidebar-bottom-bar button:focus-visible,
 .explorer-toggle-btn:focus-visible,
 .workspace-item .delete-btn:focus-visible,

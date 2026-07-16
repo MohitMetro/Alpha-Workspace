@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react'
+import React, { useRef, useState, useCallback, useEffect } from 'react'
 import { LayoutNode, SplitNode, DropZone } from '../types'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import TerminalPane from './TerminalPane'
@@ -158,6 +158,90 @@ function isSplitLayout(node: LayoutNode | undefined): boolean {
   return node?.type === 'split'
 }
 
+const EXPAND_ICON = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+    <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
+const RESTORE_ICON = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+    <rect x="1" y="1" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+    <rect x="7" y="1" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+    <rect x="1" y="7" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+    <rect x="7" y="7" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+  </svg>
+)
+
+const CLOSE_ICON = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
+)
+
+function PaneToolbar({
+  termName,
+  onClose,
+  onExpand,
+  expandIcon,
+  expandTitle,
+}: {
+  termName: string
+  onClose: () => void
+  onExpand: () => void
+  expandIcon: React.ReactNode
+  expandTitle: string
+}) {
+  return (
+    <div className="pane-toolbar">
+      <span className="pane-badge" style={{ background: 'var(--accent)' }} />
+      <span className="pane-toolbar-label">{termName}</span>
+      <div className="pane-toolbar-actions">
+        <button className="pane-btn pane-expand-btn" onClick={onExpand} title={expandTitle}>
+          {expandIcon}
+        </button>
+        <button className="pane-btn pane-close-btn" onClick={onClose} title="Close terminal pane">
+          {CLOSE_ICON}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function ExpandedTerminal({
+  expandedTerminalId,
+  onCloseExpanded,
+}: {
+  expandedTerminalId: string
+  onCloseExpanded: () => void
+}) {
+  const terminals = useWorkspaceStore((s) => s.terminals)
+  const term = terminals.find((t) => t.id === expandedTerminalId)
+
+  return (
+    <div className="split-view">
+      <div className="pane-fullscreen">
+        <div className="pane-container focused">
+          <PaneToolbar
+            termName={term?.name ?? 'Terminal'}
+            onClose={onCloseExpanded}
+            onExpand={onCloseExpanded}
+            expandIcon={RESTORE_ICON}
+            expandTitle="Restore split view"
+          />
+          <div className="pane-terminal">
+            <TerminalPane terminalId={expandedTerminalId} visible={true} />
+          </div>
+          <div className="pane-statusbar">
+            <span className="pane-status-badge" style={{ background: 'var(--accent)' }} />
+            <span className="pane-status-text">auto</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function SplitPane({ node, expandedTerminalId, onExpand }: {
   node: LayoutNode
   expandedTerminalId: string | null
@@ -184,42 +268,22 @@ function SplitPane({ node, expandedTerminalId, onExpand }: {
 
   const isFocused = node.terminalId === focusedTerminalId
   const term = terminals.find((t) => t.id === node.terminalId)
-  const termName = term?.name ?? 'Terminal'
-  const badgeColor = 'var(--accent)'
 
   return (
     <PaneDropTarget paneId={node.id} terminalId={node.terminalId}>
       <div className={`pane-container${isFocused ? ' focused' : ''}`}>
-        <div className="pane-toolbar">
-          <span className="pane-badge" style={{ background: badgeColor }} />
-          <span className="pane-toolbar-label">{termName}</span>
-          <span className="pane-toolbar-dir">~</span>
-          <div className="pane-toolbar-actions">
-            <button
-              className="pane-btn pane-expand-btn"
-              onClick={() => onExpand(node.terminalId)}
-              title="Expand to fullscreen"
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <button
-              className="pane-btn pane-close-btn"
-              onClick={() => closePaneById(node.id)}
-              title="Close terminal pane"
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              </svg>
-            </button>
-          </div>
-        </div>
+        <PaneToolbar
+          termName={term?.name ?? 'Terminal'}
+          onClose={() => closePaneById(node.id)}
+          onExpand={() => onExpand(node.terminalId)}
+          expandIcon={EXPAND_ICON}
+          expandTitle="Expand to fullscreen"
+        />
         <div className="pane-terminal">
           <TerminalPane terminalId={node.terminalId} visible={isFocused} />
         </div>
         <div className="pane-statusbar">
-          <span className="pane-status-badge" style={{ background: badgeColor }} />
+          <span className="pane-status-badge" style={{ background: 'var(--accent)' }} />
           <span className="pane-status-text">auto</span>
         </div>
       </div>
@@ -248,56 +312,12 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
   const isSplit = isSplitLayout(layout)
 
   if (expandedTerminalId && wsTerminals.some((t) => t.id === expandedTerminalId)) {
-    const term = wsTerminals.find((t) => t.id === expandedTerminalId)
     const handleCloseExpanded = () => {
       const paneId = layout ? findPaneId(layout, expandedTerminalId) : null
       if (paneId) closePaneById(paneId)
       setExpandedTerminalId(null)
     }
-    const badgeColor = 'var(--accent)'
-    return (
-      <div className="split-view">
-        <div className="pane-fullscreen">
-          <div className="pane-container focused">
-            <div className="pane-toolbar">
-              <span className="pane-badge" style={{ background: badgeColor }} />
-              <span className="pane-toolbar-label">{term?.name ?? 'Terminal'}</span>
-              <span className="pane-toolbar-dir">~</span>
-              <div className="pane-toolbar-actions" style={{ opacity: 1 }}>
-                <button
-                  className="pane-btn pane-expand-btn"
-                  onClick={() => setExpandedTerminalId(null)}
-                  title="Restore split view"
-                >
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <rect x="1" y="1" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
-                    <rect x="7" y="1" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
-                    <rect x="1" y="7" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
-                    <rect x="7" y="7" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
-                  </svg>
-                </button>
-                <button
-                  className="pane-btn pane-close-btn"
-                  onClick={handleCloseExpanded}
-                  title="Close terminal pane"
-                >
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <div className="pane-terminal">
-              <TerminalPane terminalId={expandedTerminalId} visible={true} />
-            </div>
-            <div className="pane-statusbar">
-              <span className="pane-status-badge" style={{ background: badgeColor }} />
-              <span className="pane-status-text">auto</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
+    return <ExpandedTerminal expandedTerminalId={expandedTerminalId} onCloseExpanded={handleCloseExpanded} />
   }
 
   if (isSplit) {
@@ -313,39 +333,20 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
       {wsTerminals.map((t) => {
         const isVisible = t.id === focusedTerminalId
         const paneId = layout ? findPaneId(layout, t.id) : null
-        const badgeColor = 'var(--accent)'
         const content = (
           <div className={`pane-container${isVisible ? ' focused' : ''}`}>
-            <div className="pane-toolbar">
-              <span className="pane-badge" style={{ background: badgeColor }} />
-              <span className="pane-toolbar-label">{t.name}</span>
-              <span className="pane-toolbar-dir">~</span>
-              <div className="pane-toolbar-actions">
-                <button
-                  className="pane-btn pane-expand-btn"
-                  onClick={() => setExpandedTerminalId(t.id)}
-                  title="Expand to fullscreen"
-                >
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                <button
-                  className="pane-btn pane-close-btn"
-                  onClick={() => paneId && closePaneById(paneId)}
-                  title="Close terminal pane"
-                >
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                  </svg>
-                </button>
-              </div>
-            </div>
+            <PaneToolbar
+              termName={t.name}
+              onClose={() => paneId && closePaneById(paneId)}
+              onExpand={() => setExpandedTerminalId(t.id)}
+              expandIcon={EXPAND_ICON}
+              expandTitle="Expand to fullscreen"
+            />
             <div className="pane-terminal">
               <TerminalPane terminalId={t.id} visible={isVisible} />
             </div>
             <div className="pane-statusbar">
-              <span className="pane-status-badge" style={{ background: badgeColor }} />
+              <span className="pane-status-badge" style={{ background: 'var(--accent)' }} />
               <span className="pane-status-text">auto</span>
             </div>
           </div>

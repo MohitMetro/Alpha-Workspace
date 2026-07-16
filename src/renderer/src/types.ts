@@ -3,6 +3,7 @@ export interface Workspace {
   name: string
   directory: string
   createdAt: number
+  hasProjectPath?: boolean
 }
 
 export interface TerminalTab {

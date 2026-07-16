@@ -22,14 +22,6 @@ function disposeTerminal(terminalId: string) {
   }
 }
 
-window.electronAPI.terminal.onExit((id, exitCode) => {
-  const cached = terminalCache.get(id)
-  if (cached && cached.term.element) {
-    cached.term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
-  }
-  disposeTerminal(id)
-})
-
 export default function TerminalPane({ terminalId, visible }: TerminalPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<{ term: Terminal; fitAddon: FitAddon } | null>(null)
@@ -175,9 +167,11 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       if (resizeRaf) cancelAnimationFrame(resizeRaf)
       cleanupData()
       resizeObserver.disconnect()
-      if (term.element && term.element.parentElement) {
-        term.element.parentElement.removeChild(term.element)
-      }
+      try {
+        if (term.element && term.element.parentElement) {
+          term.element.parentElement.removeChild(term.element)
+        }
+      } catch {}
       termRef.current = null
     }
   }, [terminalId, workspaceId])
@@ -228,6 +222,18 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       }
     }
   }, [focusedTerminalId, terminalId])
+
+  useEffect(() => {
+    const cleanup = window.electronAPI.terminal.onExit((id, exitCode) => {
+      if (id !== terminalId) return
+      const cached = terminalCache.get(id)
+      if (cached && cached.term.element) {
+        cached.term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
+      }
+      disposeTerminal(id)
+    })
+    return cleanup
+  }, [terminalId])
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()

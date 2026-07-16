@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { ThemeType } from '../types'
@@ -16,6 +16,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     updateSettings: s.updateSettings
   })))
   const [activeTab, setActiveTab] = useState<TabType>('appearance')
+  const fontTimerRef = useRef<ReturnType<typeof setTimeout>>()
 
   useEffect(() => {
     if (!open) return
@@ -26,7 +27,21 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     return () => document.removeEventListener('keydown', handler)
   }, [open, onClose])
 
+  useEffect(() => {
+    return () => {
+      if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
+    }
+  }, [])
+
   if (!open) return null
+
+  const handleFontSizeChange = (value: number) => {
+    const size = parseInt(String(value), 10)
+    if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
+    fontTimerRef.current = setTimeout(() => {
+      updateSettings({ fontSize: size })
+    }, 150)
+  }
 
   const themes: { value: ThemeType; label: string; bg: string; accent: string }[] = [
     { value: 'chrono-obsidian', label: 'Chrono Obsidian', bg: '#090a0f', accent: '#00f076' },
@@ -133,7 +148,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     min={10} 
                     max={24} 
                     value={settings.fontSize} 
-                    onChange={(e) => updateSettings({ fontSize: parseInt(e.target.value, 10) })}
+                    onChange={(e) => handleFontSizeChange(parseInt(e.target.value, 10))}
                   />
                   <span style={{ fontSize: 18 }}>A</span>
                 </div>

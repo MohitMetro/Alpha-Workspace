@@ -12,6 +12,8 @@ import {
   SPLIT_WEIGHT_MIN, SPLIT_WEIGHT_MAX, DEFAULT_SPLIT_DIR
 } from '../constants'
 
+let settingsDebounceTimer: ReturnType<typeof setTimeout> | undefined
+
 interface WorkspaceState {
   workspaces: Workspace[]
   activeWorkspaceId: string | null
@@ -104,16 +106,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   settings: loadSettings(),
 
   updateSettings: async (newSettings) => {
-    try {
-      const settings = await window.electronAPI.settings.update(newSettings)
-      persistSettings(settings)
-      set({ settings })
-    } catch (err) {
-      console.error('[store] updateSettings failed, persisting merged settings locally', err)
-      const merged = sanitizeSettings({ ...get().settings, ...newSettings })
-      persistSettings(merged)
-      set({ settings: merged })
-    }
+    const merged = sanitizeSettings({ ...get().settings, ...newSettings })
+    persistSettings(merged)
+    set({ settings: merged })
+    if (settingsDebounceTimer) clearTimeout(settingsDebounceTimer)
+    settingsDebounceTimer = setTimeout(async () => {
+      try {
+        const settings = await window.electronAPI.settings.update(merged)
+        persistSettings(settings)
+        set({ settings })
+      } catch (err) {
+        console.error('[store] updateSettings IPC failed', err)
+      }
+    }, 200)
   },
 
   loadWorkspaces: async () => {
