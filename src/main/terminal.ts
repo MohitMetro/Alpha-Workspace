@@ -58,12 +58,12 @@ interface TerminalSession {
 
 const sessions = new Map<string, TerminalSession>()
 
-export function createTerminal(id: string, cwd?: string): TerminalSession {
+export function createTerminal(id: string, cwd?: string, shellOverride?: string, argsOverride?: string[]): TerminalSession {
   const existing = sessions.get(id)
   if (existing) return existing
 
   const emitter = new EventEmitter()
-  const proc = pty.spawn(shell, shellArgs, {
+  const proc = pty.spawn(shellOverride || shell, argsOverride || shellArgs, {
     name: 'xterm-256color',
     cols: 80,
     rows: 24,

@@ -24,8 +24,8 @@ const api = {
     update: (updates: Record<string, unknown>) => ipcRenderer.invoke('settings:update', updates)
   },
   terminal: {
-    create: (workspaceId: string, terminalId: string) =>
-      ipcRenderer.invoke('terminal:create', workspaceId, terminalId),
+    create: (workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) =>
+      ipcRenderer.invoke('terminal:create', workspaceId, terminalId, profileCommand, profileArgs),
     write: (terminalId: string, data: string) =>
       ipcRenderer.invoke('terminal:write', terminalId, data),
     resize: (terminalId: string, cols: number, rows: number) =>
@@ -52,7 +52,17 @@ const api = {
   fs: {
     readdir: (dirPath: string) => ipcRenderer.invoke('fs:readdir', dirPath),
     readfile: (filePath: string) => ipcRenderer.invoke('fs:readfile', filePath),
-    openPath: (filePath: string) => ipcRenderer.invoke('fs:openPath', filePath)
+    openPath: (filePath: string) => ipcRenderer.invoke('fs:openPath', filePath),
+    writefile: (filePath: string, content: string) => ipcRenderer.invoke('fs:writefile', filePath, content),
+    mkdir: (dirPath: string) => ipcRenderer.invoke('fs:mkdir', dirPath),
+    delete: (targetPath: string) => ipcRenderer.invoke('fs:delete', targetPath)
+  },
+  git: {
+    branch: (workspacePath: string) => ipcRenderer.invoke('git:branch', workspacePath)
+  },
+  workspaceExport: {
+    export: (id: string) => ipcRenderer.invoke('workspace:export', id),
+    import: (jsonStr: string) => ipcRenderer.invoke('workspace:import', jsonStr)
   }
 }
 

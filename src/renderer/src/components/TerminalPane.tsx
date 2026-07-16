@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon } from '@xterm/addon-search'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { XTERM_THEMES } from '../themes'
 import '@xterm/xterm/css/xterm.css'
@@ -10,7 +11,7 @@ interface TerminalPaneProps {
   visible: boolean
 }
 
-const terminalCache = new Map<string, { term: Terminal; fitAddon: FitAddon }>()
+const terminalCache = new Map<string, { term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon }>()
 
 function disposeTerminal(terminalId: string) {
   const cached = terminalCache.get(terminalId)
@@ -24,10 +25,15 @@ function disposeTerminal(terminalId: string) {
 
 export default function TerminalPane({ terminalId, visible }: TerminalPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const termRef = useRef<{ term: Terminal; fitAddon: FitAddon } | null>(null)
+  const termRef = useRef<{ term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon } | null>(null)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null)
+  const [scrollInfo, setScrollInfo] = useState<{ cursor: number; total: number } | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchMatches, setSearchMatches] = useState<{ current: number; total: number } | null>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   const terminals = useWorkspaceStore((s) => s.terminals)
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
@@ -81,10 +87,10 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     if (!cached) {
         const term = new Terminal({
         cursorBlink: true,
-        cursorStyle: 'bar',
+        cursorStyle: settings.cursorStyle || 'bar',
         cursorWidth: 2,
         rightClickSelectsWord: false,
-        fontSize: 13,
+        fontSize: settings.fontSize || 13,
         lineHeight: 1.4,
         fontWeight: '400',
         fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, monospace",
@@ -93,21 +99,50 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       })
 
       const fitAddon = new FitAddon()
+      const searchAddon = new SearchAddon()
       term.loadAddon(fitAddon)
+      term.loadAddon(searchAddon)
       term.open(container)
 
       term.onData((data) => {
         window.electronAPI.terminal.write(terminalId, data)
+
+        if (data === '\r' || data === '\n') {
+          const buffer = term.buffer.active
+          const line = buffer.getLine(buffer.cursorY)
+          if (line) {
+            const text = line.translateToString(true) || ''
+            const cdMatch = text.match(/^\s*cd\s+([^\s;]+)/)
+            if (cdMatch) {
+              const path = cdMatch[1].replace(/^['"]|['"]$/g, '')
+              useWorkspaceStore.getState().setTerminalCwd(terminalId, path)
+            }
+          }
+        }
+      })
+
+      term.onScroll(() => {
+        const buffer = term.buffer.active
+        const cursor = buffer.baseY + buffer.cursorY
+        const total = buffer.length
+        setScrollInfo(cursor < total - 1 ? { cursor, total } : null)
       })
 
       term.onResize(({ cols, rows }) => {
         window.electronAPI.terminal.resize(terminalId, cols, rows)
       })
 
-      cached = { term, fitAddon }
+      cached = { term, fitAddon, searchAddon }
       terminalCache.set(terminalId, cached)
 
-      window.electronAPI.terminal.create(workspaceId, terminalId).catch(() => {})
+      const profiles = useWorkspaceStore.getState().settings.profiles
+      const defaultProfile = profiles.length > 0 ? profiles[0] : undefined
+      window.electronAPI.terminal.create(
+        workspaceId,
+        terminalId,
+        defaultProfile?.command,
+        defaultProfile?.args
+      ).catch(() => {})
     } else {
       const { term } = cached
       if (term.element) {
@@ -257,6 +292,77 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     focusTerminal(terminalId)
   }, [terminalId, focusTerminal])
 
+  const handleSearch = useCallback((query: string) => {
+    setSearchQuery(query)
+    const cached = terminalCache.get(terminalId)
+    if (!cached) return
+    if (!query) {
+      cached.searchAddon.clearActiveMatch()
+      setSearchMatches(null)
+      return
+    }
+    const result = cached.searchAddon.findNext(query)
+    if (result) {
+      const match = cached.searchAddon.activeMatch
+      setSearchMatches(match ? { current: 1, total: 1 } : null)
+    } else {
+      setSearchMatches(null)
+    }
+  }, [terminalId])
+
+  const handleSearchNext = useCallback(() => {
+    const cached = terminalCache.get(terminalId)
+    if (!cached || !searchQuery) return
+    cached.searchAddon.findNext(searchQuery)
+  }, [terminalId, searchQuery])
+
+  const handleSearchPrev = useCallback(() => {
+    const cached = terminalCache.get(terminalId)
+    if (!cached || !searchQuery) return
+    cached.searchAddon.findPrevious(searchQuery)
+  }, [terminalId, searchQuery])
+
+  const handleSearchClose = useCallback(() => {
+    setSearchOpen(false)
+    setSearchQuery('')
+    setSearchMatches(null)
+    const cached = terminalCache.get(terminalId)
+    if (cached) {
+      cached.searchAddon.clearActiveMatch()
+      cached.term.focus()
+    }
+  }, [terminalId])
+
+  useEffect(() => {
+    if (!searchOpen) return
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        handleSearchClose()
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        if (e.shiftKey) handleSearchPrev()
+        else handleSearchNext()
+      }
+    }
+    document.addEventListener('keydown', handler)
+    searchInputRef.current?.focus()
+    return () => document.removeEventListener('keydown', handler)
+  }, [searchOpen, handleSearchClose, handleSearchNext, handleSearchPrev])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f' && focusedTerminalId === terminalId) {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [terminalId, focusedTerminalId])
+
   const hasSelection = (() => {
     const cached = terminalCache.get(terminalId)
     return !!cached?.term.getSelection()
@@ -265,6 +371,36 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
   return (
     <>
       <div ref={containerRef} className="terminal-instance" onClick={() => focusTerminal(terminalId)} onContextMenu={handleContextMenu} onDragOver={handleDragOver} onDrop={handleDrop} />
+      {scrollInfo && (
+        <div className="scrollback-indicator" title={`${scrollInfo.cursor} / ${scrollInfo.total} lines`}>
+          ↑ {scrollInfo.cursor} / {scrollInfo.total}
+        </div>
+      )}
+      {searchOpen && (
+        <div className="terminal-search-bar">
+          <input
+            ref={searchInputRef}
+            className="terminal-search-input"
+            type="text"
+            placeholder="Search..."
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            autoFocus
+          />
+          {searchMatches && (
+            <span className="terminal-search-count">{searchMatches.current}/{searchMatches.total}</span>
+          )}
+          <button className="terminal-search-btn" onClick={handleSearchPrev} title="Previous (Shift+Enter)">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 7l3-4 3 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button className="terminal-search-btn" onClick={handleSearchNext} title="Next (Enter)">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3l3 4 3-4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button className="terminal-search-btn terminal-search-close" onClick={handleSearchClose} title="Close (Esc)">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
+          </button>
+        </div>
+      )}
       {menuPos && (
         <div ref={menuRef} className="term-context-menu" style={{ left: menuPos.x, top: menuPos.y }}>
           <button className="term-context-item" onClick={handleCopy} disabled={!hasSelection}>Copy</button>

@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
+import { Workspace } from '../types'
 import Logo from './Logo'
 
 interface SidebarProps {
@@ -40,6 +41,32 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
       renameWorkspace: s.renameWorkspace,
       setActiveWorkspace: s.setActiveWorkspace
     })))
+
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
+  const [ctxMenu, setCtxMenu] = useState<{ wsId: string; x: number; y: number } | null>(null)
+  const [groupInputWsId, setGroupInputWsId] = useState<string | null>(null)
+  const [groupInputVal, setGroupInputVal] = useState('')
+  const updateWorkspace = useWorkspaceStore((s) => s.updateWorkspace)
+
+  const grouped = useMemo(() => {
+    const groups = new Map<string, Workspace[]>()
+    for (const ws of workspaces) {
+      const g = ws.group || ''
+      const list = groups.get(g) || []
+      list.push(ws)
+      groups.set(g, list)
+    }
+    return groups
+  }, [workspaces])
+
+  const toggleGroup = (group: string) => {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(group)) next.delete(group)
+      else next.add(group)
+      return next
+    })
+  }
 
   const resizeCleanupRef = useRef<(() => void) | null>(null)
 
@@ -139,12 +166,26 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
         {workspaces.length > 0 && <span className="sidebar-count-badge">{workspaces.length}</span>}
       </div>
       <div className="sidebar-list">
-        {workspaces.map((ws) => (
+        {Array.from(grouped.entries()).map(([group, items]) => (
+          <div key={group || '__ungrouped'}>
+            {group && (
+              <button
+                className="sidebar-group-toggle"
+                onClick={() => toggleGroup(group)}
+              >
+                <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style={{ transform: collapsedGroups.has(group) ? 'rotate(-90deg)' : 'none', transition: 'transform 0.15s' }}>
+                  <path d="M2 3l2 2 2-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>{group}</span>
+              </button>
+            )}
+            {(group || !collapsedGroups.has(group)) && items.map((ws) => (
           <div
             key={ws.id}
             className={`workspace-item${ws.id === activeWorkspaceId ? ' active' : ''}`}
             onClick={() => setActiveWorkspace(ws.id)}
             onDoubleClick={() => handleDoubleClick(ws)}
+            onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ wsId: ws.id, x: e.clientX, y: e.clientY }) }}
           >
             <span className="ws-icon">
               <FolderIcon />
@@ -189,12 +230,64 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
             </button>
           </div>
         ))}
+        </div>
+        ))}
         {workspaces.length === 0 && (
           <div className="sidebar-empty">
             No workspaces yet<br />Click <strong>+ New Workspace</strong> below
           </div>
         )}
       </div>
+
+      {ctxMenu && (
+        <div
+          className="explorer-context-menu"
+          style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          onMouseLeave={() => setCtxMenu(null)}
+        >
+          <button
+            className="explorer-context-item"
+            onClick={() => {
+              const ws = workspaces.find((w) => w.id === ctxMenu.wsId)
+              setGroupInputWsId(ctxMenu.wsId)
+              setGroupInputVal(ws?.group || '')
+              setCtxMenu(null)
+            }}
+          >
+            Set Group...
+          </button>
+          <button
+            className="explorer-context-item"
+            onClick={() => {
+              updateWorkspace(ctxMenu.wsId, { group: undefined })
+              setCtxMenu(null)
+            }}
+          >
+            Remove from Group
+          </button>
+        </div>
+      )}
+
+      {groupInputWsId && (
+        <div className="explorer-context-menu" style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
+          <div style={{ padding: '6px 12px', color: 'var(--label-secondary)', fontSize: 'var(--text-caption)' }}>Group name:</div>
+          <input
+            className="file-create-input"
+            style={{ margin: '0 8px 8px', width: 'calc(100% - 16px)' }}
+            value={groupInputVal}
+            autoFocus
+            onChange={(e) => setGroupInputVal(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                updateWorkspace(groupInputWsId, { group: groupInputVal.trim() || undefined })
+                setGroupInputWsId(null)
+              } else if (e.key === 'Escape') {
+                setGroupInputWsId(null)
+              }
+            }}
+          />
+        </div>
+      )}
 
       <div className="sidebar-bottom-bar">
         <button
@@ -206,6 +299,56 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
             <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           <span className="sidebar-new-btn-label">New Workspace</span>
+        </button>
+        {activeWorkspaceId && (
+          <button
+            className="sidebar-settings-btn"
+            onClick={async () => {
+              const ws = workspaces.find((w) => w.id === activeWorkspaceId)
+              if (!ws) return
+              const json = await window.electronAPI.workspaceExport.export(ws.id)
+              const blob = new Blob([json], { type: 'application/json' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = `${ws.name.replace(/\s+/g, '-').toLowerCase()}.json`
+              a.click()
+              URL.revokeObjectURL(url)
+            }}
+            title="Export workspace"
+            aria-label="Export workspace"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </button>
+        )}
+        <button
+          className="sidebar-settings-btn"
+          onClick={async () => {
+            const input = document.createElement('input')
+            input.type = 'file'
+            input.accept = '.json'
+            input.onchange = async () => {
+              const file = input.files?.[0]
+              if (!file) return
+              const text = await file.text()
+              await window.electronAPI.workspaceExport.import(text)
+              const { loadWorkspaces } = useWorkspaceStore.getState()
+              loadWorkspaces()
+            }
+            input.click()
+          }}
+          title="Import workspace"
+          aria-label="Import workspace"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
         </button>
         <button
           className="sidebar-settings-btn"

@@ -4,19 +4,30 @@ export interface Workspace {
   directory: string
   createdAt: number
   hasProjectPath?: boolean
+  group?: string
 }
 
 export interface TerminalTab {
   id: string
   name: string
   workspaceId: string
+  cwd?: string
 }
 
 export type ThemeType = 'neon-noir' | 'dracula' | 'light' | 'oceanic' | 'monokai' | 'cyberpunk' | 'one-dark' | 'github-dark' | 'github-light' | 'nord' | 'synthwave84' | 'chrono-obsidian'
 
+export interface TerminalProfile {
+  name: string
+  command: string
+  args: string[]
+  icon?: string
+}
+
 export interface Settings {
   theme: ThemeType
   fontSize: number
+  cursorStyle: 'block' | 'underline' | 'bar'
+  profiles: TerminalProfile[]
 }
 
 export type SplitDir = 'h' | 'v'
@@ -61,7 +72,7 @@ export interface ElectronAPI {
     update: (updates: Partial<Settings>) => Promise<Settings>
   }
   terminal: {
-    create: (workspaceId: string, terminalId: string) => Promise<boolean>
+    create: (workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) => Promise<boolean>
     write: (terminalId: string, data: string) => Promise<boolean>
     resize: (terminalId: string, cols: number, rows: number) => Promise<boolean>
     kill: (terminalId: string) => Promise<boolean>
@@ -69,10 +80,21 @@ export interface ElectronAPI {
     onExit: (callback: (terminalId: string, exitCode: number, signal: number) => void) => () => void
   }
   fs: {
-    readdir: (dirPath: string) => Promise<{ name: string; path: string; isDir: boolean }[]>
+    readdir: (dirPath: string) => Promise<FileEntry[]>
     readfile: (filePath: string) => Promise<string>
-    openPath: (filePath: string) => Promise<boolean>
+    openPath: (filePath: string) => Promise<void>
+    writefile: (filePath: string, content: string) => Promise<boolean>
+    mkdir: (dirPath: string) => Promise<boolean>
+    delete: (targetPath: string) => Promise<boolean>
   }
+  git: {
+    branch: (workspacePath: string) => Promise<string | null>
+  }
+  workspaceExport: {
+    export: (id: string) => Promise<string>
+    import: (jsonStr: string) => Promise<Workspace>
+  }
+}
 }
 
 declare global {

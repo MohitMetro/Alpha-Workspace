@@ -63,15 +63,20 @@ function AppContent() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      const state = useWorkspaceStore.getState()
       if (e.key === 'n' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault()
         setShowCreateForm(true)
       }
       if (e.key === 'w' && (e.ctrlKey || e.metaKey) && activeWorkspaceId) {
         e.preventDefault()
-        const state = useWorkspaceStore.getState()
-        const lastTerminal = state.terminals.filter((t) => t.workspaceId === activeWorkspaceId).pop()
-        if (lastTerminal) state.removeTerminal(lastTerminal.id)
+        const focusedId = state.focusedTerminalId
+        if (focusedId) {
+          state.removeTerminal(focusedId)
+        } else {
+          const lastTerminal = state.terminals.filter((t) => t.workspaceId === activeWorkspaceId).pop()
+          if (lastTerminal) state.removeTerminal(lastTerminal.id)
+        }
       }
       if (e.key === '`' && (e.ctrlKey || e.metaKey) && activeWorkspaceId) {
         e.preventDefault()
@@ -80,6 +85,24 @@ function AppContent() {
       if (e.key === '\\' && e.ctrlKey) {
         e.preventDefault()
         setSidebarOpen((v) => !v)
+      }
+      if (e.shiftKey && (e.ctrlKey || e.metaKey)) {
+        if (e.key === 'H' || e.key === 'h') {
+          e.preventDefault()
+          state.splitFocusedPane('h')
+        }
+        if (e.key === 'V' || e.key === 'v') {
+          e.preventDefault()
+          state.splitFocusedPane('v')
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault()
+          state.focusAdjacentPane('next')
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          state.focusAdjacentPane('prev')
+        }
       }
     }
     document.addEventListener('keydown', handler)

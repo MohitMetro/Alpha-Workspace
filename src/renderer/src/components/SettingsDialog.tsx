@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
-import { ThemeType } from '../types'
+import { ThemeType, TerminalProfile } from '../types'
 
 interface SettingsDialogProps {
   open: boolean
@@ -152,6 +152,67 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                   />
                   <span style={{ fontSize: 18 }}>A</span>
                 </div>
+
+                <label className="preferences-label" style={{ marginTop: 16 }}>Cursor Style</label>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {(['block', 'underline', 'bar'] as const).map((style) => (
+                    <button
+                      key={style}
+                      className={`cyber-btn${settings.cursorStyle === style ? ' active' : ''}`}
+                      style={{ flex: 1, textTransform: 'capitalize' }}
+                      onClick={() => updateSettings({ cursorStyle: style })}
+                    >
+                      {style}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="preferences-label" style={{ marginTop: 16 }}>Shell Profiles</label>
+                {(settings.profiles || []).map((profile, idx) => (
+                  <div key={idx} style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
+                    <input
+                      className="file-create-input"
+                      style={{ flex: 1 }}
+                      value={profile.name}
+                      placeholder="Name"
+                      onChange={(e) => {
+                        const profiles = [...(settings.profiles || [])]
+                        profiles[idx] = { ...profile, name: e.target.value }
+                        updateSettings({ profiles })
+                      }}
+                    />
+                    <input
+                      className="file-create-input"
+                      style={{ flex: 2 }}
+                      value={profile.command}
+                      placeholder="Command (e.g. /bin/zsh)"
+                      onChange={(e) => {
+                        const profiles = [...(settings.profiles || [])]
+                        profiles[idx] = { ...profile, command: e.target.value }
+                        updateSettings({ profiles })
+                      }}
+                    />
+                    <button
+                      className="cyber-btn"
+                      style={{ padding: '0 8px', color: 'var(--system-red)' }}
+                      onClick={() => {
+                        const profiles = (settings.profiles || []).filter((_, i) => i !== idx)
+                        updateSettings({ profiles })
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+                <button
+                  className="cyber-btn"
+                  onClick={() => {
+                    const profiles = [...(settings.profiles || []), { name: '', command: '/bin/bash', args: [] }]
+                    updateSettings({ profiles })
+                  }}
+                >
+                  + Add Profile
+                </button>
               </div>
             )}
           </div>

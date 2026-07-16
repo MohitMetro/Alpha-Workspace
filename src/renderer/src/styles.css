@@ -982,6 +982,28 @@ button:focus:not(:focus-visible) {
   background-clip: padding-box;
 }
 
+.sidebar-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 10px;
+  background: none;
+  border: none;
+  color: var(--label-tertiary);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color var(--dur-fast);
+}
+
+.sidebar-group-toggle:hover {
+  color: var(--label-secondary);
+}
+
 .workspace-item {
   padding: var(--space-2) var(--space-3);
   margin-bottom: var(--space-1);
@@ -1985,6 +2007,38 @@ button:focus:not(:focus-visible) {
   text-transform: uppercase;
 }
 
+.pane-status-spacer {
+  flex: 1;
+}
+
+.pane-status-count {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--label-tertiary);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+.pane-status-git {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pane-status-git::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 10px;
+  background: var(--label-quaternary);
+  margin-right: 1px;
+}
+
 /* ─── Drop Zone Overlay ─── */
 
 .drop-overlay {
@@ -2052,6 +2106,98 @@ button:focus:not(:focus-visible) {
   height: 0.5px;
   background: var(--separator);
   margin: 4px 6px;
+}
+
+/* ─── Scrollback Indicator ─── */
+
+.scrollback-indicator {
+  position: absolute;
+  bottom: 24px;
+  right: 8px;
+  z-index: 10;
+  background: var(--glass-bg-heavy);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 0.5px solid var(--glass-border-strong);
+  border-radius: var(--radius-md);
+  padding: 2px 8px;
+  font-size: 9px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--label-tertiary);
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+/* ─── Terminal Search Bar ─── */
+
+.terminal-search-bar {
+  position: absolute;
+  top: 36px;
+  right: 8px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--glass-bg-heavy);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 0.5px solid var(--glass-border-strong);
+  border-radius: var(--radius-md);
+  padding: 4px 6px;
+  box-shadow: var(--shadow-2);
+  animation: fadeIn 0.1s var(--ease-out-soft);
+}
+
+.terminal-search-input {
+  width: 160px;
+  padding: 4px 8px;
+  background: var(--bg-inset);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  color: var(--label);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  outline: none;
+  transition: border-color var(--dur-fast);
+}
+
+.terminal-search-input:focus {
+  border-color: rgba(var(--accent-rgb), 0.5);
+}
+
+.terminal-search-input::placeholder {
+  color: var(--label-quaternary);
+}
+
+.terminal-search-count {
+  font-family: var(--font-ui);
+  font-size: var(--text-footnote);
+  color: var(--label-tertiary);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.terminal-search-btn {
+  background: none;
+  border: none;
+  color: var(--label-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+
+.terminal-search-btn:hover {
+  color: var(--label);
+  background: var(--bg-hover);
+}
+
+.terminal-search-close:hover {
+  color: var(--system-red);
 }
 
 /* ─── Tab Name Input ─── */
@@ -2868,6 +3014,76 @@ button:focus:not(:focus-visible) {
   font-size: var(--text-caption);
   text-align: center;
   padding: var(--space-4);
+}
+
+.explorer-item.selected {
+  background: var(--accent-soft);
+}
+
+.file-create-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  background: var(--bg-inset);
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  border-radius: var(--radius-sm);
+  color: var(--label);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  outline: none;
+}
+
+.file-create-input:focus {
+  border-color: var(--accent);
+}
+
+.explorer-context-menu {
+  position: fixed;
+  z-index: 100;
+  background: var(--glass-bg-heavy);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 0.5px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
+  padding: 5px;
+  min-width: 130px;
+  box-shadow: var(--shadow-3), var(--shadow-glow);
+  animation: fadeIn 0.1s var(--ease-out-soft);
+}
+
+.explorer-context-item {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--label);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+
+.explorer-context-item:hover {
+  background: var(--accent-soft);
+  color: var(--label);
+}
+
+.explorer-context-item.danger {
+  color: var(--system-red);
+}
+
+.explorer-context-item.danger:hover {
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.explorer-context-separator {
+  height: 0.5px;
+  background: var(--separator);
+  margin: 4px 6px;
 }
 
 /* Also style the explorer toggle button in WorkspaceSidebar */

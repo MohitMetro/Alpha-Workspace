@@ -4,7 +4,7 @@ import {
   genId, makePane, makeSplit,
   findPaneByTerminal, findPaneById,
   replaceNode, replaceSplitNode, findLastPane,
-  removeNode, splitAtPane
+  removeNode, splitAtPane, collectPaneIds
 } from './layoutUtils'
 import { XTERM_THEMES } from '../themes'
 import {
@@ -28,11 +28,12 @@ interface WorkspaceState {
   addWorkspace: (name: string, directory?: string) => Promise<void>
   removeWorkspace: (id: string) => Promise<void>
   renameWorkspace: (id: string, name: string) => Promise<void>
+  updateWorkspace: (id: string, updates: Partial<Workspace>) => Promise<void>
   setActiveWorkspace: (id: string) => void
 
   updateSettings: (settings: Partial<Settings>) => Promise<void>
 
-  addTerminal: (workspaceId: string) => string
+  addTerminal: (workspaceId: string, profileCommand?: string) => string
   removeTerminal: (id: string) => Promise<void>
   renameTerminal: (id: string, name: string) => void
   reorderTerminals: (draggedId: string, targetId: string) => void
@@ -42,11 +43,14 @@ interface WorkspaceState {
   splitPane: (targetPaneId: string, zone: DropZone) => void
   closePaneById: (paneId: string) => Promise<void>
   setSplitWeight: (splitId: string, weight: number) => void
+  splitFocusedPane: (dir: 'h' | 'v') => string | null
+  focusAdjacentPane: (direction: 'next' | 'prev') => void
+  setTerminalCwd: (id: string, cwd: string) => void
 }
 
 const SETTINGS_KEY = 'alpha-workspace-settings'
 const ACTIVE_WS_KEY = 'alpha-active-workspace'
-const defaultSettings: Settings = { theme: DEFAULT_THEME, fontSize: DEFAULT_FONT_SIZE }
+const defaultSettings: Settings = { theme: DEFAULT_THEME, fontSize: DEFAULT_FONT_SIZE, cursorStyle: 'block', profiles: [] }
 
 function sanitizeSettings(raw: unknown): Settings {
   const clean: Settings = { ...defaultSettings }
@@ -58,6 +62,15 @@ function sanitizeSettings(raw: unknown): Settings {
     const fs = Number(r.fontSize)
     if (Number.isFinite(fs)) {
       clean.fontSize = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, fs))
+    }
+    if (r.cursorStyle === 'block' || r.cursorStyle === 'underline' || r.cursorStyle === 'bar') {
+      clean.cursorStyle = r.cursorStyle
+    }
+    if (Array.isArray(r.profiles)) {
+      clean.profiles = r.profiles.filter(
+        (p): p is Settings['profiles'][number] =>
+          typeof p === 'object' && p !== null && typeof p.name === 'string' && typeof p.command === 'string'
+      )
     }
   }
   return clean
@@ -190,15 +203,27 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
+  updateWorkspace: async (id: string, updates: Partial<Workspace>) => {
+    try {
+      await window.electronAPI.workspace.update(id, updates)
+      set((s) => ({
+        workspaces: s.workspaces.map((w) => (w.id === id ? { ...w, ...updates } : w))
+      }))
+    } catch (err) {
+      console.error('[store] updateWorkspace failed', err)
+    }
+  },
+
   setActiveWorkspace: (id: string) => {
     persistActiveWorkspace(id)
     set({ activeWorkspaceId: id })
   },
 
-  addTerminal: (workspaceId: string) => {
+  addTerminal: (workspaceId: string, profileCommand?: string) => {
     const id = genId()
     const count = get().terminals.filter((t) => t.workspaceId === workspaceId).length + 1
-    const term: TerminalTab = { id, name: `Terminal ${count}`, workspaceId }
+    const profileName = profileCommand ? profileCommand.split('/').pop() || profileCommand : ''
+    const term: TerminalTab = { id, name: profileName ? `${profileName} ${count}` : `Terminal ${count}`, workspaceId }
     set((s) => {
       const layouts = { ...s.layouts }
       const existing = layouts[workspaceId]
@@ -349,6 +374,70 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }))
     set((s) => ({
       layouts: { ...s.layouts, [wsId]: newRoot }
+    }))
+  },
+
+  splitFocusedPane: (dir: 'h' | 'v') => {
+    const s = get()
+    const wsId = s.activeWorkspaceId
+    if (!wsId) return null
+    const root = s.layouts[wsId]
+    if (!root) return null
+    const focusedId = s.focusedTerminalId
+    if (!focusedId) return null
+    const paneId = findPaneByTerminal(root, focusedId)
+    if (!paneId) return null
+
+    const newTerminalId = genId()
+    const count = s.terminals.filter((t) => t.workspaceId === wsId).length + 1
+    const term: TerminalTab = { id: newTerminalId, name: `Terminal ${count}`, workspaceId: wsId }
+
+    const newRoot = replaceNode(root, paneId, (pane) =>
+      makeSplit(dir, pane, makePane(newTerminalId))
+    )
+
+    set((s) => ({
+      terminals: [...s.terminals, term],
+      layouts: { ...s.layouts, [wsId]: newRoot },
+      focusedTerminalId: newTerminalId
+    }))
+    return newTerminalId
+  },
+
+  focusAdjacentPane: (direction: 'next' | 'prev') => {
+    const s = get()
+    const wsId = s.activeWorkspaceId
+    if (!wsId) return
+    const root = s.layouts[wsId]
+    if (!root) return
+    const paneIds = collectPaneIds(root)
+    if (paneIds.length === 0) return
+
+    const focusedId = s.focusedTerminalId
+    if (!focusedId) {
+      const firstPane = findPaneById(root, paneIds[0])
+      if (firstPane && firstPane.type === 'pane') set({ focusedTerminalId: firstPane.terminalId })
+      return
+    }
+
+    const currentPaneId = findPaneByTerminal(root, focusedId)
+    if (!currentPaneId) return
+    const idx = paneIds.indexOf(currentPaneId)
+    if (idx === -1) return
+
+    const nextIdx = direction === 'next'
+      ? (idx + 1) % paneIds.length
+      : (idx - 1 + paneIds.length) % paneIds.length
+
+    const nextPane = findPaneById(root, paneIds[nextIdx])
+    if (nextPane && nextPane.type === 'pane') {
+      set({ focusedTerminalId: nextPane.terminalId })
+    }
+  },
+
+  setTerminalCwd: (id: string, cwd: string) => {
+    set((s) => ({
+      terminals: s.terminals.map((t) => (t.id === id ? { ...t, cwd } : t))
     }))
   }
 }))

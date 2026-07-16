@@ -26,6 +26,7 @@ const userDataPath = app.getPath('userData')
 const workspacesDir = join(userDataPath, 'workspaces')
 const workspacesFile = join(userDataPath, 'workspaces.json')
 const settingsFile = join(userDataPath, 'settings.json')
+const windowStateFile = join(userDataPath, 'window-state.json')
 
 const APP_NAME = 'alpha-workspace'
 
@@ -148,6 +149,33 @@ function writeSettings(settings: Record<string, unknown>): void {
   writeFileSync(settingsFile, JSON.stringify(settings, null, 2), 'utf-8')
 }
 
+interface WindowState {
+  x?: number
+  y?: number
+  width: number
+  height: number
+  isMaximized: boolean
+}
+
+function readWindowState(): WindowState {
+  try {
+    if (existsSync(windowStateFile)) {
+      const raw = readFileSync(windowStateFile, 'utf-8')
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object' && typeof parsed.width === 'number' && typeof parsed.height === 'number') {
+        return parsed as WindowState
+      }
+    }
+  } catch {}
+  return { width: 1200, height: 800, isMaximized: false }
+}
+
+function writeWindowState(state: WindowState): void {
+  try {
+    writeFileSync(windowStateFile, JSON.stringify(state, null, 2), 'utf-8')
+  } catch {}
+}
+
 function createWindow(): void {
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.alpha.workspace')
@@ -158,9 +186,12 @@ function createWindow(): void {
   }
   const icon = loadIcon()
 
+  const savedState = readWindowState()
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    x: savedState.x,
+    y: savedState.y,
+    width: savedState.width,
+    height: savedState.height,
     minWidth: 800,
     minHeight: 600,
     title: 'Alpha Workspace',
@@ -173,6 +204,10 @@ function createWindow(): void {
       sandbox: false
     }
   })
+
+  if (savedState.isMaximized) {
+    mainWindow.maximize()
+  }
 
   if (!icon.isEmpty()) {
     mainWindow.setIcon(icon)
@@ -212,6 +247,27 @@ function createWindow(): void {
     }
     mainWindow = null
   })
+
+  let stateSaveTimer: ReturnType<typeof setTimeout> | undefined
+  const saveWindowState = () => {
+    if (stateSaveTimer) clearTimeout(stateSaveTimer)
+    stateSaveTimer = setTimeout(() => {
+      if (!mainWindow || mainWindow.isDestroyed()) return
+      const bounds = mainWindow.getBounds()
+      writeWindowState({
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+        isMaximized: mainWindow.isMaximized()
+      })
+    }, 500)
+  }
+
+  mainWindow.on('resize', saveWindowState)
+  mainWindow.on('move', saveWindowState)
+  mainWindow.on('maximize', saveWindowState)
+  mainWindow.on('unmaximize', saveWindowState)
 
   if (effectiveUrl) {
     mainWindow.loadURL(effectiveUrl)
@@ -366,6 +422,45 @@ function registerIpcHandlers(): void {
     return true
   })
 
+  ipcMain.handle('fs:writefile', wrapIpc((filePath: string, content: string) => {
+    if (!filePath) throw new Error('File path is required')
+    if (hasNullByte(filePath)) throw new Error('Invalid path')
+    const resolved = safeResolve(filePath)
+    if (!resolved) throw new Error('Invalid path')
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: file is outside workspace roots')
+    }
+    writeFileSync(resolved, content, 'utf-8')
+    return true
+  }))
+
+  ipcMain.handle('fs:mkdir', wrapIpc((dirPath: string) => {
+    if (!dirPath) throw new Error('Directory path is required')
+    if (hasNullByte(dirPath)) throw new Error('Invalid path')
+    const resolved = safeResolve(dirPath)
+    if (!resolved) throw new Error('Invalid path')
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: directory is outside workspace roots')
+    }
+    mkdirSync(resolved, { recursive: true })
+    return true
+  }))
+
+  ipcMain.handle('fs:delete', wrapIpc((targetPath: string) => {
+    if (!targetPath) throw new Error('Path is required')
+    if (hasNullByte(targetPath)) throw new Error('Invalid path')
+    const resolved = safeResolve(targetPath)
+    if (!resolved || !existsSync(resolved)) throw new Error('Path does not exist')
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: path is outside workspace roots')
+    }
+    rmSync(resolved, { recursive: true, force: true })
+    return true
+  }))
+
   ipcMain.handle('workspace:delete', wrapIpc((id: string) => {
     const all = readWorkspaces()
     const ws = all.find((w) => w.id === id)
@@ -390,10 +485,10 @@ function registerIpcHandlers(): void {
     return workspaces[idx]
   }))
 
-  ipcMain.handle('terminal:create', wrapIpc((workspaceId: string, terminalId: string) => {
+  ipcMain.handle('terminal:create', wrapIpc((workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) => {
     const workspaces = readWorkspaces()
     const ws = workspaces.find((w) => w.id === workspaceId)
-    const session = createTerminal(terminalId, ws?.directory)
+    const session = createTerminal(terminalId, ws?.directory, profileCommand, profileArgs)
 
     if (!session.ipcReady) {
       session.emitter.on('data', (data: string) => {
@@ -427,6 +522,37 @@ function registerIpcHandlers(): void {
   ipcMain.handle('terminal:kill', wrapIpc((terminalId: string) => {
     killTerminal(terminalId)
     return true
+  }))
+
+  ipcMain.handle('git:branch', wrapIpc(async (workspacePath: string) => {
+    const { execFile } = await import('child_process')
+    const { promisify } = await import('util')
+    const execFileAsync = promisify(execFile)
+    try {
+      const { stdout } = await execFileAsync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: workspacePath, timeout: 3000 })
+      return stdout.trim()
+    } catch {
+      return null
+    }
+  }))
+
+  ipcMain.handle('workspace:export', wrapIpc(async (id: string) => {
+    const workspaces = readWorkspaces()
+    const ws = workspaces.find((w) => w.id === id)
+    if (!ws) throw new Error('Workspace not found')
+    return JSON.stringify(ws, null, 2)
+  }))
+
+  ipcMain.handle('workspace:import', wrapIpc(async (jsonStr: string) => {
+    const data = JSON.parse(jsonStr) as Workspace
+    if (!data.name || !data.id) throw new Error('Invalid workspace JSON')
+    const workspaces = readWorkspaces()
+    if (workspaces.some((w) => w.id === data.id)) {
+      data.id = crypto.randomUUID()
+    }
+    workspaces.push(data)
+    writeWorkspaces(workspaces)
+    return data
   }))
 }
 

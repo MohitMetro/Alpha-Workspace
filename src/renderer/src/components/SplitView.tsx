@@ -158,6 +158,11 @@ function isSplitLayout(node: LayoutNode | undefined): boolean {
   return node?.type === 'split'
 }
 
+function countPanes(node: LayoutNode): number {
+  if (node.type === 'pane') return 1
+  return countPanes(node.children[0]) + countPanes(node.children[1])
+}
+
 const EXPAND_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
     <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -179,31 +184,33 @@ const CLOSE_ICON = (
   </svg>
 )
 
-function PaneToolbar({
-  termName,
-  onClose,
-  onExpand,
-  expandIcon,
-  expandTitle,
-}: {
-  termName: string
-  onClose: () => void
-  onExpand: () => void
-  expandIcon: React.ReactNode
-  expandTitle: string
-}) {
+function PaneStatusBar({ terminalId, paneCount }: { terminalId: string; paneCount: number }) {
+  const terminals = useWorkspaceStore((s) => s.terminals)
+  const allWorkspaces = useWorkspaceStore((s) => s.workspaces)
+  const term = terminals.find((t) => t.id === terminalId)
+  const ws = allWorkspaces.find((w) => w.id === term?.workspaceId)
+  const cwd = term?.cwd
+  const displayCwd = cwd ? (cwd.length > 20 ? '...' + cwd.slice(-18) : cwd) : null
+
+  const [gitBranch, setGitBranch] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!ws?.path) { setGitBranch(null); return }
+    let cancelled = false
+    window.electronAPI.git.branch(ws.path).then((branch) => {
+      if (!cancelled) setGitBranch(branch)
+    })
+    return () => { cancelled = true }
+  }, [ws?.path])
+
   return (
-    <div className="pane-toolbar">
-      <span className="pane-badge" style={{ background: 'var(--accent)' }} />
-      <span className="pane-toolbar-label">{termName}</span>
-      <div className="pane-toolbar-actions">
-        <button className="pane-btn pane-expand-btn" onClick={onExpand} title={expandTitle}>
-          {expandIcon}
-        </button>
-        <button className="pane-btn pane-close-btn" onClick={onClose} title="Close terminal pane">
-          {CLOSE_ICON}
-        </button>
-      </div>
+    <div className="pane-statusbar">
+      <span className="pane-status-badge" style={{ background: 'var(--accent)' }} />
+      {gitBranch && <span className="pane-status-git">{gitBranch}</span>}
+      {displayCwd && <span className="pane-status-text" title={cwd}>{displayCwd}</span>}
+      {!displayCwd && !gitBranch && <span className="pane-status-text">bash</span>}
+      <span className="pane-status-spacer" />
+      <span className="pane-status-count">{paneCount} pane{paneCount !== 1 ? 's' : ''}</span>
     </div>
   )
 }
@@ -232,10 +239,7 @@ function ExpandedTerminal({
           <div className="pane-terminal">
             <TerminalPane terminalId={expandedTerminalId} visible={true} />
           </div>
-          <div className="pane-statusbar">
-            <span className="pane-status-badge" style={{ background: 'var(--accent)' }} />
-            <span className="pane-status-text">auto</span>
-          </div>
+          <PaneStatusBar terminalId={expandedTerminalId} paneCount={1} />
         </div>
       </div>
     </div>
@@ -282,10 +286,7 @@ function SplitPane({ node, expandedTerminalId, onExpand }: {
         <div className="pane-terminal">
           <TerminalPane terminalId={node.terminalId} visible={isFocused} />
         </div>
-        <div className="pane-statusbar">
-          <span className="pane-status-badge" style={{ background: 'var(--accent)' }} />
-          <span className="pane-status-text">auto</span>
-        </div>
+        <PaneStatusBar terminalId={node.terminalId} paneCount={1} />
       </div>
     </PaneDropTarget>
   )
@@ -345,10 +346,7 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
             <div className="pane-terminal">
               <TerminalPane terminalId={t.id} visible={isVisible} />
             </div>
-            <div className="pane-statusbar">
-              <span className="pane-status-badge" style={{ background: 'var(--accent)' }} />
-              <span className="pane-status-text">auto</span>
-            </div>
+            <PaneStatusBar terminalId={t.id} paneCount={layout ? countPanes(layout) : 1} />
           </div>
         )
         return (
