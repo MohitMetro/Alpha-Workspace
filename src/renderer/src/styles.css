@@ -1254,14 +1254,14 @@ button:focus:not(:focus-visible) {
 
 .tab-bar {
   display: flex;
-  align-items: stretch;
-  background: var(--fill-secondary);
-  border-bottom: 0.5px solid var(--separator-subtle);
-  min-height: 32px;
+  align-items: end;
+  background: var(--bg-window);
+  min-height: 38px;
   overflow-x: auto;
   overflow-y: hidden;
-  gap: 0;
+  gap: 2px;
   position: relative;
+  padding: 6px 6px 0;
 }
 
 .tab-bar::after {
@@ -1270,8 +1270,8 @@ button:focus:not(:focus-visible) {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 0.5px;
-  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.2), rgba(var(--accent-2-rgb), 0.15), transparent);
+  height: 1px;
+  background: linear-gradient(90deg, transparent 5%, rgba(var(--accent-rgb), 0.15) 30%, rgba(var(--accent-2-rgb), 0.1) 70%, transparent 95%);
   pointer-events: none;
 }
 
@@ -1281,46 +1281,50 @@ button:focus:not(:focus-visible) {
    the tab bar. Reserve space so it never overlaps (and steals clicks from) the
    first tab. */
 .main-area.expanded .tab-bar {
-  padding-left: 40px;
+  padding-left: 46px;
 }
 
 .tab-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 var(--space-3);
+  gap: 7px;
+  padding: 0 14px;
+  height: 32px;
   font-size: var(--text-caption);
   cursor: pointer;
   color: var(--label-tertiary);
   min-width: 52px;
-  max-width: 150px;
+  max-width: 160px;
   position: relative;
   font-family: var(--font-ui);
-  transition: color var(--dur-fast), background var(--dur-fast);
+  transition: color var(--dur-med), background var(--dur-med), box-shadow var(--dur-med);
   user-select: none;
-  border-right: 0.5px solid var(--separator-subtle);
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
 
 .tab-item:hover {
   color: var(--label-secondary);
-  background: rgba(255,255,255,0.025);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .tab-item.active {
   color: var(--label);
   background: var(--bg-content);
+  border-color: var(--separator-subtle);
 }
 
 .tab-item::after {
   content: '';
   position: absolute;
   bottom: 0;
-  left: 4px;
-  right: 4px;
+  left: 8px;
+  right: 8px;
   height: 2px;
   background: var(--accent-gradient-h);
   border-radius: 2px 2px 0 0;
-  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.5), 0 0 16px rgba(var(--accent-2-rgb), 0.25);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.6), 0 0 20px rgba(var(--accent-2-rgb), 0.2);
   transform: scaleX(0);
   transition: transform var(--dur-med) var(--ease-spring);
 }
@@ -1330,11 +1334,16 @@ button:focus:not(:focus-visible) {
 }
 
 .tab-indicator {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
   box-shadow: 0 0 4px currentColor;
+  transition: box-shadow var(--dur-med);
+}
+
+.tab-item.active .tab-indicator {
+  box-shadow: 0 0 6px currentColor, 0 0 12px currentColor;
 }
 
 .tab-item .tab-name {
@@ -1345,6 +1354,11 @@ button:focus:not(:focus-visible) {
   font-family: var(--font-ui);
   font-size: var(--text-caption);
   font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.tab-item.active .tab-name {
+  font-weight: 600;
 }
 
 .tab-item .tab-close {
@@ -1355,9 +1369,9 @@ button:focus:not(:focus-visible) {
   cursor: pointer;
   font-size: var(--text-caption);
   font-family: var(--font-ui);
-  padding: 2px;
+  padding: 3px;
   line-height: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   transition: color var(--dur-fast), opacity var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
@@ -1365,14 +1379,14 @@ button:focus:not(:focus-visible) {
 
 .tab-item:hover .tab-close,
 .tab-item.active .tab-close {
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
 .tab-item .tab-close:hover {
   opacity: 1;
   color: var(--system-red);
   background: rgba(248, 113, 113, 0.12);
-  transform: scale(1.1);
+  transform: scale(1.15);
 }
 
 .tab-item.drop-target[data-drop-position='left'] {
@@ -1388,26 +1402,29 @@ button:focus:not(:focus-visible) {
 .tab-add-btn {
   background: none;
   border: none;
-  color: var(--label-tertiary);
+  color: var(--label-quaternary);
   cursor: pointer;
-  padding: 0 12px;
+  padding: 0 10px;
+  height: 32px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   font-size: var(--text-caption);
   font-family: var(--font-ui);
   transition: color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
   flex-shrink: 0;
   white-space: nowrap;
+  border-radius: var(--radius-sm);
 }
 
 .tab-add-btn:hover {
   color: var(--accent-2);
-  background: rgba(var(--accent-2-rgb), 0.07);
+  background: rgba(var(--accent-2-rgb), 0.08);
 }
 
 .tab-add-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.92);
 }
 
 /* ─── Empty States ─── */
@@ -1770,6 +1787,7 @@ button:focus:not(:focus-visible) {
   position: relative;
   overflow: hidden;
   background: var(--bg-split-gap);
+  padding: 4px;
 }
 
 .split-h {
@@ -1778,7 +1796,7 @@ button:focus:not(:focus-visible) {
   flex-direction: row;
   overflow: hidden;
   background: var(--bg-split-gap);
-  gap: 2px;
+  gap: 0;
 }
 
 .split-v {
@@ -1787,7 +1805,7 @@ button:focus:not(:focus-visible) {
   flex-direction: column;
   overflow: hidden;
   background: var(--bg-split-gap);
-  gap: 2px;
+  gap: 0;
 }
 
 .split-gutter {
@@ -1802,13 +1820,13 @@ button:focus:not(:focus-visible) {
 .split-h > .split-gutter {
   width: 3px;
   cursor: col-resize;
-  margin: 8px 0;
+  margin: 0;
 }
 
 .split-v > .split-gutter {
   height: 3px;
   cursor: row-resize;
-  margin: 0 8px;
+  margin: 0;
 }
 
 .split-gutter:hover,
@@ -1832,7 +1850,7 @@ button:focus:not(:focus-visible) {
   overflow: hidden;
   min-width: 0;
   min-height: 0;
-  padding: 4px;
+  padding: 0;
 }
 
 .pane-fullscreen {
@@ -1841,7 +1859,7 @@ button:focus:not(:focus-visible) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 5px;
+  padding: 4px;
   transition: opacity 0.15s var(--ease-out-soft);
 }
 
@@ -1969,7 +1987,7 @@ button:focus:not(:focus-visible) {
 .pane-terminal .terminal-instance .xterm {
   height: 100%;
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px;
 }
 
 .pane-terminal .terminal-instance .xterm .xterm-rows {
