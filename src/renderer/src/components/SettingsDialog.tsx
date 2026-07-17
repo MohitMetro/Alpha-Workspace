@@ -86,12 +86,17 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   const [activeTab, setActiveTab] = useState<TabType>('appearance')
   const fontTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const profileTimerRef = useRef<ReturnType<typeof setTimeout>>()
-  // Local mirror of opacity so dragging the slider does not push a store
-  // update (and full re-render) on every input frame — only on commit.
   const [opacityDraft, setOpacityDraft] = useState<number>(settings.opacity ?? 100)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const cleanupRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     if (!open) return
+    if (dialogRef.current) {
+      dialogRef.current.style.left = ''
+      dialogRef.current.style.top = ''
+      dialogRef.current.style.transform = ''
+    }
     setOpacityDraft(settings.opacity ?? 100)
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -104,7 +109,56 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     return () => {
       if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
       if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
+      if (cleanupRef.current) cleanupRef.current()
     }
+  }, [])
+
+  const handleDragMouseDown = useCallback((e: React.MouseEvent) => {
+    const target = e.target as HTMLElement
+    if (target.closest('input, select, textarea, a, .theme-dropdown, .cyber-btn')) return
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    const startX = e.clientX
+    const startY = e.clientY
+
+    const dialogRect = dialog.getBoundingClientRect()
+    const overlay = dialog.parentElement as HTMLElement | null
+    const overlayRect = overlay?.getBoundingClientRect()
+    const origLeft = dialogRect.left - (overlayRect?.left ?? 0)
+    const origTop = dialogRect.top - (overlayRect?.top ?? 0)
+
+    let dragging = false
+
+    document.body.style.cursor = 'grabbing'
+    document.body.style.userSelect = 'none'
+
+    const onMouseMove = (e: MouseEvent) => {
+      const dx = e.clientX - startX
+      const dy = e.clientY - startY
+      if (!dragging && Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+      if (!dragging) {
+        dragging = true
+        dialog.style.left = `${origLeft}px`
+        dialog.style.top = `${origTop}px`
+        dialog.style.transform = 'none'
+        e.preventDefault()
+      }
+      dialog.style.left = `${origLeft + dx}px`
+      dialog.style.top = `${origTop + dy}px`
+    }
+
+    const onMouseUp = () => {
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+      cleanupRef.current = null
+    }
+
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+    cleanupRef.current = onMouseUp
   }, [])
 
   if (!open) return null
@@ -126,7 +180,14 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
   return (
     <div className="preferences-overlay" onClick={onClose}>
-      <div className="preferences-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="preferences-dialog"
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={handleDragMouseDown}
+      >
         {/* Left Sidebar */}
         <div className="preferences-sidebar">
           <div className="preferences-sidebar-header">

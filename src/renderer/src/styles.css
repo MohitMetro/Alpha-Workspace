@@ -1485,8 +1485,8 @@ button:focus:not(:focus-visible) {
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(16px) scale(0.985); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate(-50%, -50%) translateY(16px) scale(0.985); }
+  to   { opacity: 1; transform: translate(-50%, -50%) translateY(0) scale(1); }
 }
 
 @keyframes popIn {
@@ -2500,14 +2500,15 @@ button:focus:not(:focus-visible) {
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 999;
   animation: fadeIn 0.2s var(--ease-out-soft);
 }
 
 .preferences-dialog {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   width: 680px;
   max-width: 90vw;
   height: 480px;
@@ -2519,7 +2520,6 @@ button:focus:not(:focus-visible) {
   background: var(--bg-window);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--shadow-elevated);
-  transform: translateY(0);
   animation: slideUp 0.25s var(--ease-smooth);
 }
 
@@ -2534,12 +2534,16 @@ button:focus:not(:focus-visible) {
 }
 
 .preferences-sidebar-header {
-  padding: 0 var(--space-4) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   border-bottom: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
+}
+
+.preferences-sidebar-header.draggable {
+  user-select: none;
 }
 
 .preferences-sidebar-title {
