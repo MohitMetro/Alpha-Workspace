@@ -3470,7 +3470,8 @@ button,
 .sidebar-tab,
 .preferences-tab-button,
 .cyber-btn {
-  transition: transform 0.12s var(--ease-smooth), background 0.12s var(--ease-smooth), color 0.12s var(--ease-smooth), opacity 0.12s var(--ease-smooth), border-color 0.12s var(--ease-smooth), box-shadow 0.12s var(--ease-smooth) !important;
+  will-change: transform;
+  transition: transform 0.1s var(--ease-smooth);
 }
 
 button:active:not(:disabled),
