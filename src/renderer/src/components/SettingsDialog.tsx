@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
-import { ThemeType } from '../types'
+import { ThemeType, TerminalProfile } from '../types'
 
 interface SettingsDialogProps {
   open: boolean
@@ -9,29 +10,184 @@ interface SettingsDialogProps {
 
 type TabType = 'appearance' | 'terminal'
 
+const THEMES: { value: ThemeType; label: string; bg: string; accent: string }[] = [
+  { value: 'chrono-obsidian', label: 'Chrono Obsidian', bg: '#090a0f', accent: '#00f076' },
+  { value: 'neon-noir', label: 'Neon Noir', bg: '#0e0e14', accent: '#7c3aed' },
+  { value: 'one-dark', label: 'One Dark Pro', bg: '#282c34', accent: '#61afef' },
+  { value: 'github-dark', label: 'GitHub Dark', bg: '#0d1117', accent: '#58a6ff' },
+  { value: 'github-light', label: 'GitHub Light', bg: '#f6f8fa', accent: '#0969da' },
+  { value: 'dracula', label: 'Dracula', bg: '#282a36', accent: '#bd93f9' },
+  { value: 'oceanic', label: 'Oceanic', bg: '#1b2b34', accent: '#5fb3b3' },
+  { value: 'monokai', label: 'Monokai', bg: '#272822', accent: '#a6e22e' },
+  { value: 'cyberpunk', label: 'Cyberpunk', bg: '#0d0415', accent: '#ff0055' },
+  { value: 'nord', label: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
+  { value: 'synthwave84', label: "SynthWave '84", bg: '#2b213a', accent: '#f92b83' },
+  { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' }
+]
+
+function ThemeDropdown({ value, onChange }: { value: ThemeType; onChange: (v: ThemeType) => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const current = THEMES.find((t) => t.value === value)
+
+  const handleClickOutside = useCallback((e: MouseEvent) => {
+    if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+  }, [])
+
+  useEffect(() => {
+    if (open) document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open, handleClickOutside])
+
+  return (
+    <div ref={ref} className="theme-dropdown">
+      <button className="theme-dropdown-trigger" onClick={() => setOpen((v) => !v)} data-open={open || undefined}>
+        <span className="theme-dropdown-swatch" style={{ background: current?.bg }}>
+          <span className="theme-dropdown-swatch-dot" style={{ background: current?.accent, boxShadow: `0 0 6px ${current?.accent}` }} />
+        </span>
+        <span className="theme-dropdown-label">{current?.label ?? 'Select theme'}</span>
+        <svg className="theme-dropdown-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path d="M2.5 3.75L5 6.25L7.5 3.75" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="theme-dropdown-panel">
+          {THEMES.map((t) => {
+            const isActive = t.value === value
+            return (
+              <button
+                key={t.value}
+                className={`theme-dropdown-item${isActive ? ' active' : ''}`}
+                onClick={() => { onChange(t.value); setOpen(false) }}
+              >
+                <span className="theme-dropdown-item-swatch" style={{ background: t.bg }}>
+                  <span className="theme-dropdown-item-dot" style={{ background: t.accent, boxShadow: `0 0 5px ${t.accent}` }} />
+                </span>
+                <span className="theme-dropdown-item-label">{t.label}</span>
+                {isActive && (
+                  <svg className="theme-dropdown-check" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
-  const { settings, updateSettings } = useWorkspaceStore()
+  const { settings, updateSettings } = useWorkspaceStore(useShallow((s) => ({
+    settings: s.settings,
+    updateSettings: s.updateSettings
+  })))
   const [activeTab, setActiveTab] = useState<TabType>('appearance')
+  const fontTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const profileTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const [opacityDraft, setOpacityDraft] = useState<number>(settings.opacity ?? 100)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const cleanupRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    if (dialogRef.current) {
+      dialogRef.current.style.left = ''
+      dialogRef.current.style.top = ''
+      dialogRef.current.style.transform = ''
+    }
+    setOpacityDraft(settings.opacity ?? 100)
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [open, onClose, settings.opacity])
+
+  useEffect(() => {
+    return () => {
+      if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
+      if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
+      if (cleanupRef.current) cleanupRef.current()
+    }
+  }, [])
+
+  const handleDragMouseDown = useCallback((e: React.MouseEvent) => {
+    const target = e.target as HTMLElement
+    if (target.closest('input, select, textarea, a, .theme-dropdown, .cyber-btn')) return
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    const startX = e.clientX
+    const startY = e.clientY
+
+    const dialogRect = dialog.getBoundingClientRect()
+    const overlay = dialog.parentElement as HTMLElement | null
+    const overlayRect = overlay?.getBoundingClientRect()
+    const origLeft = dialogRect.left - (overlayRect?.left ?? 0)
+    const origTop = dialogRect.top - (overlayRect?.top ?? 0)
+
+    let dragging = false
+
+    document.body.style.cursor = 'grabbing'
+    document.body.style.userSelect = 'none'
+
+    const onMouseMove = (e: MouseEvent) => {
+      const dx = e.clientX - startX
+      const dy = e.clientY - startY
+      if (!dragging && Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+      if (!dragging) {
+        dragging = true
+        dialog.style.left = `${origLeft}px`
+        dialog.style.top = `${origTop}px`
+        dialog.style.transform = 'none'
+        e.preventDefault()
+      }
+      dialog.style.left = `${origLeft + dx}px`
+      dialog.style.top = `${origTop + dy}px`
+    }
+
+    const onMouseUp = () => {
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+      cleanupRef.current = null
+    }
+
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+    cleanupRef.current = onMouseUp
+  }, [])
 
   if (!open) return null
 
-  const themes: { value: ThemeType; label: string; bg: string; accent: string }[] = [
-    { value: 'neon-noir', label: 'Neon Noir', bg: '#0e0e14', accent: '#7c3aed' },
-    { value: 'one-dark', label: 'One Dark Pro', bg: '#282c34', accent: '#61afef' },
-    { value: 'github-dark', label: 'GitHub Dark', bg: '#0d1117', accent: '#58a6ff' },
-    { value: 'github-light', label: 'GitHub Light', bg: '#f6f8fa', accent: '#0969da' },
-    { value: 'dracula', label: 'Dracula', bg: '#282a36', accent: '#bd93f9' },
-    { value: 'oceanic', label: 'Oceanic', bg: '#1b2b34', accent: '#5fb3b3' },
-    { value: 'monokai', label: 'Monokai', bg: '#272822', accent: '#a6e22e' },
-    { value: 'cyberpunk', label: 'Cyberpunk', bg: '#0d0415', accent: '#ff0055' },
-    { value: 'nord', label: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
-    { value: 'synthwave84', label: 'SynthWave \'84', bg: '#2b213a', accent: '#f92b83' },
-    { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' }
-  ]
+  const handleFontSizeChange = (value: number) => {
+    const size = parseInt(String(value), 10)
+    if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
+    fontTimerRef.current = setTimeout(() => {
+      updateSettings({ fontSize: size })
+    }, 150)
+  }
+
+  const scheduleProfilesUpdate = (profiles: TerminalProfile[]) => {
+    if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
+    profileTimerRef.current = setTimeout(() => {
+      updateSettings({ profiles })
+    }, 200)
+  }
 
   return (
     <div className="preferences-overlay" onClick={onClose}>
-      <div className="preferences-dialog" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="preferences-dialog"
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={handleDragMouseDown}
+      >
         {/* Left Sidebar */}
         <div className="preferences-sidebar">
           <div className="preferences-sidebar-header">
@@ -70,30 +226,25 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             {activeTab === 'appearance' && (
               <div className="preferences-section">
                 <label className="preferences-label" style={{ marginBottom: 8 }}>Application Theme</label>
-                <div className="theme-cards-container">
-                  {themes.map((t) => {
-                    const isActive = settings.theme === t.value;
-                    return (
-                      <div 
-                        key={t.value} 
-                        onClick={() => updateSettings({ theme: t.value })}
-                        className={`theme-option-card${isActive ? ' active' : ''}`}
-                      >
-                        <span 
-                          style={{ 
-                            width: 10, 
-                            height: 10, 
-                            borderRadius: '50%', 
-                            background: t.accent,
-                            boxShadow: isActive ? `0 0 8px ${t.accent}` : `0 0 4px ${t.accent}`,
-                            marginRight: 8,
-                            flexShrink: 0
-                          }} 
-                        />
-                        {t.label}
-                      </div>
-                    )
-                  })}
+                <ThemeDropdown value={settings.theme} onChange={(v) => updateSettings({ theme: v })} />
+
+                <div className="fontSize-header-row" style={{ marginTop: 24 }}>
+                  <label className="preferences-label">Window Opacity</label>
+                  <div className="fontSize-badge">{opacityDraft}%</div>
+                </div>
+                
+                <div className="fontSize-slider-container">
+                  <span style={{ fontSize: 11, opacity: 0.6 }}>Translucent</span>
+                  <input 
+                    type="range" 
+                    min={50} 
+                    max={100} 
+                    value={opacityDraft} 
+                    onChange={(e) => setOpacityDraft(parseInt(e.target.value, 10))}
+                    onPointerUp={(e) => updateSettings({ opacity: parseInt((e.target as HTMLInputElement).value, 10) })}
+                    onKeyUp={(e) => updateSettings({ opacity: parseInt((e.target as HTMLInputElement).value, 10) })}
+                  />
+                  <span style={{ fontSize: 11, opacity: 0.6 }}>Opaque</span>
                 </div>
               </div>
             )}
@@ -112,10 +263,79 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     min={10} 
                     max={24} 
                     value={settings.fontSize} 
-                    onChange={(e) => updateSettings({ fontSize: parseInt(e.target.value, 10) })}
+                    onChange={(e) => handleFontSizeChange(parseInt(e.target.value, 10))}
                   />
                   <span style={{ fontSize: 18 }}>A</span>
                 </div>
+
+                <label className="preferences-label" style={{ marginTop: 16 }}>Cursor Style</label>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {(['block', 'underline', 'bar'] as const).map((style) => (
+                    <button
+                      key={style}
+                      className={`cyber-btn${settings.cursorStyle === style ? ' active' : ''}`}
+                      style={{ flex: 1, textTransform: 'capitalize' }}
+                      onClick={() => updateSettings({ cursorStyle: style })}
+                    >
+                      {style}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="preferences-label" style={{ marginTop: 16 }}>Shell Profiles</label>
+                {(settings.profiles || []).map((profile, idx) => (
+                  <div key={idx} className="profile-row">
+                    <input
+                      className="file-create-input"
+                      value={profile.name}
+                      placeholder="Profile name"
+                      onChange={(e) => {
+                        const profiles = [...(settings.profiles || [])]
+                        profiles[idx] = { ...profile, name: e.target.value }
+                        scheduleProfilesUpdate(profiles)
+                      }}
+                    />
+                    <input
+                      className="file-create-input command"
+                      value={profile.command}
+                      placeholder="Shell command (e.g. /bin/zsh)"
+                      onChange={(e) => {
+                        const profiles = [...(settings.profiles || [])]
+                        profiles[idx] = { ...profile, command: e.target.value }
+                        scheduleProfilesUpdate(profiles)
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="profile-remove-btn"
+                      title="Remove profile"
+                      aria-label="Remove profile"
+                      onClick={() => {
+                        const profiles = (settings.profiles || []).filter((_, i) => i !== idx)
+                        updateSettings({ profiles })
+                      }}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  </div>
+                ))}
+                <button
+                  className="cyber-btn profile-add-btn"
+                  onClick={() => {
+                    const isWindows = typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent)
+                    const defaultCommand = isWindows ? 'powershell.exe' : '/bin/bash'
+                    const profiles = [...(settings.profiles || []), { name: '', command: defaultCommand, args: [] }]
+                    updateSettings({ profiles })
+                  }}
+                >
+                  + Add Profile
+                </button>
+                <span className="profile-field-hint">
+                  The first profile is used by default for new terminals. The command should be an absolute path to a shell executable.
+                </span>
               </div>
             )}
           </div>

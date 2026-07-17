@@ -1,8 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 const api = {
+  isWindows: process.platform === 'win32',
+  pathSeparator: process.platform === 'win32' ? '\\' : '/',
   app: {
-    setIcon: (pngDataUrl: string) => ipcRenderer.invoke('app:setIcon', pngDataUrl)
+    setIcon: (pngDataUrl: string) => ipcRenderer.invoke('app:setIcon', pngDataUrl),
+    getHomeDir: () => ipcRenderer.invoke('app:getHomeDir')
   },
   dialog: {
     selectDirectory: () => ipcRenderer.invoke('dialog:selectDirectory')
@@ -24,8 +27,8 @@ const api = {
     update: (updates: Record<string, unknown>) => ipcRenderer.invoke('settings:update', updates)
   },
   terminal: {
-    create: (workspaceId: string, terminalId: string) =>
-      ipcRenderer.invoke('terminal:create', workspaceId, terminalId),
+    create: (workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) =>
+      ipcRenderer.invoke('terminal:create', workspaceId, terminalId, profileCommand, profileArgs),
     write: (terminalId: string, data: string) =>
       ipcRenderer.invoke('terminal:write', terminalId, data),
     resize: (terminalId: string, cols: number, rows: number) =>
@@ -47,12 +50,27 @@ const api = {
       ) => callback(terminalId, exitCode, signal)
       ipcRenderer.on('terminal:exit', listener)
       return () => { ipcRenderer.removeListener('terminal:exit', listener) }
+    },
+    onError: (callback: (terminalId: string, message: string) => void) => {
+      const listener = (
+        _e: Electron.IpcRendererEvent,
+        terminalId: string,
+        message: string
+      ) => callback(terminalId, message)
+      ipcRenderer.on('terminal:error', listener)
+      return () => { ipcRenderer.removeListener('terminal:error', listener) }
     }
   },
   fs: {
     readdir: (dirPath: string) => ipcRenderer.invoke('fs:readdir', dirPath),
     readfile: (filePath: string) => ipcRenderer.invoke('fs:readfile', filePath),
-    openPath: (filePath: string) => ipcRenderer.invoke('fs:openPath', filePath)
+    openPath: (filePath: string) => ipcRenderer.invoke('fs:openPath', filePath),
+    writefile: (filePath: string, content: string) => ipcRenderer.invoke('fs:writefile', filePath, content),
+    mkdir: (dirPath: string) => ipcRenderer.invoke('fs:mkdir', dirPath),
+    delete: (targetPath: string) => ipcRenderer.invoke('fs:delete', targetPath)
+  },
+  git: {
+    branch: (workspacePath: string) => ipcRenderer.invoke('git:branch', workspacePath)
   }
 }
 

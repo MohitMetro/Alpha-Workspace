@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon } from '@xterm/addon-search'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { XTERM_THEMES } from '../themes'
 import '@xterm/xterm/css/xterm.css'
@@ -10,271 +11,30 @@ interface TerminalPaneProps {
   visible: boolean
 }
 
-const terminalCache = new Map<string, { term: Terminal; fitAddon: FitAddon }>()
+const terminalCache = new Map<string, { term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon }>()
 
-const XTERM_THEMES = {
-  'neon-noir': {
-    background: '#11111c',
-    foreground: '#e2e0f0',
-    cursor: '#7c3aed',
-    cursorAccent: '#11111c',
-    selectionBackground: 'rgba(124,58,237,0.28)',
-    selectionForeground: '#e2e0f0',
-    black:          '#1e1e2e',
-    red:            '#f38ba8',
-    green:          '#a6e3a1',
-    yellow:         '#f9e2af',
-    blue:           '#89b4fa',
-    magenta:        '#cba6f7',
-    cyan:           '#89dceb',
-    white:          '#cdd6f4',
-    brightBlack:    '#585b70',
-    brightRed:      '#f38ba8',
-    brightGreen:    '#a6e3a1',
-    brightYellow:   '#f9e2af',
-    brightBlue:     '#89b4fa',
-    brightMagenta:  '#cba6f7',
-    brightCyan:     '#89dceb',
-    brightWhite:    '#a6adc8'
-  },
-  dracula: {
-    background: '#282a36',
-    foreground: '#f8f8f2',
-    cursor: '#bd93f9',
-    cursorAccent: '#282a36',
-    selectionBackground: 'rgba(189,147,249,0.3)',
-    selectionForeground: '#f8f8f2',
-    black:          '#21222c',
-    red:            '#ff5555',
-    green:          '#50fa7b',
-    yellow:         '#f1fa8c',
-    blue:           '#bd93f9',
-    magenta:        '#ff79c6',
-    cyan:           '#8be9fd',
-    white:          '#f8f8f2',
-    brightBlack:    '#6272a4',
-    brightRed:      '#ff6e6e',
-    brightGreen:    '#69ff94',
-    brightYellow:   '#ffffa5',
-    brightBlue:     '#d6acff',
-    brightMagenta:  '#ff92df',
-    brightCyan:     '#a4ffff',
-    brightWhite:    '#ffffff'
-  },
-  light: {
-    background: '#ffffff',
-    foreground: '#111827',
-    cursor: '#6d28d9',
-    cursorAccent: '#ffffff',
-    selectionBackground: 'rgba(109,40,217,0.2)',
-    selectionForeground: '#111827',
-    black:          '#f3f4f6',
-    red:            '#ef4444',
-    green:          '#22c55e',
-    yellow:         '#eab308',
-    blue:           '#3b82f6',
-    magenta:        '#a855f7',
-    cyan:           '#06b6d4',
-    white:          '#111827',
-    brightBlack:    '#d1d5db',
-    brightRed:      '#f87171',
-    brightGreen:    '#4ade80',
-    brightYellow:   '#facc15',
-    brightBlue:     '#60a5fa',
-    brightMagenta:  '#c084fc',
-    brightCyan:     '#22d3ee',
-    brightWhite:    '#000000'
-  },
-  oceanic: {
-    background: '#1b2b34',
-    foreground: '#d8dee9',
-    cursor: '#5fb3b3',
-    cursorAccent: '#1b2b34',
-    selectionBackground: 'rgba(95, 179, 179, 0.3)',
-    selectionForeground: '#d8dee9',
-    black:          '#343d46',
-    red:            '#ec5f67',
-    green:          '#99c794',
-    yellow:         '#fac863',
-    blue:           '#6699cc',
-    magenta:        '#c594c5',
-    cyan:           '#5fb3b3',
-    white:          '#d8dee9',
-    brightBlack:    '#4f5b66',
-    brightRed:      '#ec5f67',
-    brightGreen:    '#99c794',
-    brightYellow:   '#fac863',
-    brightBlue:     '#6699cc',
-    brightMagenta:  '#c594c5',
-    brightCyan:     '#5fb3b3',
-    brightWhite:    '#ffffff'
-  },
-  monokai: {
-    background: '#272822',
-    foreground: '#f8f8f2',
-    cursor: '#a6e22e',
-    cursorAccent: '#272822',
-    selectionBackground: 'rgba(166, 226, 46, 0.3)',
-    selectionForeground: '#f8f8f2',
-    black:          '#49483e',
-    red:            '#f92672',
-    green:          '#a6e22e',
-    yellow:         '#e6db74',
-    blue:           '#66d9ef',
-    magenta:        '#ae81ff',
-    cyan:           '#a1efe4',
-    white:          '#f8f8f2',
-    brightBlack:    '#75715e',
-    brightRed:      '#f92672',
-    brightGreen:    '#a6e22e',
-    brightYellow:   '#e6db74',
-    brightBlue:     '#66d9ef',
-    brightMagenta:  '#ae81ff',
-    brightCyan:     '#a1efe4',
-    brightWhite:    '#ffffff'
-  },
-  cyberpunk: {
-    background: '#0d0415',
-    foreground: '#fdfc00',
-    cursor: '#ff0055',
-    cursorAccent: '#0d0415',
-    selectionBackground: 'rgba(255, 0, 85, 0.3)',
-    selectionForeground: '#fdfc00',
-    black:          '#2a1240',
-    red:            '#ff0055',
-    green:          '#00ffcc',
-    yellow:         '#fdfc00',
-    blue:           '#00d4ff',
-    magenta:        '#b698d2',
-    cyan:           '#00ffcc',
-    white:          '#ffffff',
-    brightBlack:    '#46305a',
-    brightRed:      '#ff0055',
-    brightGreen:    '#00ffcc',
-    brightYellow:   '#fdfc00',
-    brightBlue:     '#00d4ff',
-    brightMagenta:  '#b698d2',
-    brightCyan:     '#00ffcc',
-    brightWhite:    '#ffffff'
-  },
-  'one-dark': {
-    background: '#282c34',
-    foreground: '#abb2bf',
-    cursor: '#528bff',
-    cursorAccent: '#282c34',
-    black:          '#3e4451',
-    red:            '#e06c75',
-    green:          '#98c379',
-    yellow:         '#e5c07b',
-    blue:           '#61afef',
-    magenta:        '#c678dd',
-    cyan:           '#56b6c2',
-    white:          '#abb2bf',
-    brightBlack:    '#5c6370',
-    brightRed:      '#e06c75',
-    brightGreen:    '#98c379',
-    brightYellow:   '#e5c07b',
-    brightBlue:     '#61afef',
-    brightMagenta:  '#c678dd',
-    brightCyan:     '#56b6c2',
-    brightWhite:    '#ffffff'
-  },
-  'github-dark': {
-    background: '#0d1117',
-    foreground: '#c9d1d9',
-    cursor: '#58a6ff',
-    cursorAccent: '#0d1117',
-    black:          '#484f58',
-    red:            '#ff7b72',
-    green:          '#3fb950',
-    yellow:         '#d29922',
-    blue:           '#58a6ff',
-    magenta:        '#bc8cff',
-    cyan:           '#39c5cf',
-    white:          '#b1bac4',
-    brightBlack:    '#6e7681',
-    brightRed:      '#ff7b72',
-    brightGreen:    '#3fb950',
-    brightYellow:   '#d29922',
-    brightBlue:     '#58a6ff',
-    brightMagenta:  '#bc8cff',
-    brightCyan:     '#39c5cf',
-    brightWhite:    '#f0f6fc'
-  },
-  'github-light': {
-    background: '#ffffff',
-    foreground: '#24292f',
-    cursor: '#0969da',
-    cursorAccent: '#ffffff',
-    black:          '#afb8c1',
-    red:            '#cf222e',
-    green:          '#116329',
-    yellow:         '#4d2d00',
-    blue:           '#0969da',
-    magenta:        '#8250df',
-    cyan:           '#1b7c83',
-    white:          '#24292f',
-    brightBlack:    '#6e7681',
-    brightRed:      '#cf222e',
-    brightGreen:    '#116329',
-    brightYellow:   '#4d2d00',
-    brightBlue:     '#0969da',
-    brightMagenta:  '#8250df',
-    brightCyan:     '#1b7c83',
-    brightWhite:    '#24292f'
-  },
-  nord: {
-    background: '#2e3440',
-    foreground: '#d8dee9',
-    cursor: '#88c0d0',
-    cursorAccent: '#2e3440',
-    black:          '#3b4252',
-    red:            '#bf616a',
-    green:          '#a3be8c',
-    yellow:         '#ebcb8b',
-    blue:           '#81a1c1',
-    magenta:        '#b48ead',
-    cyan:           '#88c0d0',
-    white:          '#e5e9f0',
-    brightBlack:    '#4c566a',
-    brightRed:      '#bf616a',
-    brightGreen:    '#a3be8c',
-    brightYellow:   '#ebcb8b',
-    brightBlue:     '#81a1c1',
-    brightMagenta:  '#b48ead',
-    brightCyan:     '#8fbcbb',
-    brightWhite:    '#eceff4'
-  },
-  synthwave84: {
-    background: '#2b213a',
-    foreground: '#ffffff',
-    cursor: '#f92b83',
-    cursorAccent: '#2b213a',
-    black:          '#181122',
-    red:            '#fe4450',
-    green:          '#72f1b8',
-    yellow:         '#fede5d',
-    blue:           '#36f9f6',
-    magenta:        '#f92b83',
-    cyan:           '#36f9f6',
-    white:          '#b3a7c6',
-    brightBlack:    '#4c3563',
-    brightRed:      '#fe4450',
-    brightGreen:    '#72f1b8',
-    brightYellow:   '#fede5d',
-    brightBlue:     '#36f9f6',
-    brightMagenta:  '#f92b83',
-    brightCyan:     '#36f9f6',
-    brightWhite:    '#ffffff'
+function disposeTerminal(terminalId: string) {
+  const cached = terminalCache.get(terminalId)
+  if (cached) {
+    try {
+      cached.term.dispose()
+    } catch {}
+    terminalCache.delete(terminalId)
   }
 }
 
 export default function TerminalPane({ terminalId, visible }: TerminalPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const termRef = useRef<{ term: Terminal; fitAddon: FitAddon } | null>(null)
+  const termRef = useRef<{ term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon } | null>(null)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null)
+  const [hasSelection, setHasSelection] = useState(false)
+  const [scrollInfo, setScrollInfo] = useState<{ cursor: number; total: number } | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchMatches, setSearchMatches] = useState<{ current: number; total: number } | null>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   const terminals = useWorkspaceStore((s) => s.terminals)
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
@@ -328,33 +88,77 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     if (!cached) {
         const term = new Terminal({
         cursorBlink: true,
-        cursorStyle: 'line',
+        cursorStyle: settings.cursorStyle || 'bar',
         cursorWidth: 2,
         rightClickSelectsWord: false,
-        fontSize: 13,
+        fontSize: settings.fontSize || 13,
         lineHeight: 1.4,
         fontWeight: '400',
-        fontFamily: "'Geist Mono', 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace",
-        theme: XTERM_THEMES['neon-noir'],
+        fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, monospace",
+        theme: XTERM_THEMES[settings.theme],
         allowTransparency: true
       })
 
       const fitAddon = new FitAddon()
+      const searchAddon = new SearchAddon()
       term.loadAddon(fitAddon)
+      term.loadAddon(searchAddon)
       term.open(container)
 
       term.onData((data) => {
         window.electronAPI.terminal.write(terminalId, data)
+
+        if (data === '\r' || data === '\n') {
+          const buffer = term.buffer.active
+          const line = buffer.getLine(buffer.cursorY)
+          if (line) {
+            const text = line.translateToString(true) || ''
+            const cdMatch = text.match(/^\s*cd\s+([^\s;]+)/)
+            if (cdMatch) {
+              const path = cdMatch[1].replace(/^['"]|['"]$/g, '')
+              useWorkspaceStore.getState().setTerminalCwd(terminalId, path)
+            }
+          }
+        }
+      })
+
+      let scrollRaf = 0
+      term.onScroll(() => {
+        if (scrollRaf) return
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = 0
+          const buffer = term.buffer.active
+          const cursor = buffer.baseY + buffer.cursorY
+          const total = buffer.length
+          setScrollInfo(cursor < total - 1 ? { cursor, total } : null)
+        })
       })
 
       term.onResize(({ cols, rows }) => {
         window.electronAPI.terminal.resize(terminalId, cols, rows)
       })
 
-      cached = { term, fitAddon }
+      cached = { term, fitAddon, searchAddon }
       terminalCache.set(terminalId, cached)
 
-      window.electronAPI.terminal.create(workspaceId, terminalId).catch(() => {})
+      const profiles = useWorkspaceStore.getState().settings.profiles
+      const defaultProfile = profiles.length > 0 ? profiles[0] : undefined
+      const profileCommand = defaultProfile && defaultProfile.command && defaultProfile.command.trim()
+        ? defaultProfile.command.trim()
+        : undefined
+      const profileArgs = defaultProfile && Array.isArray(defaultProfile.args) && defaultProfile.args.length > 0
+        ? defaultProfile.args
+        : undefined
+      window.electronAPI.terminal.create(
+        workspaceId,
+        terminalId,
+        profileCommand,
+        profileArgs
+      ).then((ok) => {
+        if (!ok) {
+          term.write('\x1b[91m[Failed to start terminal — could not spawn shell]\x1b[0m\r\n')
+        }
+      }).catch(() => {})
     } else {
       const { term } = cached
       if (term.element) {
@@ -362,20 +166,31 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       }
     }
 
-    const { term, fitAddon } = cached
+    const { term } = cached
     termRef.current = cached
 
     const doFit = () => {
+      const c = terminalCache.get(terminalId)
+      if (!c) return
       if (container.clientHeight > 0 && container.clientWidth > 0) {
-        fitAddon.fit()
+        c.fitAddon.fit()
       }
     }
 
     doFit()
     requestAnimationFrame(() => doFit())
 
+    // Coalesce bursts of resize callbacks (e.g. while dragging the sidebar or a
+    // split gutter) into a single fit per animation frame. fitAddon.fit()
+    // reflows the terminal and can trigger a PTY resize IPC, so running it on
+    // every callback is what made resizing feel janky.
+    let resizeRaf = 0
     const resizeObserver = new ResizeObserver(() => {
-      doFit()
+      if (resizeRaf) return
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0
+        doFit()
+      })
     })
     resizeObserver.observe(container)
 
@@ -383,16 +198,12 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       if (id === terminalId) term.write(data)
     })
 
-    const cleanupExit = window.electronAPI.terminal.onExit((id, exitCode) => {
-      if (id === terminalId) {
-        term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
-      }
-    })
-
     let retryAttempts = 0
     const retryFit = () => {
+      const c = terminalCache.get(terminalId)
+      if (!c) return
       if (container.clientHeight > 0 && container.clientWidth > 0) {
-        fitAddon.fit()
+        c.fitAddon.fit()
         return
       }
       if (retryAttempts < 20) {
@@ -404,14 +215,15 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
 
     return () => {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
+      if (resizeRaf) cancelAnimationFrame(resizeRaf)
       cleanupData()
-      cleanupExit()
       resizeObserver.disconnect()
-      if (term.element && term.element.parentElement) {
-        term.element.parentElement.removeChild(term.element)
-      }
+      try {
+        if (term.element && term.element.parentElement) {
+          term.element.parentElement.removeChild(term.element)
+        }
+      } catch {}
       termRef.current = null
-      terminalCache.delete(terminalId)
     }
   }, [terminalId, workspaceId])
 
@@ -443,7 +255,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       if (cached.term.options.fontSize !== settings.fontSize) {
         cached.term.options.fontSize = settings.fontSize
       }
-      cached.term.options.theme = XTERM_THEMES[settings.theme] || XTERM_THEMES['neon-noir']
+      cached.term.options.theme = XTERM_THEMES[settings.theme]
       
       requestAnimationFrame(() => {
         if (containerRef.current?.clientHeight && containerRef.current?.clientWidth) {
@@ -462,9 +274,34 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     }
   }, [focusedTerminalId, terminalId])
 
+  useEffect(() => {
+    const cleanup = window.electronAPI.terminal.onExit((id, exitCode) => {
+      if (id !== terminalId) return
+      const cached = terminalCache.get(id)
+      if (cached && cached.term.element) {
+        cached.term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
+      }
+      disposeTerminal(id)
+    })
+    return cleanup
+  }, [terminalId])
+
+  useEffect(() => {
+    const cleanup = window.electronAPI.terminal.onError((id, message) => {
+      if (id !== terminalId) return
+      const cached = terminalCache.get(id)
+      if (cached && cached.term.element) {
+        cached.term.write(`\r\n\x1b[91m[Terminal error] ${message}\x1b[0m\r\n`)
+      }
+    })
+    return cleanup
+  }, [terminalId])
+
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
     focusTerminal(terminalId)
+    const cached = terminalCache.get(terminalId)
+    setHasSelection(!!cached?.term.getSelection())
     setMenuPos({ x: e.clientX, y: e.clientY })
   }, [terminalId, focusTerminal])
 
@@ -484,14 +321,110 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     focusTerminal(terminalId)
   }, [terminalId, focusTerminal])
 
-  const hasSelection = (() => {
+  const handleSearch = useCallback((query: string) => {
+    setSearchQuery(query)
     const cached = terminalCache.get(terminalId)
-    return !!cached?.term.getSelection()
-  })()
+    if (!cached) return
+    if (!query) {
+      cached.searchAddon.clearActiveMatch()
+      setSearchMatches(null)
+      return
+    }
+    const result = cached.searchAddon.findNext(query)
+    if (result) {
+      const match = cached.searchAddon.activeMatch
+      setSearchMatches(match ? { current: 1, total: 1 } : null)
+    } else {
+      setSearchMatches(null)
+    }
+  }, [terminalId])
+
+  const handleSearchNext = useCallback(() => {
+    const cached = terminalCache.get(terminalId)
+    if (!cached || !searchQuery) return
+    cached.searchAddon.findNext(searchQuery)
+  }, [terminalId, searchQuery])
+
+  const handleSearchPrev = useCallback(() => {
+    const cached = terminalCache.get(terminalId)
+    if (!cached || !searchQuery) return
+    cached.searchAddon.findPrevious(searchQuery)
+  }, [terminalId, searchQuery])
+
+  const handleSearchClose = useCallback(() => {
+    setSearchOpen(false)
+    setSearchQuery('')
+    setSearchMatches(null)
+    const cached = terminalCache.get(terminalId)
+    if (cached) {
+      cached.searchAddon.clearActiveMatch()
+      cached.term.focus()
+    }
+  }, [terminalId])
+
+  useEffect(() => {
+    if (!searchOpen) return
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        handleSearchClose()
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        if (e.shiftKey) handleSearchPrev()
+        else handleSearchNext()
+      }
+    }
+    document.addEventListener('keydown', handler)
+    searchInputRef.current?.focus()
+    return () => document.removeEventListener('keydown', handler)
+  }, [searchOpen, handleSearchClose, handleSearchNext, handleSearchPrev])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f' && focusedTerminalId === terminalId) {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [terminalId, focusedTerminalId])
 
   return (
     <>
       <div ref={containerRef} className="terminal-instance" onClick={() => focusTerminal(terminalId)} onContextMenu={handleContextMenu} onDragOver={handleDragOver} onDrop={handleDrop} />
+      {scrollInfo && (
+        <div className="scrollback-indicator" title={`${scrollInfo.cursor} / ${scrollInfo.total} lines`}>
+          ↑ {scrollInfo.cursor} / {scrollInfo.total}
+        </div>
+      )}
+      {searchOpen && (
+        <div className="terminal-search-bar">
+          <input
+            ref={searchInputRef}
+            className="terminal-search-input"
+            type="text"
+            placeholder="Search..."
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            autoFocus
+          />
+          {searchMatches && (
+            <span className="terminal-search-count">{searchMatches.current}/{searchMatches.total}</span>
+          )}
+          <button className="terminal-search-btn" onClick={handleSearchPrev} title="Previous (Shift+Enter)">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 7l3-4 3 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button className="terminal-search-btn" onClick={handleSearchNext} title="Next (Enter)">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3l3 4 3-4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button className="terminal-search-btn terminal-search-close" onClick={handleSearchClose} title="Close (Esc)">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
+          </button>
+        </div>
+      )}
       {menuPos && (
         <div ref={menuRef} className="term-context-menu" style={{ left: menuPos.x, top: menuPos.y }}>
           <button className="term-context-item" onClick={handleCopy} disabled={!hasSelection}>Copy</button>
@@ -502,4 +435,5 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       )}
     </>
   )
-})
+}
+

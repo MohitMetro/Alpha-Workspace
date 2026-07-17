@@ -1,10 +1,22 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
-import { TAB_COLORS } from '../types'
 
 export default function TerminalTabs() {
-  const { terminals, activeWorkspaceId, addTerminal, removeTerminal, setDraggedTerminal, renameTerminal, reorderTerminals, focusTerminal, focusedTerminalId, draggedTerminalId } =
-    useWorkspaceStore()
+  const { terminals, activeWorkspaceId, addTerminal, removeTerminal, setDraggedTerminal, renameTerminal, reorderTerminals, focusTerminal, focusedTerminalId, draggedTerminalId, settings } =
+    useWorkspaceStore(useShallow((s) => ({
+      terminals: s.terminals,
+      activeWorkspaceId: s.activeWorkspaceId,
+      addTerminal: s.addTerminal,
+      removeTerminal: s.removeTerminal,
+      setDraggedTerminal: s.setDraggedTerminal,
+      renameTerminal: s.renameTerminal,
+      reorderTerminals: s.reorderTerminals,
+      focusTerminal: s.focusTerminal,
+      focusedTerminalId: s.focusedTerminalId,
+      draggedTerminalId: s.draggedTerminalId,
+      settings: s.settings
+    })))
 
   const wsTerminals = terminals.filter((t) => t.workspaceId === activeWorkspaceId)
 
@@ -61,10 +73,12 @@ export default function TerminalTabs() {
     if (!draggedTerminalId || draggedTerminalId === id) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
-    setDropTargetId(id)
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
     const midpoint = rect.left + rect.width / 2
-    setDropPosition(e.clientX < midpoint ? 'left' : 'right')
+    const pos = e.clientX < midpoint ? 'left' : 'right'
+    if (dropTargetId === id && dropPosition === pos) return
+    setDropTargetId(id)
+    setDropPosition(pos)
   }
 
   const handleDragLeave = (e: React.DragEvent, id: string) => {
@@ -80,17 +94,29 @@ export default function TerminalTabs() {
       setDropTargetId(null)
       return
     }
-    reorderTerminals(draggedTerminalId, id)
+    const n = wsTerminals.length
+    const d = wsTerminals.findIndex((t) => t.id === draggedTerminalId)
+    const h = wsTerminals.findIndex((t) => t.id === id)
+    if (d === -1 || h === -1) {
+      setDropTargetId(null)
+      return
+    }
+    const f = dropPosition === 'left'
+      ? (d < h ? h - 1 : h)
+      : (d < h ? h : h + 1)
+    const reduced = wsTerminals.filter((t) => t.id !== draggedTerminalId)
+    const targetId = f < reduced.length ? reduced[f].id : wsTerminals[n - 1].id
+    reorderTerminals(draggedTerminalId, targetId)
     setDropTargetId(null)
   }
 
   return (
     <div className="tab-bar" role="tablist">
-      {wsTerminals.map((t, idx) => {
+      {wsTerminals.map((t) => {
         const isFocused = focusedTerminalId === t.id
         const isEditing = editingId === t.id
         const isDropTarget = dropTargetId === t.id
-        const color = TAB_COLORS[idx % TAB_COLORS.length]
+        const color = 'var(--accent)'
         return (
           <div
             key={t.id}
@@ -139,7 +165,6 @@ export default function TerminalTabs() {
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
           <path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
-        <span>New</span>
       </button>
       <span className="tab-spacer" />
     </div>
