@@ -539,9 +539,7 @@ function registerIpcHandlers(): void {
 
 }
 
-app.disableHardwareAcceleration()
-app.commandLine.appendSwitch('disable-gpu')
-app.commandLine.appendSwitch('disable-software-rasterizer')
+// GPU acceleration is enabled for smooth transparency and backdrop-filter rendering
 
 process.on('uncaughtException', (err) => {
   console.error('[Fatal]', err)
