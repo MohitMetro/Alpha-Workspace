@@ -822,6 +822,24 @@ button:focus:not(:focus-visible) {
   background: transparent;
 }
 
+.sidebar-resize-handle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-smooth), width var(--dur-fast) var(--ease-smooth);
+}
+
+.sidebar-resize-handle:hover::before {
+  opacity: 0.6;
+  width: 2px;
+}
+
 .sidebar-resize-handle::after {
   content: '';
   position: absolute;
@@ -2970,7 +2988,24 @@ button:focus:not(:focus-visible) {
   cursor: col-resize;
   z-index: 20;
   background: transparent;
-  transition: background var(--dur-fast), opacity var(--dur-fast), box-shadow var(--dur-fast);
+}
+
+.explorer-resize-handle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-smooth), width var(--dur-fast) var(--ease-smooth);
+}
+
+.explorer-resize-handle:hover::before {
+  opacity: 0.6;
+  width: 2px;
 }
 
 .explorer-resize-handle::after {
