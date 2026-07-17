@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { ThemeType, TerminalProfile } from '../types'
@@ -9,6 +9,74 @@ interface SettingsDialogProps {
 }
 
 type TabType = 'appearance' | 'terminal'
+
+const THEMES: { value: ThemeType; label: string; bg: string; accent: string }[] = [
+  { value: 'chrono-obsidian', label: 'Chrono Obsidian', bg: '#090a0f', accent: '#00f076' },
+  { value: 'neon-noir', label: 'Neon Noir', bg: '#0e0e14', accent: '#7c3aed' },
+  { value: 'one-dark', label: 'One Dark Pro', bg: '#282c34', accent: '#61afef' },
+  { value: 'github-dark', label: 'GitHub Dark', bg: '#0d1117', accent: '#58a6ff' },
+  { value: 'github-light', label: 'GitHub Light', bg: '#f6f8fa', accent: '#0969da' },
+  { value: 'dracula', label: 'Dracula', bg: '#282a36', accent: '#bd93f9' },
+  { value: 'oceanic', label: 'Oceanic', bg: '#1b2b34', accent: '#5fb3b3' },
+  { value: 'monokai', label: 'Monokai', bg: '#272822', accent: '#a6e22e' },
+  { value: 'cyberpunk', label: 'Cyberpunk', bg: '#0d0415', accent: '#ff0055' },
+  { value: 'nord', label: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
+  { value: 'synthwave84', label: "SynthWave '84", bg: '#2b213a', accent: '#f92b83' },
+  { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' }
+]
+
+function ThemeDropdown({ value, onChange }: { value: ThemeType; onChange: (v: ThemeType) => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const current = THEMES.find((t) => t.value === value)
+
+  const handleClickOutside = useCallback((e: MouseEvent) => {
+    if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+  }, [])
+
+  useEffect(() => {
+    if (open) document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open, handleClickOutside])
+
+  return (
+    <div ref={ref} className="theme-dropdown">
+      <button className="theme-dropdown-trigger" onClick={() => setOpen((v) => !v)} data-open={open || undefined}>
+        <span className="theme-dropdown-swatch" style={{ background: current?.bg }}>
+          <span className="theme-dropdown-swatch-dot" style={{ background: current?.accent, boxShadow: `0 0 6px ${current?.accent}` }} />
+        </span>
+        <span className="theme-dropdown-label">{current?.label ?? 'Select theme'}</span>
+        <svg className="theme-dropdown-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path d="M2.5 3.75L5 6.25L7.5 3.75" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="theme-dropdown-panel">
+          {THEMES.map((t) => {
+            const isActive = t.value === value
+            return (
+              <button
+                key={t.value}
+                className={`theme-dropdown-item${isActive ? ' active' : ''}`}
+                onClick={() => { onChange(t.value); setOpen(false) }}
+              >
+                <span className="theme-dropdown-item-swatch" style={{ background: t.bg }}>
+                  <span className="theme-dropdown-item-dot" style={{ background: t.accent, boxShadow: `0 0 5px ${t.accent}` }} />
+                </span>
+                <span className="theme-dropdown-item-label">{t.label}</span>
+                {isActive && (
+                  <svg className="theme-dropdown-check" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   const { settings, updateSettings } = useWorkspaceStore(useShallow((s) => ({
@@ -56,21 +124,6 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     }, 200)
   }
 
-  const themes: { value: ThemeType; label: string; bg: string; accent: string }[] = [
-    { value: 'chrono-obsidian', label: 'Chrono Obsidian', bg: '#090a0f', accent: '#00f076' },
-    { value: 'neon-noir', label: 'Neon Noir', bg: '#0e0e14', accent: '#7c3aed' },
-    { value: 'one-dark', label: 'One Dark Pro', bg: '#282c34', accent: '#61afef' },
-    { value: 'github-dark', label: 'GitHub Dark', bg: '#0d1117', accent: '#58a6ff' },
-    { value: 'github-light', label: 'GitHub Light', bg: '#f6f8fa', accent: '#0969da' },
-    { value: 'dracula', label: 'Dracula', bg: '#282a36', accent: '#bd93f9' },
-    { value: 'oceanic', label: 'Oceanic', bg: '#1b2b34', accent: '#5fb3b3' },
-    { value: 'monokai', label: 'Monokai', bg: '#272822', accent: '#a6e22e' },
-    { value: 'cyberpunk', label: 'Cyberpunk', bg: '#0d0415', accent: '#ff0055' },
-    { value: 'nord', label: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
-    { value: 'synthwave84', label: 'SynthWave \'84', bg: '#2b213a', accent: '#f92b83' },
-    { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' }
-  ]
-
   return (
     <div className="preferences-overlay" onClick={onClose}>
       <div className="preferences-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
@@ -112,38 +165,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             {activeTab === 'appearance' && (
               <div className="preferences-section">
                 <label className="preferences-label" style={{ marginBottom: 8 }}>Application Theme</label>
-                <div className="theme-cards-container" role="radiogroup" aria-label="Application theme">
-                  {themes.map((t) => {
-                    const isActive = settings.theme === t.value;
-                    return (
-                      <div
-                        key={t.value}
-                        role="radio"
-                        aria-checked={isActive}
-                        tabIndex={0}
-                        onClick={() => updateSettings({ theme: t.value })}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            updateSettings({ theme: t.value })
-                          }
-                        }}
-                        className={`theme-option-card${isActive ? ' active' : ''}`}
-                      >
-                        <span className="theme-swatch" style={{ background: t.bg }}>
-                          <span
-                            className="theme-swatch-accent"
-                            style={{
-                              background: t.accent,
-                              boxShadow: `0 0 ${isActive ? 7 : 4}px ${t.accent}`
-                            }}
-                          />
-                        </span>
-                        {t.label}
-                      </div>
-                    )
-                  })}
-                </div>
+                <ThemeDropdown value={settings.theme} onChange={(v) => updateSettings({ theme: v })} />
 
                 <div className="fontSize-header-row" style={{ marginTop: 24 }}>
                   <label className="preferences-label">Window Opacity</label>
