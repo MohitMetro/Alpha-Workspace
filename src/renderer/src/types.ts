@@ -56,6 +56,8 @@ export interface SplitNode {
 export type LayoutNode = PaneNode | SplitNode
 
 export interface ElectronAPI {
+  isWindows: boolean
+  pathSeparator: string
   app: {
     setIcon: (pngDataUrl: string) => Promise<void>
     getHomeDir: () => Promise<string>

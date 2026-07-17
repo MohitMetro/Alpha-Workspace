@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { pathUtils } from '../utils/path'
 
 interface FileItem {
   name: string
@@ -99,22 +100,11 @@ interface FileExplorerProps {
 }
 
 function basename(p: string): string {
-  const clean = p.replace(/\/+$/, '')
-  const idx = clean.lastIndexOf('/')
-  return idx === -1 ? clean : clean.slice(idx + 1)
+  return pathUtils.basename(p)
 }
 
 function getAncestry(p: string): string[] {
-  const clean = p.replace(/\/+$/, '')
-  if (clean === '' || clean === '/') return ['/']
-  const parts = clean.split('/').filter(Boolean)
-  const acc: string[] = ['/']
-  let cur = ''
-  for (const part of parts) {
-    cur += '/' + part
-    acc.push(cur)
-  }
-  return acc
+  return pathUtils.getAncestry(p)
 }
 
 function ExplorerRow({
@@ -237,7 +227,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   }, [width])
 
   const currentPath = pathStack[pathStack.length - 1]
-  const canGoBack = currentPath !== '/'
+  const canGoBack = !pathUtils.isRoot(currentPath)
 
   useEffect(() => {
     setPathStack(getAncestry(directory))
@@ -306,7 +296,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     const name = creatingName.trim()
     if (!name || !creating) return
     try {
-      const fullPath = `${currentPath}/${name}`
+      const fullPath = pathUtils.join(currentPath, name)
       if (creating.type === 'dir') {
         await window.electronAPI.fs.mkdir(fullPath)
       } else {
@@ -333,7 +323,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   )
 
   const allCrumbs = pathStack.map((p, i) => {
-    const label = p === '/' ? '/' : basename(p)
+    const label = pathUtils.isRoot(p) ? p : basename(p)
     return { path: p, label, index: i }
   })
 
@@ -399,7 +389,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-2)' }}>
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
             </svg>
-            <span className="explorer-title" title={workspaceName}>{workspaceName} Files</span>
+            <span className="explorer-title" title={workspaceName}>{workspaceName}</span>
           </div>
           <div className="explorer-actions">
             <button className="explorer-icon-btn" onClick={() => setCreating({ type: 'file' })} title="New File">
@@ -464,11 +454,11 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
               return (
                 <span key={c.path} className="explorer-crumb-wrap">
                   <button
-                    className={`explorer-crumb${i === crumbs.length - 1 ? ' current' : ''}${c.path === '/' ? ' root-crumb' : ''}`}
+                    className={`explorer-crumb${i === crumbs.length - 1 ? ' current' : ''}${pathUtils.isRoot(c.path) ? ' root-crumb' : ''}`}
                     onClick={() => handleCrumb(c.index)}
                     title={c.path}
                   >
-                    {c.path === '/' ? <ServerIcon /> : c.label}
+                    {pathUtils.isRoot(c.path) ? <ServerIcon /> : c.label}
                   </button>
                   {sep}
                 </span>
@@ -522,7 +512,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
                 />
               </div>
             )}
-            {currentPath !== '/' && !creating && (
+            {!pathUtils.isRoot(currentPath) && !creating && (
               <div
                 className="explorer-item explorer-up"
                 onClick={handleBack}

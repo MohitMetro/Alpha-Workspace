@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 const api = {
+  isWindows: process.platform === 'win32',
+  pathSeparator: process.platform === 'win32' ? '\\' : '/',
   app: {
     setIcon: (pngDataUrl: string) => ipcRenderer.invoke('app:setIcon', pngDataUrl),
     getHomeDir: () => ipcRenderer.invoke('app:getHomeDir')
