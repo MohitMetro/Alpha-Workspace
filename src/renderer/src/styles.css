@@ -1463,6 +1463,16 @@ button:focus:not(:focus-visible) {
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.93) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
 .empty-state .icon {
   width: 52px;
   height: 52px;
@@ -2360,7 +2370,7 @@ button:focus:not(:focus-visible) {
   padding: var(--space-6);
   width: 360px;
   box-shadow: var(--shadow-4), 0 0 40px -12px rgba(248,113,113,0.25);
-  animation: fadeIn 0.2s var(--ease-out-soft);
+  animation: popIn 0.3s var(--ease-spring);
 }
 
 .confirm-header {
@@ -3450,6 +3460,19 @@ button:focus:not(:focus-visible) {
   outline: none;
   box-shadow: 0 0 0 2px var(--bg-window), 0 0 0 4px rgba(var(--accent-rgb), 0.55);
 }
+
+/* ─── Tactile Button Animations ─── */
+button:active:not(:disabled),
+.explorer-item:active,
+.explorer-crumb:active,
+.win-btn:active,
+.sidebar-tab:active,
+.preferences-tab-button:active,
+.cyber-btn:active:not(:disabled) {
+  transform: scale(0.96) translateY(0) !important;
+  transition: transform 0.08s var(--ease-smooth);
+}
+
 
 /* ─── Reduced Motion ─── */
 
