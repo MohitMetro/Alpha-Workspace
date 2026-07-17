@@ -615,9 +615,10 @@ html, body, #root {
   width: 100%;
   overflow: hidden;
   font-family: var(--font-ui);
-  background: color-mix(in srgb, var(--bg-window) calc(var(--window-opacity, 1) * 100%), transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  /* Must stay transparent so the Electron `transparent: true` window can show
+     the desktop through areas where panels use `color-mix(... transparent)`.
+     A solid background here would block the whole transparency effect. */
+  background: transparent;
   color: var(--label);
   font-size: var(--text-body);
   -webkit-font-smoothing: antialiased;
@@ -685,7 +686,7 @@ button:focus:not(:focus-visible) {
   min-height: var(--titlebar-height);
   display: flex;
   align-items: center;
-  background: rgba(14, 14, 20, 0.45);
+  background: color-mix(in srgb, var(--bg-window) calc(var(--window-opacity, 1) * 100%), transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--glass-border);
@@ -785,7 +786,7 @@ button:focus:not(:focus-visible) {
 .sidebar {
   width: var(--sidebar-width);
   min-width: var(--sidebar-width);
-  background: var(--glass-bg);
+  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   display: flex;
@@ -1578,9 +1579,18 @@ button:focus:not(:focus-visible) {
   border-radius: var(--radius-lg);
   filter: blur(28px);
   opacity: 0.4;
-  animation: logoGlow 4s infinite ease-in-out;
   pointer-events: none;
   z-index: -1;
+}
+
+/* Animate the glow only when the user hasn't requested reduced motion.
+   The old rule ran an infinite blur(28px) filter forever, which is one of the
+   most expensive paint ops and kept the GPU busy even on the idle welcome
+   screen. */
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-logo::before {
+    animation: logoGlow 4s infinite ease-in-out;
+  }
 }
 
 @keyframes logoGlow {
@@ -1699,7 +1709,7 @@ button:focus:not(:focus-visible) {
   font-size: var(--text-body);
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .create-browse-btn:hover {
@@ -1743,7 +1753,7 @@ button:focus:not(:focus-visible) {
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--shadow-2), var(--shadow-glow);
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
   letter-spacing: 0.01em;
 }
 
@@ -1777,7 +1787,7 @@ button:focus:not(:focus-visible) {
   font-size: var(--text-label);
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .create-cancel-btn:hover {
@@ -1901,6 +1911,7 @@ button:focus:not(:focus-visible) {
   min-height: 26px;
   padding: 0 8px 0 10px;
   gap: 6px;
+  min-width: 0;
   user-select: none;
   border-bottom: 0.5px solid var(--glass-border);
   background: var(--glass-bg);
@@ -1931,6 +1942,8 @@ button:focus:not(:focus-visible) {
   white-space: nowrap;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .pane-container.focused .pane-toolbar-label {
@@ -2114,7 +2127,7 @@ button:focus:not(:focus-visible) {
   border: 1px solid rgba(var(--accent-rgb), 0.45);
   box-shadow: 0 0 20px -4px rgba(var(--accent-rgb), 0.5), inset 0 0 20px -8px rgba(var(--accent-rgb), 0.15);
   pointer-events: none;
-  transition: all var(--dur-fast) var(--ease-out-soft);
+  transition: background-color var(--dur-fast) var(--ease-out-soft), border-color var(--dur-fast) var(--ease-out-soft), color var(--dur-fast) var(--ease-out-soft), transform var(--dur-fast) var(--ease-out-soft), box-shadow var(--dur-fast) var(--ease-out-soft), opacity var(--dur-fast) var(--ease-out-soft);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
@@ -2422,7 +2435,7 @@ button:focus:not(:focus-visible) {
   font-family: var(--font-ui);
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
   letter-spacing: 0.01em;
 }
 
@@ -2530,13 +2543,14 @@ button:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   gap: 8px;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
   font-weight: 500;
 }
 
 .preferences-tab-button:hover {
   background: rgba(255, 255, 255, 0.03);
   color: var(--label);
+  will-change: transform;
 }
 
 .preferences-tab-button.active {
@@ -2632,13 +2646,14 @@ button:focus:not(:focus-visible) {
   align-items: center;
   justify-content: flex-start;
   font-weight: 500;
-  transition: all var(--dur-fast) var(--ease-out-soft);
+  transition: background-color var(--dur-fast) var(--ease-out-soft), border-color var(--dur-fast) var(--ease-out-soft), color var(--dur-fast) var(--ease-out-soft), transform var(--dur-fast) var(--ease-out-soft), box-shadow var(--dur-fast) var(--ease-out-soft), opacity var(--dur-fast) var(--ease-out-soft);
   font-size: var(--text-label);
 }
 
 .theme-option-card:hover {
   border-color: var(--label-tertiary);
   color: var(--label);
+  will-change: transform;
 }
 
 .theme-option-card.active {
@@ -2703,7 +2718,7 @@ button:focus:not(:focus-visible) {
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--shadow-2), var(--shadow-glow);
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .preferences-done-btn:hover {
@@ -2751,7 +2766,7 @@ button:focus:not(:focus-visible) {
 .file-explorer {
   width: 220px;
   min-width: 220px;
-  background: var(--glass-bg);
+  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-right: 1px solid var(--glass-border);
@@ -2844,7 +2859,7 @@ button:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .explorer-icon-btn svg {
@@ -2881,7 +2896,7 @@ button:focus:not(:focus-visible) {
   font-family: var(--font-ui);
   font-size: var(--text-caption);
   outline: none;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .explorer-search:focus {
@@ -3066,7 +3081,7 @@ button:focus:not(:focus-visible) {
   padding: 6px var(--space-2);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
   user-select: none;
   border: 1px solid transparent;
 }
@@ -3193,7 +3208,7 @@ button:focus:not(:focus-visible) {
   border: 1px solid var(--glass-border-strong);
   color: var(--label-muted);
   cursor: pointer;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .profile-remove-btn:hover {
@@ -3281,7 +3296,7 @@ button:focus:not(:focus-visible) {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: all var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .workspace-item .explorer-toggle-btn svg {
@@ -3349,7 +3364,7 @@ button:focus:not(:focus-visible) {
   cursor: pointer;
   z-index: 1;
   overflow: hidden;
-  transition: all var(--dur-med) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .cyber-btn::before {
@@ -3359,14 +3374,15 @@ button:focus:not(:focus-visible) {
   background: var(--accent-gradient-h);
   opacity: 0;
   z-index: -1;
-  transition: opacity var(--dur-med) var(--ease-smooth);
+  transition: opacity var(--dur-fast) var(--ease-smooth);
 }
 
 .cyber-btn:hover:not(:disabled) {
   color: #ffffff;
   border-color: transparent;
-  transform: translateY(-1.5px) scale(1.02);
-  box-shadow: var(--shadow-glow), 0 0 16px var(--accent-glow), 0 0 0 1px var(--accent);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-glow), 0 0 12px var(--accent-glow), 0 0 0 1px var(--accent);
+  will-change: transform;
 }
 
 .cyber-btn:hover:not(:disabled)::before {
@@ -3463,6 +3479,10 @@ button:focus:not(:focus-visible) {
   box-shadow: 0 0 0 2px var(--bg-window), 0 0 0 4px rgba(var(--accent-rgb), 0.55);
 }
 
+/* Transition only — NO global will-change. Promoting every button/row to its
+   own compositor layer permanently (the old rule) is the main cause of hover
+   lag: dozens of long-lived GPU layers thrash on every cursor move/repaint.
+   We only promote transiently on :active, where a scale actually happens. */
 button,
 .explorer-item,
 .explorer-crumb,
@@ -3470,7 +3490,6 @@ button,
 .sidebar-tab,
 .preferences-tab-button,
 .cyber-btn {
-  will-change: transform;
   transition: transform 0.1s var(--ease-smooth);
 }
 
@@ -3481,7 +3500,8 @@ button:active:not(:disabled),
 .sidebar-tab:active,
 .preferences-tab-button:active,
 .cyber-btn:active:not(:disabled) {
-  transform: scale(0.96) translateY(0) !important;
+  transform: scale(0.96) translateY(0);
+  will-change: transform;
 }
 
 

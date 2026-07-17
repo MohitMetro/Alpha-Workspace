@@ -122,7 +122,14 @@ function buildEnvironment(cwd?: string): Record<string, string> {
       'TMPDIR',
       'PWD',
       'DISPLAY',
-      'TERM_PROGRAM'
+      'TERM_PROGRAM',
+      // Auth/agent/session buses so ssh-agent, gpg, keychain and desktop
+      // integrations keep working inside the terminal.
+      'SSH_AUTH_SOCK',
+      'SSH_AGENT_PID',
+      'GPG_AGENT_INFO',
+      'DBUS_SESSION_BUS_ADDRESS',
+      'XDG_RUNTIME_DIR'
     ])
     for (const key of Object.keys(process.env)) {
       if (BLOCKED_ENV_KEYS.has(key)) continue
@@ -215,9 +222,9 @@ export function createTerminal(id: string, cwd?: string, shellOverride?: string,
     ].join(' | ')
     console.error('[Terminal] Diagnostics:', details)
     setImmediate(() => emitter.emit('error', details))
-    const session: TerminalSession = { id, process: undefined as unknown as pty.IPty, emitter }
-    sessions.set(id, session)
-    return session
+    // Don't leave a zombie session in the map — a failed spawn has no process
+    // to kill and would leak the emitter if the renderer never calls kill.
+    return { id, process: undefined as unknown as pty.IPty, emitter }
   }
 
   proc.onData((data) => {

@@ -33,9 +33,10 @@ function PaneDropTarget({
     const rect = ref.current.getBoundingClientRect()
     const cx = e.clientX - rect.left
     const cy = e.clientY - rect.top
-    setZone(getDropZone(cx, cy, rect.width, rect.height))
+    const z = getDropZone(cx, cy, rect.width, rect.height)
+    if (z !== zone) setZone(z)
     e.preventDefault()
-  }, [])
+  }, [zone])
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     if (!ref.current?.contains(e.relatedTarget as Node)) setZone(null)
@@ -199,6 +200,7 @@ function PaneToolbar({
   expandIcon,
   expandTitle,
   terminalId,
+  children,
 }: {
   termName: string
   onClose: () => void
@@ -206,6 +208,7 @@ function PaneToolbar({
   expandIcon: React.ReactNode
   expandTitle: string
   terminalId?: string
+  children?: React.ReactNode
 }) {
   const setDraggedTerminal = useWorkspaceStore((s) => s.setDraggedTerminal)
 
@@ -231,7 +234,8 @@ function PaneToolbar({
       onDragEnd={terminalId ? handleDragEnd : undefined}
     >
       <span className="pane-badge" style={{ background: 'var(--accent)' }} />
-      <span className="pane-toolbar-label">{termName}</span>
+      {termName ? <span className="pane-toolbar-label">{termName}</span> : null}
+      {children}
       <div className="pane-toolbar-actions">
         <button className="pane-btn pane-expand-btn" onClick={onExpand} title={expandTitle}>
           {expandIcon}
@@ -282,12 +286,11 @@ function ExpandedTerminal({
   expandedTerminalId: string
   onCloseExpanded: () => void
 }) {
-  const terminals = useWorkspaceStore((s) => s.terminals)
-  const term = terminals.find((t) => t.id === expandedTerminalId)
+  const term = useWorkspaceStore((s) => s.terminals.find((t) => t.id === expandedTerminalId))
 
   return (
     <div className="split-view">
-      <div className="pane-fullscreen">
+      <div className="pane-fullscreen expanded">
         <div className="pane-container focused">
           <PaneToolbar
             termName={term?.name ?? 'Terminal'}
@@ -299,7 +302,6 @@ function ExpandedTerminal({
           <div className="pane-terminal">
             <TerminalPane terminalId={expandedTerminalId} visible={true} />
           </div>
-          <PaneStatusBar terminalId={expandedTerminalId} paneCount={1} />
         </div>
       </div>
     </div>
@@ -362,6 +364,14 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
 
   const wsTerminals = allTerminals.filter((t) => t.workspaceId === workspaceId)
 
+  // When expanded, keep the expanded terminal in sync with the focused terminal
+  // so that switching via the main tab bar works.
+  useEffect(() => {
+    if (expandedTerminalId && focusedTerminalId && focusedTerminalId !== expandedTerminalId && wsTerminals.some((t) => t.id === focusedTerminalId)) {
+      setExpandedTerminalId(focusedTerminalId)
+    }
+  }, [focusedTerminalId, expandedTerminalId])
+
   if (wsTerminals.length === 0) {
     return (
       <div className="empty-state">
@@ -379,7 +389,12 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
       if (paneId) closePaneById(paneId)
       setExpandedTerminalId(null)
     }
-    return <ExpandedTerminal expandedTerminalId={expandedTerminalId} onCloseExpanded={handleCloseExpanded} />
+    return (
+      <ExpandedTerminal
+        expandedTerminalId={expandedTerminalId}
+        onCloseExpanded={handleCloseExpanded}
+      />
+    )
   }
 
   if (isSplit) {

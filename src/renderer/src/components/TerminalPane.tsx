@@ -29,6 +29,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null)
+  const [hasSelection, setHasSelection] = useState(false)
   const [scrollInfo, setScrollInfo] = useState<{ cursor: number; total: number } | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -121,11 +122,16 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
         }
       })
 
+      let scrollRaf = 0
       term.onScroll(() => {
-        const buffer = term.buffer.active
-        const cursor = buffer.baseY + buffer.cursorY
-        const total = buffer.length
-        setScrollInfo(cursor < total - 1 ? { cursor, total } : null)
+        if (scrollRaf) return
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = 0
+          const buffer = term.buffer.active
+          const cursor = buffer.baseY + buffer.cursorY
+          const total = buffer.length
+          setScrollInfo(cursor < total - 1 ? { cursor, total } : null)
+        })
       })
 
       term.onResize(({ cols, rows }) => {
@@ -294,6 +300,8 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
     focusTerminal(terminalId)
+    const cached = terminalCache.get(terminalId)
+    setHasSelection(!!cached?.term.getSelection())
     setMenuPos({ x: e.clientX, y: e.clientY })
   }, [terminalId, focusTerminal])
 
@@ -383,11 +391,6 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
   }, [terminalId, focusedTerminalId])
-
-  const hasSelection = (() => {
-    const cached = terminalCache.get(terminalId)
-    return !!cached?.term.getSelection()
-  })()
 
   return (
     <>

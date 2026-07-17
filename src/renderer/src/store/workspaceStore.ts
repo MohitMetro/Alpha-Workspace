@@ -232,9 +232,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   addTerminal: (workspaceId: string, profileCommand?: string) => {
     const id = genId()
-    const count = get().terminals.filter((t) => t.workspaceId === workspaceId).length + 1
+    const wsTerminals = get().terminals.filter((t) => t.workspaceId === workspaceId)
     const profileName = profileCommand ? profileCommand.split('/').pop() || profileCommand : ''
-    const term: TerminalTab = { id, name: profileName ? `${profileName} ${count}` : `Terminal ${count}`, workspaceId }
+    const prefix = profileName ? `${profileName} ` : 'Terminal '
+    let nextNum = 1
+    const usedNums = new Set<number>()
+    for (const t of wsTerminals) {
+      const match = t.name.match(new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+)$`))
+      if (match) usedNums.add(parseInt(match[1], 10))
+    }
+    while (usedNums.has(nextNum)) nextNum++
+    const term: TerminalTab = { id, name: `${prefix}${nextNum}`, workspaceId }
     set((s) => {
       const layouts = { ...s.layouts }
       const existing = layouts[workspaceId]

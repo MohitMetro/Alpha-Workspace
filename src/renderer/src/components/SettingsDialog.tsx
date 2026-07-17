@@ -17,19 +17,25 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   })))
   const [activeTab, setActiveTab] = useState<TabType>('appearance')
   const fontTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const profileTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  // Local mirror of opacity so dragging the slider does not push a store
+  // update (and full re-render) on every input frame — only on commit.
+  const [opacityDraft, setOpacityDraft] = useState<number>(settings.opacity ?? 100)
 
   useEffect(() => {
     if (!open) return
+    setOpacityDraft(settings.opacity ?? 100)
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [open, onClose])
+  }, [open, onClose, settings.opacity])
 
   useEffect(() => {
     return () => {
       if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
+      if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
     }
   }, [])
 
@@ -41,6 +47,13 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     fontTimerRef.current = setTimeout(() => {
       updateSettings({ fontSize: size })
     }, 150)
+  }
+
+  const scheduleProfilesUpdate = (profiles: TerminalProfile[]) => {
+    if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
+    profileTimerRef.current = setTimeout(() => {
+      updateSettings({ profiles })
+    }, 200)
   }
 
   const themes: { value: ThemeType; label: string; bg: string; accent: string }[] = [
@@ -134,7 +147,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
                 <div className="fontSize-header-row" style={{ marginTop: 24 }}>
                   <label className="preferences-label">Window Opacity</label>
-                  <div className="fontSize-badge">{settings.opacity ?? 100}%</div>
+                  <div className="fontSize-badge">{opacityDraft}%</div>
                 </div>
                 
                 <div className="fontSize-slider-container">
@@ -143,8 +156,10 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     type="range" 
                     min={50} 
                     max={100} 
-                    value={settings.opacity ?? 100} 
-                    onChange={(e) => updateSettings({ opacity: parseInt(e.target.value, 10) })}
+                    value={opacityDraft} 
+                    onChange={(e) => setOpacityDraft(parseInt(e.target.value, 10))}
+                    onPointerUp={(e) => updateSettings({ opacity: parseInt((e.target as HTMLInputElement).value, 10) })}
+                    onKeyUp={(e) => updateSettings({ opacity: parseInt((e.target as HTMLInputElement).value, 10) })}
                   />
                   <span style={{ fontSize: 11, opacity: 0.6 }}>Opaque</span>
                 </div>
@@ -194,7 +209,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                       onChange={(e) => {
                         const profiles = [...(settings.profiles || [])]
                         profiles[idx] = { ...profile, name: e.target.value }
-                        updateSettings({ profiles })
+                        scheduleProfilesUpdate(profiles)
                       }}
                     />
                     <input
@@ -204,7 +219,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                       onChange={(e) => {
                         const profiles = [...(settings.profiles || [])]
                         profiles[idx] = { ...profile, command: e.target.value }
-                        updateSettings({ profiles })
+                        scheduleProfilesUpdate(profiles)
                       }}
                     />
                     <button

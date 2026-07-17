@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell, session } from 'electron'
 import { join, resolve, normalize, sep } from 'path'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, realpathSync, statSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'fs'
+import { promises as fs } from 'fs'
 import { v4 as uuid } from 'uuid'
 import { homedir } from 'os'
 import { execSync } from 'child_process'
@@ -197,6 +198,7 @@ function createWindow(): void {
     title: 'Alpha Workspace',
     frame: false,
     transparent: true,
+    backgroundColor: '#00000000',
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -359,15 +361,20 @@ function registerIpcHandlers(): void {
     return workspace
   })
 
-  ipcMain.handle('fs:readdir', (_e, dirPath: string) => {
+  ipcMain.handle('fs:readdir', async (_e, dirPath: string) => {
     if (!dirPath) return []
     if (hasNullByte(dirPath)) {
       throw new Error('Invalid path')
     }
     const resolved = safeResolve(dirPath)
-    if (!resolved || !existsSync(resolved)) return []
+    if (!resolved) return []
     try {
-      const entries = readdirSync(resolved, { withFileTypes: true })
+      await fs.access(resolved)
+    } catch {
+      return []
+    }
+    try {
+      const entries = await fs.readdir(resolved, { withFileTypes: true })
       return entries
         .filter((entry) => entry.name !== 'node_modules' && entry.name !== '.git')
         .map((entry) => ({
@@ -380,23 +387,23 @@ function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle('fs:readfile', (_e, filePath: string) => {
+  ipcMain.handle('fs:readfile', async (_e, filePath: string) => {
     if (!filePath) return ''
     if (hasNullByte(filePath)) {
       throw new Error('Invalid path')
     }
     const resolved = safeResolve(filePath)
-    if (!resolved || !existsSync(resolved)) return ''
+    if (!resolved) return ''
     const roots = getWorkspaceRoots()
     if (!isWithinWorkspaceRoots(resolved, roots)) {
       throw new Error('Access denied: file is outside workspace roots')
     }
     try {
-      const size = statSync(resolved).size
-      if (size > MAX_FILE_SIZE) {
+      const stat = await fs.stat(resolved)
+      if (stat.size > MAX_FILE_SIZE) {
         throw new Error(`File too large to read (max ${MAX_FILE_SIZE} bytes)`)
       }
-      return readFileSync(resolved, 'utf-8')
+      return await fs.readFile(resolved, 'utf-8')
     } catch (err) {
       if (err instanceof Error && /too large|outside workspace|Invalid path/.test(err.message)) {
         throw err
@@ -412,7 +419,12 @@ function registerIpcHandlers(): void {
     }
     try {
       const resolved = safeResolve(filePath)
-      if (!resolved || !existsSync(resolved)) return false
+      if (!resolved) return false
+      try {
+        await fs.access(resolved)
+      } catch {
+        return false
+      }
       const roots = getWorkspaceRoots()
       if (!isWithinWorkspaceRoots(resolved, roots)) {
         throw new Error('Access denied: file is outside workspace roots')
@@ -427,45 +439,45 @@ function registerIpcHandlers(): void {
     return true
   })
 
-  ipcMain.handle('fs:writefile', wrapIpc((filePath: string, content: string) => {
+  ipcMain.handle('fs:writefile', wrapIpc(async (filePath: string, content: string) => {
     if (!filePath) throw new Error('File path is required')
     if (hasNullByte(filePath)) throw new Error('Invalid path')
     const resolved = safeResolve(filePath)
     if (!resolved) throw new Error('Invalid path')
-    writeFileSync(resolved, content, 'utf-8')
+    await fs.writeFile(resolved, content, 'utf-8')
     return true
   }))
 
-  ipcMain.handle('fs:mkdir', wrapIpc((dirPath: string) => {
+  ipcMain.handle('fs:mkdir', wrapIpc(async (dirPath: string) => {
     if (!dirPath) throw new Error('Directory path is required')
     if (hasNullByte(dirPath)) throw new Error('Invalid path')
     const resolved = safeResolve(dirPath)
     if (!resolved) throw new Error('Invalid path')
-    mkdirSync(resolved, { recursive: true })
+    await fs.mkdir(resolved, { recursive: true })
     return true
   }))
 
-  ipcMain.handle('fs:delete', wrapIpc((targetPath: string) => {
+  ipcMain.handle('fs:delete', wrapIpc(async (targetPath: string) => {
     if (!targetPath) throw new Error('Path is required')
     if (hasNullByte(targetPath)) throw new Error('Invalid path')
     const resolved = safeResolve(targetPath)
-    if (!resolved || !existsSync(resolved)) throw new Error('Path does not exist')
-    rmSync(resolved, { recursive: true, force: true })
+    if (!resolved) throw new Error('Path does not exist')
+    await fs.rm(resolved, { recursive: true, force: true })
     return true
   }))
 
-  ipcMain.handle('workspace:delete', wrapIpc((id: string) => {
+  ipcMain.handle('workspace:delete', wrapIpc(async (id: string) => {
     const all = readWorkspaces()
     const ws = all.find((w) => w.id === id)
     const workspaces = all.filter((w) => w.id !== id)
     writeWorkspaces(workspaces)
     if (ws && !ws.hasProjectPath && ws.directory) {
-      try { rmSync(ws.directory, { recursive: true, force: true }) } catch {}
+      try { await fs.rm(ws.directory, { recursive: true, force: true }) } catch {}
     }
     return true
   }))
 
-  ipcMain.handle('workspace:update', wrapIpc((id: string, updates: Partial<Workspace>) => {
+  ipcMain.handle('workspace:update', wrapIpc(async (id: string, updates: Partial<Workspace>) => {
     const workspaces = readWorkspaces()
     const idx = workspaces.findIndex((w) => w.id === id)
     if (idx === -1) throw new Error('Workspace not found')

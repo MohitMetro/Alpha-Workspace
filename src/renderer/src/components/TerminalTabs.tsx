@@ -73,10 +73,12 @@ export default function TerminalTabs() {
     if (!draggedTerminalId || draggedTerminalId === id) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
-    setDropTargetId(id)
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
     const midpoint = rect.left + rect.width / 2
-    setDropPosition(e.clientX < midpoint ? 'left' : 'right')
+    const pos = e.clientX < midpoint ? 'left' : 'right'
+    if (dropTargetId === id && dropPosition === pos) return
+    setDropTargetId(id)
+    setDropPosition(pos)
   }
 
   const handleDragLeave = (e: React.DragEvent, id: string) => {
