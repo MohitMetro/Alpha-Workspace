@@ -559,18 +559,9 @@ function registerIpcHandlers(): void {
 
 }
 
-// GPU acceleration is enabled for smooth transparency and backdrop-filter rendering.
-// On Linux without a compositor, Chromium's default GL path cannot obtain a vsync
-// source and logs GetVSyncParametersIfAvailable errors. ANGLE + SwiftShader gives a
-// software compositor that keeps transparency working and avoids the native-GL probe.
-if (process.platform === 'linux') {
-  app.commandLine.appendSwitch('ignore-gpu-blocklist')
-  app.commandLine.appendSwitch('use-gl', 'angle')
-  app.commandLine.appendSwitch('use-angle', 'swiftshader')
-  app.commandLine.appendSwitch('disable-features', 'Vulkan')
-  app.commandLine.appendSwitch('disable-gpu-sandbox')
-  app.commandLine.appendSwitch('disable-frame-rate-limit')
-}
+app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('disable-gpu')
+app.commandLine.appendSwitch('disable-software-rasterizer')
 
 process.on('uncaughtException', (err) => {
   console.error('[Fatal]', err)

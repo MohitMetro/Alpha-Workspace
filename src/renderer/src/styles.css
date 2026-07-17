@@ -795,7 +795,8 @@ button:focus:not(:focus-visible) {
   position: relative;
   flex-shrink: 0;
   z-index: 10;
-  transition: width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth);
+  transform: translateZ(0);
+  transition: transform var(--dur-med) var(--ease-smooth), margin-right var(--dur-med) var(--ease-smooth);
   border-right: 1px solid var(--glass-border);
   background-image: linear-gradient(180deg,
     rgba(var(--accent-rgb), 0.04) 0%,
@@ -805,10 +806,10 @@ button:focus:not(:focus-visible) {
 }
 
 .sidebar.closed {
-  width: 0 !important;
-  min-width: 0 !important;
+  transform: translateX(-100%);
+  margin-right: calc(-1 * var(--sidebar-width));
   border-right-color: transparent;
-  overflow: hidden;
+  pointer-events: none;
 }
 
 .sidebar-resize-handle {
@@ -934,18 +935,21 @@ button:focus:not(:focus-visible) {
   z-index: 10;
   user-select: none;
   -webkit-app-region: no-drag;
-  background: none;
-  border: none;
+  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-right: 1px solid var(--glass-border);
   color: var(--label-secondary);
   cursor: pointer;
   border-radius: var(--radius-sm);
   justify-content: flex-start;
-  transition: color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-spring), width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth), padding var(--dur-med) var(--ease-smooth);
+  transform: translateZ(0);
+  transition: color var(--dur-fast), opacity var(--dur-med) var(--ease-smooth), transform var(--dur-med) var(--ease-smooth);
 }
 
 .sidebar-collapsed-bar:hover {
   color: var(--label);
-  background: var(--bg-hover);
+  background: color-mix(in srgb, var(--bg-hover) calc(var(--window-opacity, 1) * 100%), transparent);
 }
 
 .sidebar-collapsed-bar:active {
@@ -953,12 +957,9 @@ button:focus:not(:focus-visible) {
 }
 
 .sidebar-collapsed-bar.closing {
-  width: 0;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-100%);
   pointer-events: none;
-  transition: width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth), padding var(--dur-med) var(--ease-smooth);
 }
 
 .sidebar-section-label {

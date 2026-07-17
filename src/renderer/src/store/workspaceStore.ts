@@ -22,6 +22,7 @@ interface WorkspaceState {
   loading: boolean
   draggedTerminalId: string | null
   focusedTerminalId: string | null
+  lastFocusedByWorkspace: Record<string, string>
   settings: Settings
 
   loadWorkspaces: () => Promise<void>
@@ -120,6 +121,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   loading: false,
   draggedTerminalId: null,
   focusedTerminalId: null,
+  lastFocusedByWorkspace: {},
   settings: loadSettings(),
 
   updateSettings: async (newSettings) => {
@@ -227,7 +229,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setActiveWorkspace: (id: string) => {
     persistActiveWorkspace(id)
-    set({ activeWorkspaceId: id })
+    set((s) => {
+      // When switching workspaces, restore the terminal that was last focused
+      // in this workspace. Without this, focusedTerminalId can point at a
+      // terminal from the previous workspace (or be null), so every pane in
+      // the new workspace renders hidden and the terminal never fits/focuses
+      // — showing a black screen until the user clicks a pane.
+      const wsTerminals = s.terminals.filter((t) => t.workspaceId === id)
+      const lastFocused = s.lastFocusedByWorkspace[id]
+      const focusedTerminalId = lastFocused && wsTerminals.some((t) => t.id === lastFocused)
+        ? lastFocused
+        : (wsTerminals.length > 0 ? wsTerminals[0].id : null)
+      return { activeWorkspaceId: id, focusedTerminalId }
+    })
   },
 
   addTerminal: (workspaceId: string, profileCommand?: string) => {
@@ -312,14 +326,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (!wsId || !id) return { focusedTerminalId: id }
       const root = s.layouts[wsId]
       const hasPane = root ? findPaneByTerminal(root, id) !== null : false
+      const lastFocusedByWorkspace = { ...s.lastFocusedByWorkspace, [wsId]: id }
       if (!hasPane) {
         if (!root) {
-          return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: makePane(id) } }
+          return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: makePane(id) }, lastFocusedByWorkspace }
         }
         const lastId = findLastPane(root)
-        return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: replaceNode(root, lastId, (pane) => makeSplit(DEFAULT_SPLIT_DIR, pane, makePane(id))) } }
+        return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: replaceNode(root, lastId, (pane) => makeSplit(DEFAULT_SPLIT_DIR, pane, makePane(id))) }, lastFocusedByWorkspace }
       }
-      return { focusedTerminalId: id }
+      return { focusedTerminalId: id, lastFocusedByWorkspace }
     })
   },
 
