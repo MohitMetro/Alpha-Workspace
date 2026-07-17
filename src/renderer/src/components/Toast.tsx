@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, createContext, useContext } from 'react'
+import { useState, useCallback, useEffect, useRef, createContext, useContext } from 'react'
 
 interface Toast {
   id: string
@@ -52,21 +52,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string) => void }) {
   const [exiting, setExiting] = useState(false)
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout>>()
+
+  const triggerExit = useCallback(() => {
+    setExiting(true)
+    exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 200)
+  }, [toast.id, onDismiss])
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setExiting(true)
-      setTimeout(() => onDismiss(toast.id), 200)
-    }, 3000)
-    return () => clearTimeout(timer)
-  }, [toast.id, onDismiss])
+    const timer = setTimeout(() => triggerExit(), 3000)
+    return () => {
+      clearTimeout(timer)
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
+    }
+  }, [triggerExit])
 
   const icon = TOAST_ICONS[toast.type ?? 'info']
 
   return (
     <div
       className={`toast-item ${toast.type ?? 'info'}${exiting ? ' toast-exit' : ''}`}
-      onClick={() => { setExiting(true); setTimeout(() => onDismiss(toast.id), 200) }}
+      onClick={triggerExit}
     >
       <span className="toast-icon">{icon}</span>
       <span>{toast.message}</span>

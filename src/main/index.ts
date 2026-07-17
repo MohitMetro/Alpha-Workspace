@@ -1,6 +1,7 @@
-import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell } from 'electron'
-import { join, resolve, normalize } from 'path'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'fs'
+import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell, session } from 'electron'
+import { join, resolve, normalize, sep } from 'path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'fs'
+import { promises as fs } from 'fs'
 import { v4 as uuid } from 'uuid'
 import { homedir } from 'os'
 import { execSync } from 'child_process'
@@ -26,8 +27,43 @@ const userDataPath = app.getPath('userData')
 const workspacesDir = join(userDataPath, 'workspaces')
 const workspacesFile = join(userDataPath, 'workspaces.json')
 const settingsFile = join(userDataPath, 'settings.json')
+const windowStateFile = join(userDataPath, 'window-state.json')
 
 const APP_NAME = 'alpha-workspace'
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024
+
+const CSP_POLICY =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data:; font-src 'self' data:; connect-src 'self'"
+
+function getWorkspaceRoots(): Set<string> {
+  const roots = new Set<string>()
+  for (const ws of readWorkspaces()) {
+    try {
+      roots.add(realpathSync(ws.directory))
+    } catch {
+      // directory may not exist yet; skip it
+    }
+  }
+  return roots
+}
+
+function isWithinWorkspaceRoots(resolved: string, roots: Set<string>): boolean {
+  if (roots.size === 0) return true
+  for (const root of roots) {
+    if (resolved === root || resolved.startsWith(root + sep)) return true
+  }
+  return false
+}
+
+function hasNullByte(p: string): boolean {
+  return p.includes('\u0000')
+}
+
+function safeResolve(p: string): string {
+  return resolve(normalize(p))
+}
 
 function resolveIconSource(): string | null {
   const candidates = [
@@ -114,6 +150,33 @@ function writeSettings(settings: Record<string, unknown>): void {
   writeFileSync(settingsFile, JSON.stringify(settings, null, 2), 'utf-8')
 }
 
+interface WindowState {
+  x?: number
+  y?: number
+  width: number
+  height: number
+  isMaximized: boolean
+}
+
+function readWindowState(): WindowState {
+  try {
+    if (existsSync(windowStateFile)) {
+      const raw = readFileSync(windowStateFile, 'utf-8')
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object' && typeof parsed.width === 'number' && typeof parsed.height === 'number') {
+        return parsed as WindowState
+      }
+    }
+  } catch {}
+  return { width: 1200, height: 800, isMaximized: false }
+}
+
+function writeWindowState(state: WindowState): void {
+  try {
+    writeFileSync(windowStateFile, JSON.stringify(state, null, 2), 'utf-8')
+  } catch {}
+}
+
 function createWindow(): void {
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.alpha.workspace')
@@ -124,13 +187,18 @@ function createWindow(): void {
   }
   const icon = loadIcon()
 
+  const savedState = readWindowState()
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    x: savedState.x,
+    y: savedState.y,
+    width: savedState.width,
+    height: savedState.height,
     minWidth: 800,
     minHeight: 600,
     title: 'Alpha Workspace',
     frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -140,17 +208,72 @@ function createWindow(): void {
     }
   })
 
+  if (savedState.isMaximized) {
+    mainWindow.maximize()
+  }
+
   if (!icon.isEmpty()) {
     mainWindow.setIcon(icon)
   }
 
+  const RENDERER_URL = process.env.ELECTRON_RENDERER_URL
+  let effectiveUrl: string | null = null
+  if (RENDERER_URL) {
+    try {
+      const parsed = new URL(RENDERER_URL)
+      if (
+        parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+      ) {
+        effectiveUrl = RENDERER_URL
+      }
+    } catch {
+      effectiveUrl = null
+    }
+  }
+
+  const webContents = mainWindow.webContents
+
+  webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+
+  webContents.on('will-navigate', (event, url) => {
+    const isDevServer = !!effectiveUrl && url.startsWith(effectiveUrl)
+    const isLocalFile = url.startsWith('file://')
+    if (!isDevServer && !isLocalFile) {
+      event.preventDefault()
+    }
+  })
+
   mainWindow.on('closed', () => {
+    for (const id of listTerminals()) {
+      killTerminal(id)
+    }
     mainWindow = null
   })
 
-  const RENDERER_URL = process.env.ELECTRON_RENDERER_URL
-  if (RENDERER_URL) {
-    mainWindow.loadURL(RENDERER_URL)
+  let stateSaveTimer: ReturnType<typeof setTimeout> | undefined
+  const saveWindowState = () => {
+    if (stateSaveTimer) clearTimeout(stateSaveTimer)
+    stateSaveTimer = setTimeout(() => {
+      if (!mainWindow || mainWindow.isDestroyed()) return
+      const bounds = mainWindow.getBounds()
+      writeWindowState({
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+        isMaximized: mainWindow.isMaximized()
+      })
+    }, 500)
+  }
+
+  mainWindow.on('resize', saveWindowState)
+  mainWindow.on('move', saveWindowState)
+  mainWindow.on('maximize', saveWindowState)
+  mainWindow.on('unmaximize', saveWindowState)
+
+  if (effectiveUrl) {
+    mainWindow.loadURL(effectiveUrl)
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
@@ -174,6 +297,10 @@ function registerIpcHandlers(): void {
       properties: ['openDirectory']
     })
     return result.canceled ? null : result.filePaths[0]
+  })
+
+  ipcMain.handle('app:getHomeDir', () => {
+    return require('os').homedir()
   })
 
   ipcMain.handle('app:setIcon', (_e, pngDataUrl: string) => {
@@ -232,14 +359,22 @@ function registerIpcHandlers(): void {
     workspaces.push(workspace)
     writeWorkspaces(workspaces)
     return workspace
-  }))
+  })
 
-  ipcMain.handle('fs:readdir', (_e, dirPath: string) => {
+  ipcMain.handle('fs:readdir', async (_e, dirPath: string) => {
     if (!dirPath) return []
-    const resolved = resolve(normalize(dirPath))
-    if (!resolved || !existsSync(resolved)) return []
+    if (hasNullByte(dirPath)) {
+      throw new Error('Invalid path')
+    }
+    const resolved = safeResolve(dirPath)
+    if (!resolved) return []
     try {
-      const entries = readdirSync(resolved, { withFileTypes: true })
+      await fs.access(resolved)
+    } catch {
+      return []
+    }
+    try {
+      const entries = await fs.readdir(resolved, { withFileTypes: true })
       return entries
         .filter((entry) => entry.name !== 'node_modules' && entry.name !== '.git')
         .map((entry) => ({
@@ -252,51 +387,113 @@ function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle('fs:readfile', (_e, filePath: string) => {
+  ipcMain.handle('fs:readfile', async (_e, filePath: string) => {
     if (!filePath) return ''
+    if (hasNullByte(filePath)) {
+      throw new Error('Invalid path')
+    }
+    const resolved = safeResolve(filePath)
+    if (!resolved) return ''
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: file is outside workspace roots')
+    }
     try {
-      const resolved = resolve(normalize(filePath))
-      if (!resolved || !existsSync(resolved)) return ''
-      return readFileSync(resolved, 'utf-8')
-    } catch {
+      const stat = await fs.stat(resolved)
+      if (stat.size > MAX_FILE_SIZE) {
+        throw new Error(`File too large to read (max ${MAX_FILE_SIZE} bytes)`)
+      }
+      return await fs.readFile(resolved, 'utf-8')
+    } catch (err) {
+      if (err instanceof Error && /too large|outside workspace|Invalid path/.test(err.message)) {
+        throw err
+      }
       return ''
     }
   })
 
   ipcMain.handle('fs:openPath', async (_e, filePath: string) => {
     if (!filePath) return false
+    if (hasNullByte(filePath)) {
+      throw new Error('Invalid path')
+    }
     try {
-      const resolved = resolve(normalize(filePath))
-      if (!resolved || !existsSync(resolved)) return false
+      const resolved = safeResolve(filePath)
+      if (!resolved) return false
+      try {
+        await fs.access(resolved)
+      } catch {
+        return false
+      }
+      const roots = getWorkspaceRoots()
+      if (!isWithinWorkspaceRoots(resolved, roots)) {
+        throw new Error('Access denied: file is outside workspace roots')
+      }
       await shell.openPath(resolved)
-    } catch {}
+    } catch (err) {
+      if (err instanceof Error && /Invalid path|outside workspace/.test(err.message)) {
+        throw err
+      }
+      return false
+    }
     return true
   })
 
-  ipcMain.handle('workspace:delete', (_e, id: string) => {
+  ipcMain.handle('fs:writefile', wrapIpc(async (filePath: string, content: string) => {
+    if (!filePath) throw new Error('File path is required')
+    if (hasNullByte(filePath)) throw new Error('Invalid path')
+    const resolved = safeResolve(filePath)
+    if (!resolved) throw new Error('Invalid path')
+    await fs.writeFile(resolved, content, 'utf-8')
+    return true
+  }))
+
+  ipcMain.handle('fs:mkdir', wrapIpc(async (dirPath: string) => {
+    if (!dirPath) throw new Error('Directory path is required')
+    if (hasNullByte(dirPath)) throw new Error('Invalid path')
+    const resolved = safeResolve(dirPath)
+    if (!resolved) throw new Error('Invalid path')
+    await fs.mkdir(resolved, { recursive: true })
+    return true
+  }))
+
+  ipcMain.handle('fs:delete', wrapIpc(async (targetPath: string) => {
+    if (!targetPath) throw new Error('Path is required')
+    if (hasNullByte(targetPath)) throw new Error('Invalid path')
+    const resolved = safeResolve(targetPath)
+    if (!resolved) throw new Error('Path does not exist')
+    await fs.rm(resolved, { recursive: true, force: true })
+    return true
+  }))
+
+  ipcMain.handle('workspace:delete', wrapIpc(async (id: string) => {
     const all = readWorkspaces()
     const ws = all.find((w) => w.id === id)
     const workspaces = all.filter((w) => w.id !== id)
     writeWorkspaces(workspaces)
     if (ws && !ws.hasProjectPath && ws.directory) {
-      try { rmSync(ws.directory, { recursive: true, force: true }) } catch {}
+      try { await fs.rm(ws.directory, { recursive: true, force: true }) } catch {}
     }
     return true
-  })
+  }))
 
-  ipcMain.handle('workspace:update', wrapIpc((id: string, updates: Partial<Workspace>) => {
+  ipcMain.handle('workspace:update', wrapIpc(async (id: string, updates: Partial<Workspace>) => {
     const workspaces = readWorkspaces()
     const idx = workspaces.findIndex((w) => w.id === id)
     if (idx === -1) throw new Error('Workspace not found')
-    workspaces[idx] = { ...workspaces[idx], ...updates }
+    if (updates.name !== undefined) {
+      const trimmed = updates.name.trim().slice(0, 100)
+      if (!trimmed) throw new Error('Workspace name is required')
+      workspaces[idx].name = trimmed
+    }
     writeWorkspaces(workspaces)
     return workspaces[idx]
   }))
 
-  ipcMain.handle('terminal:create', wrapIpc((workspaceId: string, terminalId: string) => {
+  ipcMain.handle('terminal:create', wrapIpc((workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) => {
     const workspaces = readWorkspaces()
     const ws = workspaces.find((w) => w.id === workspaceId)
-    const session = createTerminal(terminalId, ws?.directory)
+    const session = createTerminal(terminalId, ws?.directory, profileCommand, profileArgs)
 
     if (!session.ipcReady) {
       session.emitter.on('data', (data: string) => {
@@ -311,10 +508,18 @@ function registerIpcHandlers(): void {
         }
       })
 
+      session.emitter.on('error', (message: string) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('terminal:error', terminalId, message)
+        }
+      })
+
       session.ipcReady = true
     }
 
-    return true
+    // Return whether the shell actually spawned so the renderer can surface
+    // failures instead of assuming success.
+    return !!session.process
   }))
 
   ipcMain.handle('terminal:write', wrapIpc((terminalId: string, data: string) => {
@@ -331,11 +536,22 @@ function registerIpcHandlers(): void {
     killTerminal(terminalId)
     return true
   }))
+
+  ipcMain.handle('git:branch', wrapIpc(async (workspacePath: string) => {
+    const { execFile } = await import('child_process')
+    const { promisify } = await import('util')
+    const execFileAsync = promisify(execFile)
+    try {
+      const { stdout } = await execFileAsync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: workspacePath, timeout: 3000 })
+      return stdout.trim()
+    } catch {
+      return null
+    }
+  }))
+
 }
 
-app.disableHardwareAcceleration()
-app.commandLine.appendSwitch('disable-gpu')
-app.commandLine.appendSwitch('disable-software-rasterizer')
+// GPU acceleration is enabled for smooth transparency and backdrop-filter rendering
 
 process.on('uncaughtException', (err) => {
   console.error('[Fatal]', err)
@@ -346,6 +562,16 @@ process.on('unhandledRejection', (reason) => {
 })
 
 app.whenReady().then(() => {
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    if (details.url.startsWith('file://')) {
+      const responseHeaders = { ...details.responseHeaders }
+      responseHeaders['Content-Security-Policy'] = [CSP_POLICY]
+      callback({ responseHeaders })
+    } else {
+      callback({ responseHeaders: details.responseHeaders })
+    }
+  })
+
   registerIpcHandlers()
   createWindow()
 

@@ -1,6 +1,7 @@
 import { ITheme } from '@xterm/xterm'
+import { ThemeType } from './types'
 
-export const XTERM_THEMES: Record<string, ITheme> = {
+export const XTERM_THEMES: Record<ThemeType, ITheme> = {
   'neon-noir': {
     background: '#11111c',
     foreground: '#e2e0f0',
@@ -254,5 +255,29 @@ export const XTERM_THEMES: Record<string, ITheme> = {
     brightMagenta:  '#f92b83',
     brightCyan:     '#36f9f6',
     brightWhite:    '#ffffff'
+  },
+  'chrono-obsidian': {
+    background: '#090a0f',
+    foreground: '#c8d0dc',
+    cursor: '#00f076',
+    cursorAccent: '#090a0f',
+    selectionBackground: 'rgba(0, 240, 118, 0.2)',
+    selectionForeground: '#c8d0dc',
+    black:          '#11131c',
+    red:            '#ff5c6e',
+    green:          '#00f076',
+    yellow:         '#ffd000',
+    blue:           '#4d9fff',
+    magenta:        '#b06cf0',
+    cyan:           '#00d4c8',
+    white:          '#c8d0dc',
+    brightBlack:    '#3a4058',
+    brightRed:      '#ff7c8a',
+    brightGreen:    '#2ffb94',
+    brightYellow:   '#ffe04d',
+    brightBlue:     '#79b8ff',
+    brightMagenta:  '#c98bff',
+    brightCyan:     '#2de8de',
+    brightWhite:    '#e8eef6'
   }
 }

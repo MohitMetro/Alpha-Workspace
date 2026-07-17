@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from './store/workspaceStore'
 import WorkspaceSidebar from './components/WorkspaceSidebar'
 import TerminalTabs from './components/TerminalTabs'
@@ -12,15 +13,27 @@ import FileExplorer from './components/FileExplorer'
 import ErrorBoundary from './components/ErrorBoundary'
 
 function AppContent() {
-  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore()
+  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore(useShallow((s) => ({
+    loadWorkspaces: s.loadWorkspaces,
+    workspaces: s.workspaces,
+    activeWorkspaceId: s.activeWorkspaceId,
+    addTerminal: s.addTerminal,
+    addWorkspace: s.addWorkspace,
+    removeWorkspace: s.removeWorkspace,
+    loading: s.loading,
+    settings: s.settings
+  })))
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
   const { addToast } = useToast()
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [barVisible, setBarVisible] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try { return parseInt(localStorage.getItem('alpha-sidebar-width') || '240', 10) }
     catch { return 240 }
   })
   const [isResizing, setIsResizing] = useState(false)
+  const appBodyRef = useRef<HTMLDivElement>(null)
+  const pendingSidebarWidthRef = useRef(sidebarWidth)
   const [showSettings, setShowSettings] = useState(false)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
@@ -34,17 +47,36 @@ function AppContent() {
   }, [loadWorkspaces])
 
   useEffect(() => {
+    if (!sidebarOpen) {
+      setBarVisible(true)
+    } else {
+      const t = setTimeout(() => setBarVisible(false), 200)
+      return () => clearTimeout(t)
+    }
+  }, [sidebarOpen])
+
+  // Keep the open file explorer following the active workspace.
+  useEffect(() => {
+    if (explorerWorkspaceId) setExplorerWorkspaceId(activeWorkspaceId)
+  }, [activeWorkspaceId])
+
+  useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      const state = useWorkspaceStore.getState()
       if (e.key === 'n' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault()
         setShowCreateForm(true)
       }
       if (e.key === 'w' && (e.ctrlKey || e.metaKey) && activeWorkspaceId) {
         e.preventDefault()
-        const state = useWorkspaceStore.getState()
-        const lastTerminal = state.terminals.filter((t) => t.workspaceId === activeWorkspaceId).pop()
-        if (lastTerminal) state.removeTerminal(lastTerminal.id)
+        const focusedId = state.focusedTerminalId
+        if (focusedId) {
+          state.removeTerminal(focusedId)
+        } else {
+          const lastTerminal = state.terminals.filter((t) => t.workspaceId === activeWorkspaceId).pop()
+          if (lastTerminal) state.removeTerminal(lastTerminal.id)
+        }
       }
       if (e.key === '`' && (e.ctrlKey || e.metaKey) && activeWorkspaceId) {
         e.preventDefault()
@@ -54,14 +86,49 @@ function AppContent() {
         e.preventDefault()
         setSidebarOpen((v) => !v)
       }
+      if (e.shiftKey && (e.ctrlKey || e.metaKey)) {
+        if (e.key === 'H' || e.key === 'h') {
+          e.preventDefault()
+          state.splitFocusedPane('h')
+        }
+        if (e.key === 'V' || e.key === 'v') {
+          e.preventDefault()
+          state.splitFocusedPane('v')
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault()
+          state.focusAdjacentPane('next')
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          state.focusAdjacentPane('prev')
+        }
+      }
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
   }, [activeWorkspaceId, addTerminal])
 
+  // During an active drag, write the width straight to the DOM (the CSS var
+  // the sidebar reads) instead of going through React state. This avoids
+  // re-rendering the entire app tree — and a synchronous localStorage write —
+  // on every mousemove, which is what made resizing feel laggy. State and
+  // persistence are committed once when the drag ends.
   const handleSidebarResize = useCallback((width: number) => {
+    pendingSidebarWidthRef.current = width
+    appBodyRef.current?.style.setProperty('--sidebar-width', `${width}px`)
+  }, [])
+
+  const handleSidebarResizeStart = useCallback(() => {
+    pendingSidebarWidthRef.current = sidebarWidth
+    setIsResizing(true)
+  }, [sidebarWidth])
+
+  const handleSidebarResizeEnd = useCallback(() => {
+    setIsResizing(false)
+    const width = pendingSidebarWidthRef.current
     setSidebarWidth(width)
-    localStorage.setItem('alpha-sidebar-width', String(width))
+    try { localStorage.setItem('alpha-sidebar-width', String(width)) } catch {}
   }, [])
 
   useEffect(() => {
@@ -89,7 +156,7 @@ function AppContent() {
     ctx.fillStyle = '#007aff'
     ctx.fill()
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 36px Inter, sans-serif'
+    ctx.font = 'bold 36px "Inter Variable", Inter, -apple-system, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
     ctx.fillText('α', 32, 46)
@@ -98,10 +165,13 @@ function AppContent() {
 
   useEffect(() => {
     document.body.className = `theme-${settings.theme}`
-  }, [settings.theme])
+    const opacityValue = settings.opacity !== undefined ? settings.opacity / 100 : 1.0
+    document.documentElement.style.setProperty('--window-opacity', String(opacityValue))
+  }, [settings.theme, settings.opacity])
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId)
   const hasLayout = !!layout
+  const explorerWs = explorerWorkspaceId ? workspaces.find((w) => w.id === explorerWorkspaceId) : null
 
   const handleBrowse = async () => {
     const dir = await window.electronAPI.dialog.selectDirectory()
@@ -150,7 +220,7 @@ function AppContent() {
     <>
       <div className="app-layout">
         <TitleBar />
-        <div className="app-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
+        <div ref={appBodyRef} className="app-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
             <WorkspaceSidebar
               open={sidebarOpen}
               onToggle={() => setSidebarOpen((v) => !v)}
@@ -159,89 +229,91 @@ function AppContent() {
               onOpenSettings={() => setShowSettings(true)}
               width={sidebarWidth}
               onResize={handleSidebarResize}
-              onResizeStart={() => setIsResizing(true)}
-              onResizeEnd={() => setIsResizing(false)}
+              onResizeStart={handleSidebarResizeStart}
+              onResizeEnd={handleSidebarResizeEnd}
               explorerWorkspaceId={explorerWorkspaceId}
               onToggleExplorer={(id) => setExplorerWorkspaceId((cur) => (cur === id ? null : id))}
             />
-            {explorerWorkspaceId && (() => {
-              const ws = workspaces.find((w) => w.id === explorerWorkspaceId)
-              if (!ws) return null
-              return (
+            {barVisible && (
+              <button className={`sidebar-collapsed-bar${sidebarOpen ? ' closing' : ''}`} onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )}
+            {explorerWs && (
                 <FileExplorer
-                  workspaceId={ws.id}
-                  workspaceName={ws.name}
-                  directory={ws.directory}
+                  key={explorerWorkspaceId}
+                  workspaceId={explorerWs.id}
+                  workspaceName={explorerWs.name}
+                  directory={explorerWs.directory}
                   onClose={() => setExplorerWorkspaceId(null)}
                 />
-              )
-            })()}
+            )}
             <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
-              {!sidebarOpen && (
-                <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              )}
               {showCreateForm ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
                   <div className="create-card" style={{ zIndex: 1 }}>
                     <div className="create-card-header">
+                      <div className="create-card-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                          <line x1="12" y1="11" x2="12" y2="17" />
+                          <line x1="9" y1="14" x2="15" y2="14" />
+                        </svg>
+                      </div>
                       <h2>New Workspace</h2>
-                      <p>Give your workspace a name and an optional project path.</p>
+                      <p>Give your workspace a name and an optional project directory to set up the environment.</p>
                     </div>
-                    <form className="create-form" onSubmit={handleCreate}>
-                      <span className="create-form-label">Name</span>
-                      <input
-                        autoFocus
-                        className="create-form-input"
-                        value={newName}
-                        onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
-                        placeholder="e.g. My Project"
-                      />
-                      <span className="create-form-label">Project path</span>
-                      <div className="create-path-row">
+                    <form id="create-workspace-form" className="create-form" onSubmit={handleCreate}>
+                      <div className="create-form-field">
+                        <span className="create-form-label">Workspace Name</span>
                         <input
-                          className="create-form-input create-path-input"
-                          value={newPath}
-                          onChange={(e) => setNewPath(e.target.value)}
-                          placeholder="Choose a folder (optional)"
+                          autoFocus
+                          className="create-form-input"
+                          value={newName}
+                          onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
+                          placeholder="e.g. My Project"
                         />
-                        <button type="button" className="create-browse-btn" onClick={handleBrowse}>
-                          Browse
-                        </button>
+                      </div>
+                      <div className="create-form-field">
+                        <span className="create-form-label">Project Path</span>
+                        <div className="create-path-row">
+                          <input
+                            className="create-form-input create-path-input"
+                            value={newPath}
+                            onChange={(e) => setNewPath(e.target.value)}
+                            placeholder="Choose a folder (optional)"
+                          />
+                          <button type="button" className="create-browse-btn" onClick={handleBrowse}>
+                            Browse
+                          </button>
+                        </div>
                       </div>
                       {createError && <div className="create-error">{createError}</div>}
-                      <div className="create-actions">
-                        <button type="submit" className="cyber-btn" disabled={!newName.trim()}>
-                          Create Workspace
-                        </button>
-                        <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
-                          Cancel
-                        </button>
-                      </div>
                     </form>
+                    <div className="create-actions">
+                      <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
+                        Cancel
+                      </button>
+                      <button type="submit" form="create-workspace-form" className="create-btn" disabled={!newName.trim()}>
+                        Create Workspace
+                      </button>
+                    </div>
                   </div>
                 </div>
               ) : !activeWorkspace ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
                   <div className="welcome-logo" style={{ zIndex: 1 }}>
-                    <div className="welcome-logo-ring" />
-                    <Logo size={72} />
+                    <Logo size={64} />
                   </div>
-                  <h2 className="gradient-text" style={{ zIndex: 1 }}>Alpha Workspace</h2>
+                  <h2 style={{ zIndex: 1 }}>Alpha Workspace</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
+                  <p className="empty-credit" style={{ zIndex: 1 }}>Created By Depender</p>
                   <button className="cyber-btn" onClick={() => setShowCreateForm(true)} style={{ zIndex: 1 }}>Create Workspace</button>
                 </div>
               ) : !hasLayout ? (
                 <div className="empty-state">
-                  <div className="bg-glow bg-glow-violet" />
-                  <div className="bg-glow bg-glow-cyan" />
                   <div className="icon" style={{ zIndex: 1 }}>&gt;_</div>
                   <h2 style={{ zIndex: 1 }}>{activeWorkspace.name}</h2>
                   <p className="empty-subtitle" style={{ zIndex: 1 }}>No terminals open yet.<br />Open one to start working.</p>
