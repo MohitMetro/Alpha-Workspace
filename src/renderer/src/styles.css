@@ -3617,20 +3617,6 @@ button:focus:not(:focus-visible) {
   box-shadow: none;
 }
 
-/* Arrow indicator inside button */
-.cyber-btn::after {
-  content: '→';
-  opacity: 0.5;
-  font-family: var(--font-ui);
-  font-size: var(--text-label);
-  transition: transform var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
-}
-
-.cyber-btn:hover:not(:disabled)::after {
-  transform: translateX(3px);
-  opacity: 0.95;
-}
-
 /* ─── Error Boundary ─── */
 
 .error-boundary {
