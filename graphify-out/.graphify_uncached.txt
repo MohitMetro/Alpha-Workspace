@@ -1,5 +1,0 @@
-C:\Users\Mohit Makadia\OneDrive\Documents\Personal\Alpha-Workspace\.agents\rules\graphify.md
-C:\Users\Mohit Makadia\OneDrive\Documents\Personal\Alpha-Workspace\.agents\workflows\graphify.md
-C:\Users\Mohit Makadia\OneDrive\Documents\Personal\Alpha-Workspace\.zcode\plans\plan-sess_e5a01f2f-f7ec-4a6b-a82a-622f74ef8fff.md
-C:\Users\Mohit Makadia\OneDrive\Documents\Personal\Alpha-Workspace\README.md
-C:\Users\Mohit Makadia\OneDrive\Documents\Personal\Alpha-Workspace\src\renderer\index.html
