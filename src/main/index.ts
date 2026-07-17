@@ -23,6 +23,14 @@ interface Workspace {
 
 let mainWindow: BrowserWindow | null = null
 
+// Disable the Chromium SUID sandbox so the bare tar.gz Linux build launches
+// without requiring a root-owned chrome-sandbox (mode 4755). This applies to
+// all Linux targets and is required because electron-builder's tar.gz target
+// does not inject executableArgs the way AppImage/Snap do.
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('no-sandbox')
+}
+
 const userDataPath = app.getPath('userData')
 const workspacesDir = join(userDataPath, 'workspaces')
 const workspacesFile = join(userDataPath, 'workspaces.json')
@@ -551,7 +559,18 @@ function registerIpcHandlers(): void {
 
 }
 
-// GPU acceleration is enabled for smooth transparency and backdrop-filter rendering
+// GPU acceleration is enabled for smooth transparency and backdrop-filter rendering.
+// On Linux without a compositor, Chromium's default GL path cannot obtain a vsync
+// source and logs GetVSyncParametersIfAvailable errors. ANGLE + SwiftShader gives a
+// software compositor that keeps transparency working and avoids the native-GL probe.
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('ignore-gpu-blocklist')
+  app.commandLine.appendSwitch('use-gl', 'angle')
+  app.commandLine.appendSwitch('use-angle', 'swiftshader')
+  app.commandLine.appendSwitch('disable-features', 'Vulkan')
+  app.commandLine.appendSwitch('disable-gpu-sandbox')
+  app.commandLine.appendSwitch('disable-frame-rate-limit')
+}
 
 process.on('uncaughtException', (err) => {
   console.error('[Fatal]', err)
