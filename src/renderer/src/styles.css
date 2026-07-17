@@ -1464,12 +1464,12 @@ button:focus:not(:focus-visible) {
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes popIn {
-  from { opacity: 0; transform: scale(0.93) translateY(10px); }
+  from { opacity: 0; transform: scale(0.97) translateY(8px); }
   to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 
@@ -2370,7 +2370,7 @@ button:focus:not(:focus-visible) {
   padding: var(--space-6);
   width: 360px;
   box-shadow: var(--shadow-4), 0 0 40px -12px rgba(248,113,113,0.25);
-  animation: popIn 0.3s var(--ease-spring);
+  animation: popIn 0.25s var(--ease-smooth);
 }
 
 .confirm-header {
@@ -2487,7 +2487,7 @@ button:focus:not(:focus-visible) {
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--shadow-elevated);
   transform: translateY(0);
-  animation: slideUp 0.3s var(--ease-spring);
+  animation: slideUp 0.25s var(--ease-smooth);
 }
 
 .preferences-sidebar {
@@ -3461,7 +3461,16 @@ button:focus:not(:focus-visible) {
   box-shadow: 0 0 0 2px var(--bg-window), 0 0 0 4px rgba(var(--accent-rgb), 0.55);
 }
 
-/* ─── Tactile Button Animations ─── */
+button,
+.explorer-item,
+.explorer-crumb,
+.win-btn,
+.sidebar-tab,
+.preferences-tab-button,
+.cyber-btn {
+  transition: transform 0.12s var(--ease-smooth), background 0.12s var(--ease-smooth), color 0.12s var(--ease-smooth), opacity 0.12s var(--ease-smooth), border-color 0.12s var(--ease-smooth), box-shadow 0.12s var(--ease-smooth) !important;
+}
+
 button:active:not(:disabled),
 .explorer-item:active,
 .explorer-crumb:active,
@@ -3470,7 +3479,6 @@ button:active:not(:disabled),
 .preferences-tab-button:active,
 .cyber-btn:active:not(:disabled) {
   transform: scale(0.96) translateY(0) !important;
-  transition: transform 0.08s var(--ease-smooth);
 }
 
 
