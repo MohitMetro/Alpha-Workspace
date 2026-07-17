@@ -165,7 +165,9 @@ function AppContent() {
 
   useEffect(() => {
     document.body.className = `theme-${settings.theme}`
-  }, [settings.theme])
+    const opacityValue = settings.opacity !== undefined ? settings.opacity / 100 : 1.0
+    document.documentElement.style.setProperty('--window-opacity', String(opacityValue))
+  }, [settings.theme, settings.opacity])
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId)
   const hasLayout = !!layout

@@ -196,6 +196,7 @@ function createWindow(): void {
     minHeight: 600,
     title: 'Alpha Workspace',
     frame: false,
+    transparent: true,
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

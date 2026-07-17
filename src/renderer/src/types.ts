@@ -34,6 +34,7 @@ export interface Settings {
   fontSize: number
   cursorStyle: 'block' | 'underline' | 'bar'
   profiles: TerminalProfile[]
+  opacity?: number
 }
 
 export type SplitDir = 'h' | 'v'

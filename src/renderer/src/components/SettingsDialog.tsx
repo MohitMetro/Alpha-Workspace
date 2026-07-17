@@ -131,6 +131,23 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     )
                   })}
                 </div>
+
+                <div className="fontSize-header-row" style={{ marginTop: 24 }}>
+                  <label className="preferences-label">Window Opacity</label>
+                  <div className="fontSize-badge">{settings.opacity ?? 100}%</div>
+                </div>
+                
+                <div className="fontSize-slider-container">
+                  <span style={{ fontSize: 11, opacity: 0.6 }}>Translucent</span>
+                  <input 
+                    type="range" 
+                    min={50} 
+                    max={100} 
+                    value={settings.opacity ?? 100} 
+                    onChange={(e) => updateSettings({ opacity: parseInt(e.target.value, 10) })}
+                  />
+                  <span style={{ fontSize: 11, opacity: 0.6 }}>Opaque</span>
+                </div>
               </div>
             )}
 

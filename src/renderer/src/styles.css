@@ -615,7 +615,9 @@ html, body, #root {
   width: 100%;
   overflow: hidden;
   font-family: var(--font-ui);
-  background: var(--bg-window);
+  background: color-mix(in srgb, var(--bg-window) calc(var(--window-opacity, 1) * 100%), transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   color: var(--label);
   font-size: var(--text-body);
   -webkit-font-smoothing: antialiased;
@@ -773,7 +775,7 @@ button:focus:not(:focus-visible) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--bg-content);
+  background: color-mix(in srgb, var(--bg-content) calc(var(--window-opacity, 1) * 100%), transparent);
   margin-left: 0;
   min-width: 0;
 }
