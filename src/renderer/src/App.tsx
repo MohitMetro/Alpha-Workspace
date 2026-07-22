@@ -13,7 +13,7 @@ import FileExplorer from './components/FileExplorer'
 import ErrorBoundary from './components/ErrorBoundary'
 
 function AppContent() {
-  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings } = useWorkspaceStore(useShallow((s) => ({
+  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings, setActiveWorkspace } = useWorkspaceStore(useShallow((s) => ({
     loadWorkspaces: s.loadWorkspaces,
     workspaces: s.workspaces,
     activeWorkspaceId: s.activeWorkspaceId,
@@ -21,7 +21,8 @@ function AppContent() {
     addWorkspace: s.addWorkspace,
     removeWorkspace: s.removeWorkspace,
     loading: s.loading,
-    settings: s.settings
+    settings: s.settings,
+    setActiveWorkspace: s.setActiveWorkspace
   })))
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
   const { addToast } = useToast()
@@ -50,8 +51,7 @@ function AppContent() {
     if (!sidebarOpen) {
       setBarVisible(true)
     } else {
-      const t = setTimeout(() => setBarVisible(false), 200)
-      return () => clearTimeout(t)
+      setBarVisible(false)
     }
   }, [sidebarOpen])
 
@@ -232,7 +232,8 @@ function AppContent() {
               onResizeStart={handleSidebarResizeStart}
               onResizeEnd={handleSidebarResizeEnd}
               explorerWorkspaceId={explorerWorkspaceId}
-              onToggleExplorer={(id) => setExplorerWorkspaceId((cur) => (cur === id ? null : id))}
+              onToggleExplorer={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((cur) => (cur === id ? null : id)) }}
+              onSelectWorkspace={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((prev) => prev ? id : prev) }}
             />
             {barVisible && (
               <button className={`sidebar-collapsed-bar${sidebarOpen ? ' closing' : ''}`} onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
@@ -241,7 +242,8 @@ function AppContent() {
                 </svg>
               </button>
             )}
-            {explorerWs && (
+            <div className={`explorer-container${explorerWs ? ' open' : ''}`}>
+              {explorerWs && (
                 <FileExplorer
                   key={explorerWorkspaceId}
                   workspaceId={explorerWs.id}
@@ -249,7 +251,8 @@ function AppContent() {
                   directory={explorerWs.directory}
                   onClose={() => setExplorerWorkspaceId(null)}
                 />
-            )}
+              )}
+            </div>
             <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
               {showCreateForm ? (
                 <div className="empty-state">

@@ -806,7 +806,7 @@ button:focus:not(:focus-visible) {
 }
 
 .sidebar.closed {
-  transform: translateX(-100%);
+  transform: translateX(-100%) translateZ(0);
   margin-right: calc(-1 * var(--sidebar-width));
   border-right-color: transparent;
   pointer-events: none;
@@ -960,6 +960,8 @@ button:focus:not(:focus-visible) {
   opacity: 0;
   transform: translateX(-100%);
   pointer-events: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .sidebar-section-label {
@@ -2963,6 +2965,19 @@ button:focus:not(:focus-visible) {
 
 /* ─── File Explorer ─── */
 
+.explorer-container {
+  max-width: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  transition: max-width var(--dur-med) var(--ease-smooth);
+}
+
+.explorer-container.open {
+  max-width: 450px;
+}
+
 .file-explorer {
   width: 220px;
   min-width: 220px;
@@ -2975,9 +2990,7 @@ button:focus:not(:focus-visible) {
   height: 100%;
   z-index: 8;
   overflow: hidden;
-  animation: slideInFromLeft var(--dur-med) var(--ease-smooth);
   position: relative;
-  transition: width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth);
 }
 
 .file-explorer[data-resizing] {
@@ -3017,11 +3030,6 @@ button:focus:not(:focus-visible) {
   content: '';
   position: absolute;
   inset: -4px;
-}
-
-@keyframes slideInFromLeft {
-  from { transform: translateX(-100%); opacity: 0; }
-  to   { transform: translateX(0);     opacity: 1; }
 }
 
 .explorer-header {

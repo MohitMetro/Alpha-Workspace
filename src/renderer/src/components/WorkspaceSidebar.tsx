@@ -16,6 +16,7 @@ interface SidebarProps {
   onResizeEnd: () => void
   explorerWorkspaceId: string | null
   onToggleExplorer: (id: string) => void
+  onSelectWorkspace: (id: string) => void
 }
 
 const FolderIcon = () => (
@@ -33,13 +34,12 @@ const MAX_SIDEBAR_WIDTH = 500
 
 const isMac = typeof window !== 'undefined' && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent)
 
-export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd, explorerWorkspaceId, onToggleExplorer }: SidebarProps) {
-  const { workspaces, activeWorkspaceId, renameWorkspace, setActiveWorkspace } =
+export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd, explorerWorkspaceId, onToggleExplorer, onSelectWorkspace }: SidebarProps) {
+  const { workspaces, activeWorkspaceId, renameWorkspace } =
     useWorkspaceStore(useShallow((s) => ({
       workspaces: s.workspaces,
       activeWorkspaceId: s.activeWorkspaceId,
-      renameWorkspace: s.renameWorkspace,
-      setActiveWorkspace: s.setActiveWorkspace
+      renameWorkspace: s.renameWorkspace
     })))
 
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
@@ -183,7 +183,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
           <div
             key={ws.id}
             className={`workspace-item${ws.id === activeWorkspaceId ? ' active' : ''}`}
-            onClick={() => setActiveWorkspace(ws.id)}
+            onClick={() => onSelectWorkspace(ws.id)}
             onDoubleClick={() => handleDoubleClick(ws)}
             onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ wsId: ws.id, x: e.clientX, y: e.clientY }) }}
           >
