@@ -27,7 +27,6 @@ function AppContent() {
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
   const { addToast } = useToast()
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [barVisible, setBarVisible] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try { return parseInt(localStorage.getItem('alpha-sidebar-width') || '240', 10) }
     catch { return 240 }
@@ -46,14 +45,6 @@ function AppContent() {
   useEffect(() => {
     loadWorkspaces()
   }, [loadWorkspaces])
-
-  useEffect(() => {
-    if (!sidebarOpen) {
-      setBarVisible(true)
-    } else {
-      setBarVisible(false)
-    }
-  }, [sidebarOpen])
 
   // Keep the open file explorer following the active workspace.
   useEffect(() => {
@@ -235,13 +226,11 @@ function AppContent() {
               onToggleExplorer={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((cur) => (cur === id ? null : id)) }}
               onSelectWorkspace={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((prev) => prev ? id : prev) }}
             />
-            {barVisible && (
-              <button className={`sidebar-collapsed-bar${sidebarOpen ? ' closing' : ''}`} onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            )}
+            <button className={`sidebar-collapsed-bar${!sidebarOpen ? ' visible' : ''}`} onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
             <div className={`explorer-container${explorerWs ? ' open' : ''}`}>
               {explorerWs && (
                 <FileExplorer
