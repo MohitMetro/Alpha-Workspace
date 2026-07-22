@@ -2704,14 +2704,14 @@ button:focus:not(:focus-visible) {
   border-radius: var(--radius-lg);
   border: 1px solid var(--glass-border-strong);
   background: var(--glass-bg-heavy);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
   box-shadow: var(--shadow-3);
   padding: 4px;
   max-height: 320px;
   overflow-y: auto;
   overflow-x: hidden;
   animation: themeDropdownIn var(--dur-med) var(--ease-out-soft);
+  will-change: transform, opacity;
+  -webkit-overflow-scrolling: touch;
 }
 
 .theme-dropdown-panel::-webkit-scrollbar {
@@ -2973,9 +2973,7 @@ button:focus:not(:focus-visible) {
 .file-explorer {
   width: 220px;
   min-width: 220px;
-  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--bg-sidebar);
   border-right: 1px solid var(--glass-border);
   display: flex;
   flex-direction: column;
