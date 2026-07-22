@@ -22,7 +22,12 @@ const THEMES: { value: ThemeType; label: string; bg: string; accent: string }[] 
   { value: 'cyberpunk', label: 'Cyberpunk', bg: '#0d0415', accent: '#ff0055' },
   { value: 'nord', label: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
   { value: 'synthwave84', label: "SynthWave '84", bg: '#2b213a', accent: '#f92b83' },
-  { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' }
+  { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' },
+  { value: 'catppuccin', label: 'Catppuccin', bg: '#1e1e2e', accent: '#cba6f7' },
+  { value: 'tokyo-night', label: 'Tokyo Night', bg: '#1a1b26', accent: '#7aa2f7' },
+  { value: 'ayu-mirage', label: 'Ayu Mirage', bg: '#1f2430', accent: '#ffcc66' },
+  { value: 'everforest', label: 'Everforest', bg: '#2d353b', accent: '#a7c080' },
+  { value: 'rose-pine', label: 'Rosé Pine', bg: '#191724', accent: '#eb6f92' }
 ]
 
 function ThemeDropdown({ value, onChange }: { value: ThemeType; onChange: (v: ThemeType) => void }) {

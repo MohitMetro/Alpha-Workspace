@@ -29,6 +29,7 @@ interface WorkspaceState {
   addWorkspace: (name: string, directory?: string) => Promise<void>
   removeWorkspace: (id: string) => Promise<void>
   renameWorkspace: (id: string, name: string) => Promise<void>
+  reorderWorkspaces: (draggedId: string, targetId: string) => void
   updateWorkspace: (id: string, updates: Partial<Workspace>) => Promise<void>
   setActiveWorkspace: (id: string) => void
 
@@ -51,6 +52,7 @@ interface WorkspaceState {
 
 const SETTINGS_KEY = 'alpha-workspace-settings'
 const ACTIVE_WS_KEY = 'alpha-active-workspace'
+const WORKSPACE_ORDER_KEY = 'alpha-workspace-order'
 const defaultSettings: Settings = { theme: DEFAULT_THEME, fontSize: DEFAULT_FONT_SIZE, cursorStyle: 'block', profiles: [], opacity: 100 }
 
 function sanitizeSettings(raw: unknown): Settings {
@@ -106,6 +108,23 @@ function persistActiveWorkspace(id: string | null): void {
   } }
 }
 
+function loadWorkspaceOrder(): string[] {
+  try {
+    const raw = localStorage.getItem(WORKSPACE_ORDER_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {}
+  return []
+}
+
+function persistWorkspaceOrder(ids: string[]): void {
+  try { localStorage.setItem(WORKSPACE_ORDER_KEY, JSON.stringify(ids)) } catch (err) {
+    console.warn('[store] failed to persist workspace order', err)
+  }
+}
+
 function loadActiveWorkspace(): string | null {
   try { return localStorage.getItem(ACTIVE_WS_KEY) } catch (err) {
     console.warn('[store] failed to load active workspace', err)
@@ -157,6 +176,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         const homeDir = await window.electronAPI.app.getHomeDir()
         const ws = await window.electronAPI.workspace.create('Home', homeDir)
         workspaces = [ws]
+      }
+      const order = loadWorkspaceOrder()
+      if (order.length > 0) {
+        const orderMap = new Map(order.map((id, i) => [id, i]))
+        workspaces.sort((a, b) => {
+          const ai = orderMap.get(a.id)
+          const bi = orderMap.get(b.id)
+          if (ai !== undefined && bi !== undefined) return ai - bi
+          if (ai !== undefined) return -1
+          if (bi !== undefined) return 1
+          return 0
+        })
       }
       const savedId = get().activeWorkspaceId
       const validId = savedId && workspaces.some((w) => w.id === savedId) ? savedId : workspaces[0]?.id ?? null
@@ -214,6 +245,20 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     } catch (err) {
       console.error('[store] renameWorkspace failed', err)
     }
+  },
+
+  reorderWorkspaces: (draggedId: string, targetId: string) => {
+    set((s) => {
+      const workspaces = [...s.workspaces]
+      const fromIdx = workspaces.findIndex((w) => w.id === draggedId)
+      const toIdx = workspaces.findIndex((w) => w.id === targetId)
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return { workspaces }
+      const [moved] = workspaces.splice(fromIdx, 1)
+      const adjustedTo = fromIdx < toIdx ? toIdx - 1 : toIdx
+      workspaces.splice(adjustedTo, 0, moved)
+      persistWorkspaceOrder(workspaces.map((w) => w.id))
+      return { workspaces }
+    })
   },
 
   updateWorkspace: async (id: string, updates: Partial<Workspace>) => {

@@ -35,17 +35,21 @@ const MAX_SIDEBAR_WIDTH = 500
 const isMac = typeof window !== 'undefined' && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent)
 
 export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd, explorerWorkspaceId, onToggleExplorer, onSelectWorkspace }: SidebarProps) {
-  const { workspaces, activeWorkspaceId, renameWorkspace } =
+  const { workspaces, activeWorkspaceId, renameWorkspace, reorderWorkspaces } =
     useWorkspaceStore(useShallow((s) => ({
       workspaces: s.workspaces,
       activeWorkspaceId: s.activeWorkspaceId,
-      renameWorkspace: s.renameWorkspace
+      renameWorkspace: s.renameWorkspace,
+      reorderWorkspaces: s.reorderWorkspaces
     })))
 
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
   const [ctxMenu, setCtxMenu] = useState<{ wsId: string; x: number; y: number } | null>(null)
   const [groupInputWsId, setGroupInputWsId] = useState<string | null>(null)
   const [groupInputVal, setGroupInputVal] = useState('')
+  const [draggedItemId, setDraggedItemId] = useState<string | null>(null)
+  const [dragOverItemId, setDragOverItemId] = useState<string | null>(null)
+  const [dragOverPosition, setDragOverPosition] = useState<'above' | 'below' | null>(null)
   const updateWorkspace = useWorkspaceStore((s) => s.updateWorkspace)
 
   const grouped = useMemo(() => {
@@ -125,6 +129,38 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
     setEditName(ws.name)
   }
 
+  const handleDragStart = useCallback((e: React.DragEvent, wsId: string) => {
+    e.dataTransfer.setData('text/plain', wsId)
+    e.dataTransfer.effectAllowed = 'move'
+    setDraggedItemId(wsId)
+  }, [])
+
+  const handleDragOver = useCallback((e: React.DragEvent, wsId: string) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    const rect = e.currentTarget.getBoundingClientRect()
+    const y = e.clientY - rect.top
+    setDragOverItemId(wsId)
+    setDragOverPosition(y < rect.height / 2 ? 'above' : 'below')
+  }, [])
+
+  const handleDrop = useCallback((e: React.DragEvent, targetId: string) => {
+    e.preventDefault()
+    const draggedId = e.dataTransfer.getData('text/plain')
+    if (draggedId && draggedId !== targetId) {
+      reorderWorkspaces(draggedId, targetId)
+    }
+    setDraggedItemId(null)
+    setDragOverItemId(null)
+    setDragOverPosition(null)
+  }, [reorderWorkspaces])
+
+  const handleDragEnd = useCallback(() => {
+    setDraggedItemId(null)
+    setDragOverItemId(null)
+    setDragOverPosition(null)
+  }, [])
+
   const handleEditKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       finishEdit()
@@ -182,10 +218,15 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
             {(group || !collapsedGroups.has(group)) && items.map((ws) => (
           <div
             key={ws.id}
-            className={`workspace-item${ws.id === activeWorkspaceId ? ' active' : ''}`}
+            className={`workspace-item${ws.id === activeWorkspaceId ? ' active' : ''}${ws.id === draggedItemId ? ' dragging' : ''}${dragOverItemId === ws.id ? ` drag-over-${dragOverPosition}` : ''}`}
             onClick={() => onSelectWorkspace(ws.id)}
             onDoubleClick={() => handleDoubleClick(ws)}
             onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ wsId: ws.id, x: e.clientX, y: e.clientY }) }}
+            draggable
+            onDragStart={(e) => handleDragStart(e, ws.id)}
+            onDragOver={(e) => handleDragOver(e, ws.id)}
+            onDrop={(e) => handleDrop(e, ws.id)}
+            onDragEnd={handleDragEnd}
           >
             <span className="ws-icon">
               <FolderIcon />
