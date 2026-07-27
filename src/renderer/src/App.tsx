@@ -295,19 +295,18 @@ function AppContent() {
                   Create Workspace
                 </button>
               </div>
-            ) : !hasLayout ? (
-              <div className="aw-empty">
-                <div className="aw-empty-icon">&gt;_</div>
-                <h1 className="aw-empty-title">{activeWorkspace.name}</h1>
-                <p className="aw-empty-sub">No active terminals.<br />Launch a terminal tab to begin.</p>
-                <button className="aw-ghost-btn" onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)}>
-                  Open Terminal
-                </button>
-              </div>
             ) : (
               <>
                 <TerminalTabs sidebarOpen={sidebarOpen} onToggleSidebar={handleToggleSidebar} />
-                <SplitView workspaceId={activeWorkspaceId!} />
+                {!hasLayout ? (
+                  <div className="aw-empty">
+                    <div className="aw-empty-icon">&gt;_</div>
+                    <h1 className="aw-empty-title">{activeWorkspace.name}</h1>
+                    <p className="aw-empty-sub">No active terminals.<br />Click the + button to open a terminal.</p>
+                  </div>
+                ) : (
+                  <SplitView workspaceId={activeWorkspaceId!} />
+                )}
               </>
             )}
           </div>
