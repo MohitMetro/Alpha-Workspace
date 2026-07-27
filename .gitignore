@@ -36,3 +36,4 @@ Desktop.ini
 # Graphify skill output
 graphify-out/
 .agents/
+.aider*

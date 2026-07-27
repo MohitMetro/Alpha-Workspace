@@ -69,14 +69,14 @@ function getExtColor(name: string, isDir: boolean): string {
 function getFileIcon(name: string, isDir: boolean): React.ReactNode {
   if (isDir) {
     return (
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-mid)' }}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-mid)' }}>
         <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
       </svg>
     )
   }
   const color = getExtColor(name, false)
   return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color }}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ color }}>
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <polyline points="14 2 14 8 20 8" />
     </svg>
@@ -84,7 +84,7 @@ function getFileIcon(name: string, isDir: boolean): React.ReactNode {
 }
 
 const ServerIcon = () => (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flexShrink: 0 }}>
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flexShrink: 0 }}>
     <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
     <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
     <line x1="6" y1="6" x2="6.01" y2="6" strokeWidth="3" />
@@ -125,20 +125,20 @@ function ExplorerRow({
 
   return (
     <div
-      className={`explorer-item${file.isDir === true ? ' is-dir' : ' is-file'}${isSelected ? ' selected' : ''}`}
+      className={`aw-file-row${isSelected ? ' selected' : ''}`}
       onClick={() => onActivate(file)}
       onContextMenu={(e) => onContextMenu(e, file)}
       title={file.path}
       draggable
       onDragStart={handleDragStart}
     >
-      <span className="file-icon">
+      <span className="aw-file-row-icon">
         {getFileIcon(file.name, file.isDir === true)}
       </span>
-      <span className="file-name">{file.name}</span>
+      <span className="aw-file-row-name">{file.name}</span>
       {file.isDir && (
-        <span className="explorer-row-chevron">
-          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <span className="aw-file-row-chevron">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </span>
@@ -161,9 +161,9 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
 
   const [width, setWidth] = useState(() => {
     try {
-      return parseInt(localStorage.getItem('alpha-explorer-width') || '220', 10)
+      return parseInt(localStorage.getItem('alpha-explorer-width') || '240', 10)
     } catch {
-      return 220
+      return 240
     }
   })
   const [isResizing, setIsResizing] = useState(false)
@@ -187,12 +187,13 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
 
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
+    e.stopPropagation()
     const startX = e.clientX
     const startWidth = width
     setIsResizing(true)
 
     const onMouseMove = (moveEvent: MouseEvent) => {
-      const newWidth = Math.max(160, Math.min(450, startWidth + moveEvent.clientX - startX))
+      const newWidth = Math.max(180, Math.min(500, startWidth + (moveEvent.clientX - startX)))
       pendingWidthRef.current = newWidth
       const el = rootRef.current
       if (el) {
@@ -246,7 +247,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
       })
       setFiles(sorted)
     } catch (err) {
-      console.error(err)
+      console.error('[FileExplorer] read failed:', err)
       setError('Failed to read directory')
     } finally {
       setLoading(false)
@@ -378,124 +379,123 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   return (
     <div
       ref={rootRef}
-      className="file-explorer"
+      className="aw-explorer"
       style={{ width, minWidth: width }}
       data-resizing={isResizing || undefined}
     >
-      <div className="explorer-resize-handle" onMouseDown={handleResizeMouseDown} />
-      <div className="explorer-header">
-        <div className="explorer-title-row">
-          <div className="explorer-title-container">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-2)' }}>
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-            </svg>
-            <span className="explorer-title" title={workspaceName}>{workspaceName}</span>
-          </div>
-          <div className="explorer-actions">
-            <button className="explorer-icon-btn" onClick={() => setCreating({ type: 'file' })} title="New File">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="12" y1="18" x2="12" y2="12" />
-                <line x1="9" y1="15" x2="15" y2="15" />
-              </svg>
-            </button>
-            <button className="explorer-icon-btn" onClick={() => setCreating({ type: 'dir' })} title="New Folder">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <line x1="12" y1="11" x2="12" y2="17" />
-                <line x1="9" y1="14" x2="15" y2="14" />
-              </svg>
-            </button>
-            <button className="explorer-icon-btn" onClick={() => loadDir(currentPath)} title="Refresh">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
-              </svg>
-            </button>
-            <button className="explorer-icon-btn close-btn" onClick={onClose} title="Close Explorer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
-            </button>
-          </div>
+      <div className={`aw-explorer-grip${isResizing ? ' active' : ''}`} onMouseDown={handleResizeMouseDown} title="Drag to resize explorer" />
+      
+      {/* Top Header */}
+      <div className="aw-explorer-head">
+        <div className="aw-explorer-title-row">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-2)', flexShrink: 0 }}>
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span className="aw-explorer-title" title={workspaceName}>{workspaceName}</span>
         </div>
+        <button className="aw-explorer-head-btn" onClick={() => setCreating({ type: 'file' })} title="New File">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="12" y1="18" x2="12" y2="12" />
+            <line x1="9" y1="15" x2="15" y2="15" />
+          </svg>
+        </button>
+        <button className="aw-explorer-head-btn" onClick={() => setCreating({ type: 'dir' })} title="New Folder">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <line x1="12" y1="11" x2="12" y2="17" />
+            <line x1="9" y1="14" x2="15" y2="14" />
+          </svg>
+        </button>
+        <button className="aw-explorer-head-btn" onClick={() => loadDir(currentPath)} title="Refresh">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+          </svg>
+        </button>
+        <button className="aw-explorer-head-btn close" onClick={onClose} title="Close Explorer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
 
-        <div className="explorer-breadcrumb" role="navigation" aria-label="Folder path">
-          <button
-            className="explorer-back-btn"
-            onClick={handleBack}
-            disabled={!canGoBack}
-            title="Go back to previous folder"
-            aria-label="Go back"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
-          <div className="explorer-crumbs">
-            {crumbs.map((c, i) => {
-              const sep = i < crumbs.length - 1 && (
-                <span className="explorer-crumb-sep">
-                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                </span>
-              )
-              if ('ellipsis' in c) {
-                return (
-                  <span key="ellipsis" className="explorer-crumb-wrap">
-                    <span className="explorer-crumb ellipsis" title="Collapsed folders">…</span>
-                    {sep}
-                  </span>
-                )
-              }
+      {/* Path Breadcrumbs */}
+      <div className="aw-explorer-breadcrumb" role="navigation" aria-label="Folder path">
+        <button
+          className="aw-explorer-back"
+          onClick={handleBack}
+          disabled={!canGoBack}
+          title="Go back to previous folder"
+          aria-label="Go back"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <div className="aw-crumb-trail">
+          {crumbs.map((c, i) => {
+            const sep = i < crumbs.length - 1 && (
+              <span className="aw-crumb-sep">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </span>
+            )
+            if ('ellipsis' in c) {
               return (
-                <span key={c.path} className="explorer-crumb-wrap">
-                  <button
-                    className={`explorer-crumb${i === crumbs.length - 1 ? ' current' : ''}${pathUtils.isRoot(c.path) ? ' root-crumb' : ''}`}
-                    onClick={() => handleCrumb(c.index)}
-                    title={c.path}
-                  >
-                    {pathUtils.isRoot(c.path) ? <ServerIcon /> : c.label}
-                  </button>
+                <span key="ellipsis" className="aw-crumb-wrap">
+                  <span className="aw-crumb ellipsis" title="Collapsed folders">…</span>
                   {sep}
                 </span>
               )
-            })}
-          </div>
-        </div>
-
-        <div className="explorer-search-wrapper">
-          <input
-            type="text"
-            className="explorer-search"
-            placeholder="Search..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+            }
+            return (
+              <span key={c.path} className="aw-crumb-wrap">
+                <button
+                  className={`aw-crumb${i === crumbs.length - 1 ? ' active' : ''}${pathUtils.isRoot(c.path) ? ' root' : ''}`}
+                  onClick={() => handleCrumb(c.index)}
+                  title={c.path}
+                >
+                  {pathUtils.isRoot(c.path) ? <ServerIcon /> : c.label}
+                </button>
+                {sep}
+              </span>
+            )
+          })}
         </div>
       </div>
 
-      <div className="explorer-file-list">
+      <div className="aw-explorer-search-wrap">
+        <input
+          type="text"
+          className="aw-explorer-search"
+          placeholder="Search files..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+      </div>
+
+      <div className="aw-explorer-list">
         {loading ? (
-          <div className="explorer-loading">
-            <div className="explorer-spinner" />
+          <div className="aw-explorer-spinner-wrap">
+            <div className="aw-explorer-spinner" />
           </div>
         ) : error ? (
-          <div className="explorer-error">{error}</div>
+          <div className="aw-explorer-error">{error}</div>
         ) : (
           <>
             {creating && (
-              <div className="explorer-item creating">
-                <span className="file-icon">
+              <div className="aw-file-row">
+                <span className="aw-file-row-icon">
                   {creating.type === 'dir' ? (
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-mid)' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-mid)' }}>
                       <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                     </svg>
                   ) : (
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--label-tertiary)' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--label-tertiary)' }}>
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                       <polyline points="14 2 14 8 20 8" />
                     </svg>
@@ -503,7 +503,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
                 </span>
                 <input
                   ref={creatingInputRef}
-                  className="file-create-input"
+                  className="aw-file-create-input"
                   value={creatingName}
                   onChange={(e) => setCreatingName(e.target.value)}
                   onKeyDown={handleCreateKeyDown}
@@ -514,20 +514,20 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
             )}
             {!pathUtils.isRoot(currentPath) && !creating && (
               <div
-                className="explorer-item explorer-up"
+                className="aw-file-row up-dir"
                 onClick={handleBack}
                 title="Go up one level"
               >
-                <span className="file-icon">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--label-tertiary)' }}>
+                <span className="aw-file-row-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--label-tertiary)' }}>
                     <path d="M12 19V5M5 12l7-7 7 7"></path>
                   </svg>
                 </span>
-                <span className="file-name">..</span>
+                <span className="aw-file-row-name">..</span>
               </div>
             )}
             {filteredFiles.length === 0 && !creating ? (
-              <div className="explorer-empty">No files found</div>
+              <div className="aw-explorer-empty">No files found</div>
             ) : (
               filteredFiles.map((file, i) => (
                 <ExplorerRow
@@ -544,12 +544,12 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
       </div>
 
       {contextMenu && (
-        <div className="explorer-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }}>
-          <button className="explorer-context-item" onClick={() => { window.electronAPI.fs.openPath(contextMenu.file.path); setContextMenu(null) }}>
+        <div className="aw-ctx-menu" style={{ left: contextMenu.x, top: contextMenu.y }}>
+          <button className="aw-ctx-item" onClick={() => { window.electronAPI.fs.openPath(contextMenu.file.path); setContextMenu(null) }}>
             Open
           </button>
-          <div className="explorer-context-separator" />
-          <button className="explorer-context-item danger" onClick={() => handleDelete(contextMenu.file)}>
+          <div className="aw-ctx-sep" />
+          <button className="aw-ctx-item danger" onClick={() => handleDelete(contextMenu.file)}>
             Delete
           </button>
         </div>

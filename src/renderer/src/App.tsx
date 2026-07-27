@@ -206,7 +206,7 @@ function AppContent() {
   return (
     <>
       <div className="aw-app">
-        <TitleBar sidebarOpen={sidebarOpen} onToggleSidebar={handleToggleSidebar} />
+        <TitleBar />
         <div ref={appBodyRef} className="aw-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
           <WorkspaceSidebar
             open={sidebarOpen}
@@ -222,6 +222,17 @@ function AppContent() {
             onToggleExplorer={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((cur) => (cur === id ? null : id)) }}
             onSelectWorkspace={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((prev) => prev ? id : prev) }}
           />
+          <button
+            className={`aw-sidebar-unhide${!sidebarOpen ? ' visible' : ''}`}
+            onClick={() => setSidebarOpen(true)}
+            title="Show sidebar"
+            aria-label="Show sidebar"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <line x1="9" y1="3" x2="9" y2="21" />
+            </svg>
+          </button>
           <div className={`aw-explorer-wrap${explorerWs ? ' open' : ''}`}>
             {explorerWs && (
               <FileExplorer
@@ -297,7 +308,7 @@ function AppContent() {
               </div>
             ) : (
               <>
-                <TerminalTabs sidebarOpen={sidebarOpen} onToggleSidebar={handleToggleSidebar} />
+                <TerminalTabs />
                 {!hasLayout ? (
                   <div className="aw-empty">
                     <div className="aw-empty-icon">&gt;_</div>

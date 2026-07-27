@@ -120,7 +120,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
   const handleDragMouseDown = useCallback((e: React.MouseEvent) => {
     const target = e.target as HTMLElement
-    if (target.closest('input, select, textarea, a, .theme-dropdown, .cyber-btn')) return
+    if (target.closest('input, select, textarea, button, a, .theme-dropdown')) return
     const dialog = dialogRef.current
     if (!dialog) return
 
@@ -169,10 +169,9 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   if (!open) return null
 
   const handleFontSizeChange = (value: number) => {
-    const size = parseInt(String(value), 10)
     if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
     fontTimerRef.current = setTimeout(() => {
-      updateSettings({ fontSize: size })
+      updateSettings({ fontSize: value })
     }, 150)
   }
 
@@ -274,12 +273,12 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                 </div>
 
                 <label className="preferences-label" style={{ marginTop: 16 }}>Cursor Style</label>
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div style={{ display: 'flex', gap: 8 }}>
                   {(['block', 'underline', 'bar'] as const).map((style) => (
                     <button
                       key={style}
-                      className={`cyber-btn${settings.cursorStyle === style ? ' active' : ''}`}
-                      style={{ flex: 1, textTransform: 'capitalize' }}
+                      className={`aw-ghost-btn${settings.cursorStyle === style ? ' active' : ''}`}
+                      style={{ flex: 1, textTransform: 'capitalize', padding: '8px 16px', fontSize: 13, justifyContent: 'center', marginTop: 0 }}
                       onClick={() => updateSettings({ cursorStyle: style })}
                     >
                       {style}
@@ -328,7 +327,8 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                   </div>
                 ))}
                 <button
-                  className="cyber-btn profile-add-btn"
+                  type="button"
+                  className="profile-add-btn"
                   onClick={() => {
                     const isWindows = typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent)
                     const defaultCommand = isWindows ? 'powershell.exe' : '/bin/bash'
@@ -336,18 +336,18 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     updateSettings({ profiles })
                   }}
                 >
-                  + Add Profile
+                  + Add Shell Profile
                 </button>
                 <span className="profile-field-hint">
-                  The first profile is used by default for new terminals. The command should be an absolute path to a shell executable.
+                  The first profile is used by default for new terminals. Specify the path to a shell executable.
                 </span>
               </div>
             )}
           </div>
 
           <div className="preferences-dialog-footer">
-            <button className="cyber-btn" onClick={onClose}>
-              Close
+            <button className="preferences-done-btn" onClick={onClose}>
+              Done
             </button>
           </div>
         </div>

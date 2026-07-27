@@ -9,11 +9,12 @@ import '@xterm/xterm/css/xterm.css'
 interface TerminalPaneProps {
   terminalId: string
   visible: boolean
+  resizeKey?: number
 }
 
 const terminalCache = new Map<string, { term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon }>()
 
-function disposeTerminal(terminalId: string) {
+export function disposeTerminal(terminalId: string) {
   const cached = terminalCache.get(terminalId)
   if (cached) {
     try {
@@ -23,7 +24,7 @@ function disposeTerminal(terminalId: string) {
   }
 }
 
-export default function TerminalPane({ terminalId, visible }: TerminalPaneProps) {
+export default function TerminalPane({ terminalId, visible, resizeKey }: TerminalPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<{ term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon } | null>(null)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout>>()
@@ -248,6 +249,14 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     requestAnimationFrame(() => tryFit())
     return () => { active = false }
   }, [visible, terminalId])
+
+  useEffect(() => {
+    const cached = terminalCache.get(terminalId)
+    if (!cached) return
+    const cr = containerRef.current
+    if (!cr || cr.clientHeight === 0 || cr.clientWidth === 0) return
+    cached.fitAddon.fit()
+  }, [resizeKey, terminalId])
 
   useEffect(() => {
     const cached = terminalCache.get(terminalId)

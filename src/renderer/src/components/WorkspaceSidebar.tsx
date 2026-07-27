@@ -19,22 +19,42 @@ interface SidebarProps {
   onSelectWorkspace: (id: string) => void
 }
 
-const FolderIcon = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-    <path
-      d="M1 3.5C1 2.67 1.67 2 2.5 2H4.5L5.5 3H9.5C10.33 3 11 3.67 11 4.5V8.5C11 9.33 10.33 10 9.5 10H2.5C1.67 10 1 9.33 1 8.5V3.5Z"
-      fill="currentColor"
-      opacity="0.7"
-    />
-  </svg>
-)
-
 const MIN_SIDEBAR_WIDTH = 160
 const MAX_SIDEBAR_WIDTH = 500
 
 const isMac = typeof window !== 'undefined' && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent)
 
-export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings, width, onResize, onResizeStart, onResizeEnd, explorerWorkspaceId, onToggleExplorer, onSelectWorkspace }: SidebarProps) {
+const SidebarToggleIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+    <line x1="9" y1="3" x2="9" y2="21" />
+  </svg>
+)
+
+const SettingsIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.74 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.74a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+)
+
+const FolderOpenIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+  </svg>
+)
+
+const XIcon = () => (
+  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+    <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+)
+
+export default function WorkspaceSidebar({
+  open, onToggle, onNewWorkspace, onDeleteWorkspace, onOpenSettings,
+  width, onResize, onResizeStart, onResizeEnd,
+  explorerWorkspaceId, onToggleExplorer, onSelectWorkspace
+}: SidebarProps) {
   const { workspaces, activeWorkspaceId, renameWorkspace, reorderWorkspaces } =
     useWorkspaceStore(useShallow((s) => ({
       workspaces: s.workspaces,
@@ -50,6 +70,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null)
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null)
   const [dragOverPosition, setDragOverPosition] = useState<'above' | 'below' | null>(null)
+  const [isDraggingGrip, setIsDraggingGrip] = useState(false)
   const updateWorkspace = useWorkspaceStore((s) => s.updateWorkspace)
 
   const grouped = useMemo(() => {
@@ -72,22 +93,16 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
     })
   }
 
-  const resizeCleanupRef = useRef<(() => void) | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (resizeCleanupRef.current) resizeCleanupRef.current()
-    }
-  }, [])
-
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
+    e.stopPropagation()
     const startX = e.clientX
     const startWidth = width
+    setIsDraggingGrip(true)
     onResizeStart()
 
-    const onMouseMove = (e: MouseEvent) => {
-      const newWidth = Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, startWidth + e.clientX - startX))
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const newWidth = Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, startWidth + moveEvent.clientX - startX))
       onResize(newWidth)
     }
 
@@ -96,7 +111,7 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
       document.removeEventListener('mouseup', onMouseUp)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
-      resizeCleanupRef.current = null
+      setIsDraggingGrip(false)
       onResizeEnd()
     }
 
@@ -104,13 +119,6 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
     document.addEventListener('mouseup', onMouseUp)
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
-
-    resizeCleanupRef.current = () => {
-      document.removeEventListener('mousemove', onMouseMove)
-      document.removeEventListener('mouseup', onMouseUp)
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-    }
   }, [width, onResize, onResizeStart, onResizeEnd])
 
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -162,132 +170,160 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
   }, [])
 
   const handleEditKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      finishEdit()
-    } else if (e.key === 'Escape') {
-      setEditingId(null)
-    }
+    if (e.key === 'Enter') finishEdit()
+    else if (e.key === 'Escape') setEditingId(null)
   }
 
   const finishEdit = async () => {
     const id = editingId
     const name = editName.trim()
     setEditingId(null)
-    if (id && name) {
-      await renameWorkspace(id, name)
-    }
+    if (id && name) await renameWorkspace(id, name)
   }
 
-  // Width is driven by the --sidebar-width CSS var (set on .app-body from
-  // state, and written directly to the DOM during a resize drag). We
-  // deliberately do NOT set an inline width on the sidebar: an inline style
-  // would override the CSS var and freeze the live drag — the sidebar would
-  // only jump to the new width on mouse-up instead of tracking the cursor.
   return (
-    <div className={`sidebar${!open ? ' closed' : ''}`}>
-      {open && <div className="sidebar-resize-handle" onMouseDown={handleResizeMouseDown} />}
-      <div className="sidebar-header">
-        <div className="logo-wrapper">
-          <Logo size={26} />
-          <span className="sidebar-title">Alpha Workspace</span>
+    <div className={`aw-sidebar${!open ? ' closed' : ''}`}>
+      {open && (
+        <div
+          className={`aw-sidebar-grip${isDraggingGrip ? ' active' : ''}`}
+          onMouseDown={handleResizeMouseDown}
+          title="Drag to resize sidebar"
+        />
+      )}
+
+      {/* Header */}
+      <div className="aw-sidebar-head">
+        <div className="aw-sidebar-head-logo">
+          <Logo size={24} />
+          <span className="aw-sidebar-brand">Alpha Workspace</span>
         </div>
-        <button className="sidebar-toggle" onClick={onToggle} title={`Toggle sidebar (${isMac ? '⌃\\' : 'Ctrl+\\'})`}>
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <path d="M9 3L5 7l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <button
+          className="aw-sidebar-collapse-btn"
+          onClick={onToggle}
+          title={`Toggle sidebar (${isMac ? '⌃\\' : 'Ctrl+\\'})`}
+          aria-label="Collapse sidebar"
+        >
+          <SidebarToggleIcon />
         </button>
       </div>
-      <div className="sidebar-section-label">
+
+      {/* Section label */}
+      <div className="aw-sidebar-section">
         <span>Workspaces</span>
-        {workspaces.length > 0 && <span className="sidebar-count-badge">{workspaces.length}</span>}
+        {workspaces.length > 0 && (
+          <span className="aw-ws-count">{workspaces.length}</span>
+        )}
       </div>
-      <div className="sidebar-list">
+
+      {/* Workspace list */}
+      <div className="aw-ws-list">
         {Array.from(grouped.entries()).map(([group, items]) => (
           <div key={group || '__ungrouped'}>
             {group && (
-              <button
-                className="sidebar-group-toggle"
-                onClick={() => toggleGroup(group)}
-              >
-                <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style={{ transform: collapsedGroups.has(group) ? 'rotate(-90deg)' : 'none', transition: 'transform 0.15s' }}>
+              <button className="aw-group-row" onClick={() => toggleGroup(group)}>
+                <svg
+                  width="8" height="8" viewBox="0 0 8 8" fill="none"
+                  style={{
+                    transform: collapsedGroups.has(group) ? 'rotate(-90deg)' : 'none',
+                    transition: 'transform 0.15s'
+                  }}
+                >
                   <path d="M2 3l2 2 2-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span>{group}</span>
               </button>
             )}
-            {(group || !collapsedGroups.has(group)) && items.map((ws) => (
-          <div
-            key={ws.id}
-            className={`workspace-item${ws.id === activeWorkspaceId ? ' active' : ''}${ws.id === draggedItemId ? ' dragging' : ''}${dragOverItemId === ws.id ? ` drag-over-${dragOverPosition}` : ''}`}
-            onClick={() => onSelectWorkspace(ws.id)}
-            onDoubleClick={() => handleDoubleClick(ws)}
-            onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ wsId: ws.id, x: e.clientX, y: e.clientY }) }}
-            draggable
-            onDragStart={(e) => handleDragStart(e, ws.id)}
-            onDragOver={(e) => handleDragOver(e, ws.id)}
-            onDrop={(e) => handleDrop(e, ws.id)}
-            onDragEnd={handleDragEnd}
-          >
-            <span className="ws-icon">
-              <FolderIcon />
-            </span>
-            {editingId === ws.id ? (
-              <input
-                ref={editRef}
-                className="workspace-edit-input"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                onKeyDown={handleEditKeyDown}
-                onBlur={finishEdit}
-                onClick={(e) => e.stopPropagation()}
-              />
-            ) : (
-              <span className="name">{ws.name}</span>
-            )}
-            {ws.hasProjectPath && (
-              <button
-                className={`explorer-toggle-btn${explorerWorkspaceId === ws.id ? ' active' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onToggleExplorer(ws.id)
-                }}
-                title="Toggle File Explorer"
-                aria-label="Toggle File Explorer"
+
+            {(!group || !collapsedGroups.has(group)) && items.map((ws) => (
+              <div
+                key={ws.id}
+                className={[
+                  'aw-ws-card',
+                  ws.id === activeWorkspaceId ? 'active' : '',
+                  ws.id === draggedItemId ? 'dragging' : '',
+                  dragOverItemId === ws.id ? `drag-over-${dragOverPosition}` : ''
+                ].filter(Boolean).join(' ')}
+                onClick={() => onSelectWorkspace(ws.id)}
+                onDoubleClick={() => handleDoubleClick(ws)}
+                onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ wsId: ws.id, x: e.clientX, y: e.clientY }) }}
+                draggable
+                onDragStart={(e) => handleDragStart(e, ws.id)}
+                onDragOver={(e) => handleDragOver(e, ws.id)}
+                onDrop={(e) => handleDrop(e, ws.id)}
+                onDragEnd={handleDragEnd}
               >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                </svg>
-              </button>
-            )}
-            <button
-              className="delete-btn"
-              aria-label="Delete workspace"
-              onClick={(e) => { e.stopPropagation(); onDeleteWorkspace(ws.id) }}
-              title="Delete workspace"
-            >
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              </svg>
-            </button>
+                {/* Avatar */}
+                <div className="aw-ws-avatar">
+                  {ws.name.charAt(0).toUpperCase()}
+                </div>
+
+                {/* Name / edit */}
+                <div className="aw-ws-info">
+                  {editingId === ws.id ? (
+                    <input
+                      ref={editRef}
+                      className="aw-ws-edit-input"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onKeyDown={handleEditKeyDown}
+                      onBlur={finishEdit}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  ) : (
+                    <>
+                      <div className="aw-ws-name">{ws.name}</div>
+                      {ws.directory && (
+                        <div className="aw-ws-path">
+                          {ws.directory.split('/').slice(-2).join('/')}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="aw-ws-actions">
+                  {ws.hasProjectPath && (
+                    <button
+                      className={`aw-ws-action-btn explorer${explorerWorkspaceId === ws.id ? ' on' : ''}`}
+                      onClick={(e) => { e.stopPropagation(); onToggleExplorer(ws.id) }}
+                      title="Toggle File Explorer"
+                      aria-label="Toggle File Explorer"
+                    >
+                      <FolderOpenIcon />
+                    </button>
+                  )}
+                  <button
+                    className="aw-ws-action-btn danger"
+                    aria-label="Delete workspace"
+                    onClick={(e) => { e.stopPropagation(); onDeleteWorkspace(ws.id) }}
+                    title="Delete workspace"
+                  >
+                    <XIcon />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         ))}
-        </div>
-        ))}
+
         {workspaces.length === 0 && (
-          <div className="sidebar-empty">
-            No workspaces yet<br />Click <strong>+ New Workspace</strong> below
+          <div className="aw-ws-empty">
+            No workspaces yet<br />
+            Click <strong>New Workspace</strong> below
           </div>
         )}
       </div>
 
+      {/* Context menu */}
       {ctxMenu && (
         <div
-          className="explorer-context-menu"
+          className="aw-ctx-menu"
           style={{ left: ctxMenu.x, top: ctxMenu.y }}
           onMouseLeave={() => setCtxMenu(null)}
         >
           <button
-            className="explorer-context-item"
+            className="aw-ctx-item"
             onClick={() => {
               const ws = workspaces.find((w) => w.id === ctxMenu.wsId)
               setGroupInputWsId(ctxMenu.wsId)
@@ -295,10 +331,10 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
               setCtxMenu(null)
             }}
           >
-            Set Group...
+            Set Group…
           </button>
           <button
-            className="explorer-context-item"
+            className="aw-ctx-item"
             onClick={() => {
               updateWorkspace(ctxMenu.wsId, { group: undefined })
               setCtxMenu(null)
@@ -309,9 +345,10 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
         </div>
       )}
 
+      {/* Group input modal */}
       {groupInputWsId && (
-        <div className="explorer-context-menu" style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
-          <div style={{ padding: '6px 12px', color: 'var(--label-secondary)', fontSize: 'var(--text-caption)' }}>Group name:</div>
+        <div className="aw-ctx-menu" style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
+          <div style={{ padding: '6px 12px', color: 'var(--label-secondary)', fontSize: '12px' }}>Group name:</div>
           <input
             className="file-create-input"
             style={{ margin: '0 8px 8px', width: 'calc(100% - 16px)' }}
@@ -330,27 +367,25 @@ export default function WorkspaceSidebar({ open, onToggle, onNewWorkspace, onDel
         </div>
       )}
 
-      <div className="sidebar-bottom-bar">
+      {/* Footer */}
+      <div className="aw-sidebar-footer">
         <button
-          className="sidebar-new-btn"
+          className="aw-new-ws-btn"
           onClick={onNewWorkspace}
           title={`New workspace (${isMac ? '⌘N' : 'Ctrl+N'})`}
         >
-          <svg width="12" height="12" viewBox="0 0 11 11" fill="none">
-            <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+            <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
-          <span className="sidebar-new-btn-label">New Workspace</span>
+          <span className="aw-new-ws-btn-text">New Workspace</span>
         </button>
         <button
-          className="sidebar-settings-btn"
+          className="aw-settings-btn"
           onClick={onOpenSettings}
           title={`Settings (${isMac ? '⌘,' : 'Ctrl+,'})`}
           aria-label="Settings"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
+          <SettingsIcon />
         </button>
       </div>
     </div>

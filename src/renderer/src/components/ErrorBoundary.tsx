@@ -27,7 +27,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           <div className="error-boundary-icon">!</div>
           <h2>Something went wrong</h2>
           <p className="error-boundary-message">{this.state.error?.message}</p>
-          <button className="cyber-btn" onClick={() => this.setState({ hasError: false, error: null })}>
+          <button className="aw-cta-btn" onClick={() => this.setState({ hasError: false, error: null })}>
             Retry
           </button>
         </div>

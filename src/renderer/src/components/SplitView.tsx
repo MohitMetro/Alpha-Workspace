@@ -1,6 +1,8 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { LayoutNode, SplitNode, DropZone } from '../types'
 import { useWorkspaceStore } from '../store/workspaceStore'
+import { findPaneByTerminal } from '../store/layoutUtils'
 import TerminalPane from './TerminalPane'
 
 function getDropZone(cx: number, cy: number, w: number, h: number): DropZone {
@@ -58,7 +60,7 @@ function PaneDropTarget({
   return (
     <div
       ref={ref}
-      className="pane-drop-target"
+      className="aw-pane-drop"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -66,13 +68,13 @@ function PaneDropTarget({
       {children}
       {draggedTerminalId && (
         <div
-          className="pane-drop-catcher"
+          className="aw-pane-drop-catcher"
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         />
       )}
-      {showOverlay && <div className={`drop-overlay drop-${zone}`} />}
+      {showOverlay && <div className={`aw-drop-overlay aw-drop-${zone}`} />}
     </div>
   )
 }
@@ -98,8 +100,6 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
     const parent = gutter.parentElement
     if (!parent) return
 
-    // Grab the flex children on either side of the gutter so we can resize them
-    // directly during the drag instead of round-tripping through the store.
     const prevPane = gutter.previousElementSibling as HTMLElement | null
     const nextPane = gutter.nextElementSibling as HTMLElement | null
 
@@ -115,9 +115,6 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
       if (!draggingRef.current) return
       const pos = isHorizontal ? e.clientX - parentRect.left : e.clientY - parentRect.top
       const ratio = Math.max(0.1, Math.min(0.9, pos / totalSize))
-      // Write flex weights straight to the DOM during the drag. Committing to the
-      // store on every mousemove re-rendered the whole split tree (and every
-      // terminal in it) per frame, which is what made dragging feel laggy.
       moved = true
       pendingRatioRef.current = ratio
       if (prevPane) prevPane.style.flex = String(ratio)
@@ -131,7 +128,6 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
       document.removeEventListener('mouseup', onMouseUp)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
-      // Commit the final ratio once so the store stays the source of truth.
       if (moved) setSplitWeight(splitNode.id, pendingRatioRef.current)
       cleanupRef.current = null
     }
@@ -152,57 +148,44 @@ function SplitGutter({ splitNode }: { splitNode: SplitNode }) {
   return (
     <div
       ref={gutterRef}
-      className={`split-gutter${dragging ? ' dragging' : ''}`}
+      className={`aw-gutter${dragging ? ' active' : ''}`}
       onMouseDown={handleMouseDown}
     />
   )
-}
-
-function findPaneId(layout: LayoutNode, terminalId: string): string | null {
-  if (layout.type === 'pane') return layout.terminalId === terminalId ? layout.id : null
-  return findPaneId(layout.children[0], terminalId) || findPaneId(layout.children[1], terminalId)
 }
 
 function isSplitLayout(node: LayoutNode | undefined): boolean {
   return node?.type === 'split'
 }
 
-function countPanes(node: LayoutNode): number {
-  if (node.type === 'pane') return 1
-  return countPanes(node.children[0]) + countPanes(node.children[1])
-}
-
 const EXPAND_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-    <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
 
 const RESTORE_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-    <rect x="1" y="1" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
-    <rect x="7" y="1" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
-    <rect x="1" y="7" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
-    <rect x="7" y="7" width="4" height="4" rx="0.5" stroke="currentColor" strokeWidth="1" />
+    <rect x="1.5" y="1.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+    <rect x="6.5" y="1.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+    <rect x="1.5" y="6.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+    <rect x="6.5" y="6.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
   </svg>
 )
 
 const CLOSE_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
   </svg>
 )
 
 function PaneToolbar({
-  termName,
   onClose,
   onExpand,
   expandIcon,
   expandTitle,
-  terminalId,
-  children,
 }: {
-  termName: string
+  termName?: string
   onClose: () => void
   onExpand: () => void
   expandIcon: React.ReactNode
@@ -210,97 +193,74 @@ function PaneToolbar({
   terminalId?: string
   children?: React.ReactNode
 }) {
-  const setDraggedTerminal = useWorkspaceStore((s) => s.setDraggedTerminal)
-
-  const handleDragStart = (e: React.DragEvent) => {
-    if (!terminalId) return
-    e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('text/plain', terminalId)
-    // Defer the state update so the browser locks in the native drag operation
-    // (and drag image) before the drop-catcher overlay mounts. Setting it
-    // synchronously covers the source node mid-dragstart and cancels the drag.
-    setTimeout(() => setDraggedTerminal(terminalId), 0)
-  }
-
-  const handleDragEnd = () => {
-    setDraggedTerminal(null)
-  }
-
   return (
-    <div
-      className="pane-toolbar"
-      draggable={!!terminalId}
-      onDragStart={terminalId ? handleDragStart : undefined}
-      onDragEnd={terminalId ? handleDragEnd : undefined}
-    >
-      <span className="pane-badge" style={{ background: 'var(--accent)' }} />
-      {termName ? <span className="pane-toolbar-label">{termName}</span> : null}
-      {children}
-      <div className="pane-toolbar-actions">
-        <button className="pane-btn pane-expand-btn" onClick={onExpand} title={expandTitle}>
-          {expandIcon}
-        </button>
-        <button className="pane-btn pane-close-btn" onClick={onClose} title="Close terminal pane">
-          {CLOSE_ICON}
-        </button>
-      </div>
+    <div className="aw-pane-actions">
+      <button className="aw-pane-btn expand" onClick={onExpand} title={expandTitle}>
+        {expandIcon}
+      </button>
+      <button className="aw-pane-btn close" onClick={onClose} title="Close terminal pane">
+        {CLOSE_ICON}
+      </button>
     </div>
   )
 }
 
-function PaneStatusBar({ terminalId, paneCount }: { terminalId: string; paneCount: number }) {
+function PaneStatusBar({ terminalId }: { terminalId: string }) {
   const terminals = useWorkspaceStore((s) => s.terminals)
   const allWorkspaces = useWorkspaceStore((s) => s.workspaces)
   const term = terminals.find((t) => t.id === terminalId)
   const ws = allWorkspaces.find((w) => w.id === term?.workspaceId)
   const cwd = term?.cwd
-  const displayCwd = cwd ? (cwd.length > 20 ? '...' + cwd.slice(-18) : cwd) : null
+  const displayCwd = cwd ? (cwd.length > 22 ? '...' + cwd.slice(-20) : cwd) : null
 
   const [gitBranch, setGitBranch] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!ws?.path) { setGitBranch(null); return }
+    if (!ws?.directory) { setGitBranch(null); return }
     let cancelled = false
-    window.electronAPI.git.branch(ws.path).then((branch) => {
+    window.electronAPI.git.branch(ws.directory).then((branch) => {
       if (!cancelled) setGitBranch(branch)
     })
     return () => { cancelled = true }
-  }, [ws?.path])
+  }, [ws?.directory])
 
   return (
-    <div className="pane-statusbar">
-      <span className="pane-status-badge" style={{ background: 'var(--accent)' }} />
-      {gitBranch && <span className="pane-status-git">{gitBranch}</span>}
-      {displayCwd && <span className="pane-status-text" title={cwd}>{displayCwd}</span>}
-      {!displayCwd && !gitBranch && <span className="pane-status-text">bash</span>}
-      <span className="pane-status-spacer" />
-      <span className="pane-status-count">{paneCount} pane{paneCount !== 1 ? 's' : ''}</span>
+    <div className="aw-pane-status">
+      <span className="aw-pane-status-dot" style={{ background: 'var(--accent)' }} />
+      {gitBranch && <span className="aw-pane-status-git">{gitBranch}</span>}
+      {displayCwd && <span className="aw-pane-status-text" title={cwd}>{displayCwd}</span>}
+      {!displayCwd && !gitBranch && <span className="aw-pane-status-text">bash</span>}
+      <span className="aw-pane-status-spacer" />
     </div>
   )
 }
 
 function ExpandedTerminal({
   expandedTerminalId,
+  onRestoreExpanded,
   onCloseExpanded,
+  resizeKey,
 }: {
   expandedTerminalId: string
+  onRestoreExpanded: () => void
   onCloseExpanded: () => void
+  resizeKey: number
 }) {
   const term = useWorkspaceStore((s) => s.terminals.find((t) => t.id === expandedTerminalId))
 
   return (
-    <div className="split-view">
-      <div className="pane-fullscreen expanded">
-        <div className="pane-container focused">
+    <div className="aw-split-view">
+      <div className="aw-pane-fullscreen">
+        <div className="aw-pane focused">
           <PaneToolbar
             termName={term?.name ?? 'Terminal'}
             onClose={onCloseExpanded}
-            onExpand={onCloseExpanded}
+            onExpand={onRestoreExpanded}
             expandIcon={RESTORE_ICON}
             expandTitle="Restore split view"
           />
-          <div className="pane-terminal">
-            <TerminalPane terminalId={expandedTerminalId} visible={true} />
+          <div className="aw-pane-term">
+            <TerminalPane terminalId={expandedTerminalId} visible={true} resizeKey={resizeKey} />
           </div>
         </div>
       </div>
@@ -308,25 +268,30 @@ function ExpandedTerminal({
   )
 }
 
-function SplitPane({ node, expandedTerminalId, onExpand }: {
+function SplitPane({ node, expandedTerminalId, onExpand, resizeKey }: {
   node: LayoutNode
   expandedTerminalId: string | null
   onExpand: (id: string | null) => void
+  resizeKey: number
 }) {
-  const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
-  const closePaneById = useWorkspaceStore((s) => s.closePaneById)
-  const terminals = useWorkspaceStore((s) => s.terminals)
+  const { focusedTerminalId, closePaneById, terminals } = useWorkspaceStore(
+    useShallow((s) => ({
+      focusedTerminalId: s.focusedTerminalId,
+      closePaneById: s.closePaneById,
+      terminals: s.terminals
+    }))
+  )
 
   if (node.type === 'split') {
     const w = node.weights[0]
     return (
-      <div className={`split-${node.dir}`} key={node.id}>
+      <div className={`aw-split-${node.dir}`} key={node.id}>
         <div style={{ display: 'flex', flex: w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-          <SplitPane key={node.children[0].id} node={node.children[0]} expandedTerminalId={expandedTerminalId} onExpand={onExpand} />
+          <SplitPane key={node.children[0].id} node={node.children[0]} expandedTerminalId={expandedTerminalId} onExpand={onExpand} resizeKey={resizeKey} />
         </div>
         <SplitGutter splitNode={node} />
         <div style={{ display: 'flex', flex: 1 - w, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-          <SplitPane key={node.children[1].id} node={node.children[1]} expandedTerminalId={expandedTerminalId} onExpand={onExpand} />
+          <SplitPane key={node.children[1].id} node={node.children[1]} expandedTerminalId={expandedTerminalId} onExpand={onExpand} resizeKey={resizeKey} />
         </div>
       </div>
     )
@@ -337,7 +302,7 @@ function SplitPane({ node, expandedTerminalId, onExpand }: {
 
   return (
     <PaneDropTarget paneId={node.id} terminalId={node.terminalId}>
-      <div className={`pane-container${isFocused ? ' focused' : ''}`}>
+      <div className={`aw-pane${isFocused ? ' focused' : ''}`}>
         <PaneToolbar
           termName={term?.name ?? 'Terminal'}
           terminalId={node.terminalId}
@@ -346,10 +311,10 @@ function SplitPane({ node, expandedTerminalId, onExpand }: {
           expandIcon={EXPAND_ICON}
           expandTitle="Expand to fullscreen"
         />
-        <div className="pane-terminal">
-          <TerminalPane terminalId={node.terminalId} visible={isFocused} />
+        <div className="aw-pane-term">
+          <TerminalPane terminalId={node.terminalId} visible={isFocused} resizeKey={resizeKey} />
         </div>
-        <PaneStatusBar terminalId={node.terminalId} paneCount={1} />
+        <PaneStatusBar terminalId={node.terminalId} />
       </div>
     </PaneDropTarget>
   )
@@ -360,12 +325,30 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
   const allTerminals = useWorkspaceStore((s) => s.terminals)
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
   const closePaneById = useWorkspaceStore((s) => s.closePaneById)
+  const addTerminal = useWorkspaceStore((s) => s.addTerminal)
   const [expandedTerminalId, setExpandedTerminalId] = useState<string | null>(null)
+  const [resizeKey, setResizeKey] = useState(0)
+  const rafRef = useRef(0)
+  const roRef = useRef<ResizeObserver | null>(null)
+
+  const observeRef = useCallback((el: HTMLDivElement | null) => {
+    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0 }
+    roRef.current?.disconnect()
+    roRef.current = null
+    if (!el) return
+    const ro = new ResizeObserver(() => {
+      if (rafRef.current) return
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0
+        setResizeKey((k) => k + 1)
+      })
+    })
+    ro.observe(el)
+    roRef.current = ro
+  }, [])
 
   const wsTerminals = allTerminals.filter((t) => t.workspaceId === workspaceId)
 
-  // When expanded, keep the expanded terminal in sync with the focused terminal
-  // so that switching via the main tab bar works.
   useEffect(() => {
     if (expandedTerminalId && focusedTerminalId && focusedTerminalId !== expandedTerminalId && wsTerminals.some((t) => t.id === focusedTerminalId)) {
       setExpandedTerminalId(focusedTerminalId)
@@ -374,9 +357,12 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
 
   if (wsTerminals.length === 0) {
     return (
-      <div className="empty-state">
-        <div className="icon">&gt;_</div>
-        <p>No terminals open</p>
+      <div className="aw-empty">
+        <div className="aw-empty-icon">&gt;_</div>
+        <p className="aw-empty-sub">No terminals open in this workspace</p>
+        <button className="aw-empty-btn" onClick={() => addTerminal(workspaceId)}>
+          + New Terminal
+        </button>
       </div>
     )
   }
@@ -384,34 +370,39 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
   const isSplit = isSplitLayout(layout)
 
   if (expandedTerminalId && wsTerminals.some((t) => t.id === expandedTerminalId)) {
+    const handleRestoreExpanded = () => {
+      setExpandedTerminalId(null)
+    }
     const handleCloseExpanded = () => {
-      const paneId = layout ? findPaneId(layout, expandedTerminalId) : null
+      const paneId = layout ? findPaneByTerminal(layout, expandedTerminalId) : null
       if (paneId) closePaneById(paneId)
       setExpandedTerminalId(null)
     }
     return (
       <ExpandedTerminal
         expandedTerminalId={expandedTerminalId}
+        onRestoreExpanded={handleRestoreExpanded}
         onCloseExpanded={handleCloseExpanded}
+        resizeKey={resizeKey}
       />
     )
   }
 
   if (isSplit) {
     return (
-      <div className="split-view">
-        <SplitPane node={layout!} expandedTerminalId={expandedTerminalId} onExpand={setExpandedTerminalId} />
+      <div ref={observeRef} className="aw-split-view">
+        <SplitPane node={layout!} expandedTerminalId={expandedTerminalId} onExpand={setExpandedTerminalId} resizeKey={resizeKey} />
       </div>
     )
   }
 
   return (
-    <div className="split-view">
+    <div ref={observeRef} className="aw-split-view">
       {wsTerminals.map((t) => {
         const isVisible = t.id === focusedTerminalId
-        const paneId = layout ? findPaneId(layout, t.id) : null
+        const paneId = layout ? findPaneByTerminal(layout, t.id) : null
         const content = (
-          <div className={`pane-container${isVisible ? ' focused' : ''}`}>
+          <div className={`aw-pane${isVisible ? ' focused' : ''}`}>
             <PaneToolbar
               termName={t.name}
               terminalId={t.id}
@@ -420,16 +411,16 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
               expandIcon={EXPAND_ICON}
               expandTitle="Expand to fullscreen"
             />
-            <div className="pane-terminal">
-              <TerminalPane terminalId={t.id} visible={isVisible} />
+            <div className="aw-pane-term">
+              <TerminalPane terminalId={t.id} visible={isVisible} resizeKey={resizeKey} />
             </div>
-            <PaneStatusBar terminalId={t.id} paneCount={layout ? countPanes(layout) : 1} />
+            <PaneStatusBar terminalId={t.id} />
           </div>
         )
         return (
           <div
             key={t.id}
-            className="pane-fullscreen"
+            className="aw-pane-fullscreen"
             style={{
               opacity: isVisible ? 1 : 0,
               pointerEvents: isVisible ? 'auto' : 'none',

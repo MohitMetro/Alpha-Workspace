@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef, createContext, useContext } from 'react'
+import { genId } from '../store/layoutUtils'
 
 interface Toast {
   id: string
@@ -30,7 +31,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
 
   const addToast = useCallback((message: string, type: Toast['type'] = 'info') => {
-    const id = Math.random().toString(36).substring(2, 8)
+    const id = genId()
     setToasts((prev) => [...prev, { id, message, type }])
   }, [])
 
