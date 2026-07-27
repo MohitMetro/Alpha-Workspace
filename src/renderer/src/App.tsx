@@ -46,10 +46,9 @@ function AppContent() {
     loadWorkspaces()
   }, [loadWorkspaces])
 
-  // Keep the open file explorer following the active workspace.
   useEffect(() => {
     if (explorerWorkspaceId) setExplorerWorkspaceId(activeWorkspaceId)
-  }, [activeWorkspaceId])
+  }, [activeWorkspaceId, explorerWorkspaceId])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -100,11 +99,6 @@ function AppContent() {
     return () => document.removeEventListener('keydown', handler)
   }, [activeWorkspaceId, addTerminal])
 
-  // During an active drag, write the width straight to the DOM (the CSS var
-  // the sidebar reads) instead of going through React state. This avoids
-  // re-rendering the entire app tree — and a synchronous localStorage write —
-  // on every mousemove, which is what made resizing feel laggy. State and
-  // persistence are committed once when the drag ends.
   const handleSidebarResize = useCallback((width: number) => {
     pendingSidebarWidthRef.current = width
     appBodyRef.current?.style.setProperty('--sidebar-width', `${width}px`)
@@ -207,140 +201,137 @@ function AppContent() {
     setConfirmDelete(null)
   }
 
+  const handleToggleSidebar = () => setSidebarOpen((v) => !v)
+
   return (
     <>
-      <div className="app-layout">
-        <TitleBar />
-        <div ref={appBodyRef} className="app-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
-            <WorkspaceSidebar
-              open={sidebarOpen}
-              onToggle={() => setSidebarOpen((v) => !v)}
-              onNewWorkspace={() => setShowCreateForm(true)}
-              onDeleteWorkspace={handleRequestDelete}
-              onOpenSettings={() => setShowSettings(true)}
-              width={sidebarWidth}
-              onResize={handleSidebarResize}
-              onResizeStart={handleSidebarResizeStart}
-              onResizeEnd={handleSidebarResizeEnd}
-              explorerWorkspaceId={explorerWorkspaceId}
-              onToggleExplorer={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((cur) => (cur === id ? null : id)) }}
-              onSelectWorkspace={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((prev) => prev ? id : prev) }}
-            />
-            <button className={`sidebar-collapsed-bar${!sidebarOpen ? ' visible' : ''}`} onClick={() => setSidebarOpen(true)} title="Show sidebar" aria-label="Show sidebar">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <div className={`explorer-container${explorerWs ? ' open' : ''}`}>
-              {explorerWs && (
-                <FileExplorer
-                  key={explorerWorkspaceId}
-                  workspaceId={explorerWs.id}
-                  workspaceName={explorerWs.name}
-                  directory={explorerWs.directory}
-                  onClose={() => setExplorerWorkspaceId(null)}
-                />
-              )}
-            </div>
-            <div className={`main-area${sidebarOpen ? '' : ' expanded'}`}>
-              {showCreateForm ? (
-                <div className="empty-state">
-                  <div className="create-card" style={{ zIndex: 1 }}>
-                    <div className="create-card-header">
-                      <div className="create-card-icon">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                          <line x1="12" y1="11" x2="12" y2="17" />
-                          <line x1="9" y1="14" x2="15" y2="14" />
-                        </svg>
-                      </div>
-                      <h2>New Workspace</h2>
-                      <p>Give your workspace a name and an optional project directory to set up the environment.</p>
+      <div className="aw-app">
+        <TitleBar sidebarOpen={sidebarOpen} onToggleSidebar={handleToggleSidebar} />
+        <div ref={appBodyRef} className="aw-body" style={{ '--sidebar-width': `${sidebarWidth}px` } as React.CSSProperties} data-resizing={isResizing || undefined}>
+          <WorkspaceSidebar
+            open={sidebarOpen}
+            onToggle={handleToggleSidebar}
+            onNewWorkspace={() => setShowCreateForm(true)}
+            onDeleteWorkspace={handleRequestDelete}
+            onOpenSettings={() => setShowSettings(true)}
+            width={sidebarWidth}
+            onResize={handleSidebarResize}
+            onResizeStart={handleSidebarResizeStart}
+            onResizeEnd={handleSidebarResizeEnd}
+            explorerWorkspaceId={explorerWorkspaceId}
+            onToggleExplorer={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((cur) => (cur === id ? null : id)) }}
+            onSelectWorkspace={(id) => { setActiveWorkspace(id); setExplorerWorkspaceId((prev) => prev ? id : prev) }}
+          />
+          <div className={`aw-explorer-wrap${explorerWs ? ' open' : ''}`}>
+            {explorerWs && (
+              <FileExplorer
+                key={explorerWorkspaceId}
+                workspaceId={explorerWs.id}
+                workspaceName={explorerWs.name}
+                directory={explorerWs.directory}
+                onClose={() => setExplorerWorkspaceId(null)}
+              />
+            )}
+          </div>
+          <div className={`aw-main${sidebarOpen ? '' : ' expanded'}`}>
+            {showCreateForm ? (
+              <div className="aw-empty">
+                <div className="aw-create-card">
+                  <div className="aw-create-card-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                      <line x1="12" y1="11" x2="12" y2="17" />
+                      <line x1="9" y1="14" x2="15" y2="14" />
+                    </svg>
+                  </div>
+                  <h2>New Workspace</h2>
+                  <p className="aw-create-card-desc">Give your workspace a name and optional project folder to set up your environment.</p>
+                  <form id="create-workspace-form" onSubmit={handleCreate}>
+                    <div className="aw-form-field">
+                      <span className="aw-form-label">Workspace Name</span>
+                      <input
+                        autoFocus
+                        className="aw-form-input"
+                        value={newName}
+                        onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
+                        placeholder="e.g. Frontend App"
+                      />
                     </div>
-                    <form id="create-workspace-form" className="create-form" onSubmit={handleCreate}>
-                      <div className="create-form-field">
-                        <span className="create-form-label">Workspace Name</span>
+                    <div className="aw-form-field">
+                      <span className="aw-form-label">Project Path</span>
+                      <div className="aw-form-row">
                         <input
-                          autoFocus
-                          className="create-form-input"
-                          value={newName}
-                          onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
-                          placeholder="e.g. My Project"
+                          className="aw-form-input"
+                          value={newPath}
+                          onChange={(e) => setNewPath(e.target.value)}
+                          placeholder="Choose folder path (optional)"
                         />
+                        <button type="button" className="aw-browse-btn" onClick={handleBrowse}>
+                          Browse
+                        </button>
                       </div>
-                      <div className="create-form-field">
-                        <span className="create-form-label">Project Path</span>
-                        <div className="create-path-row">
-                          <input
-                            className="create-form-input create-path-input"
-                            value={newPath}
-                            onChange={(e) => setNewPath(e.target.value)}
-                            placeholder="Choose a folder (optional)"
-                          />
-                          <button type="button" className="create-browse-btn" onClick={handleBrowse}>
-                            Browse
-                          </button>
-                        </div>
-                      </div>
-                      {createError && <div className="create-error">{createError}</div>}
-                    </form>
-                    <div className="create-actions">
-                      <button type="button" className="create-cancel-btn" onClick={handleCancelCreate}>
-                        Cancel
-                      </button>
-                      <button type="submit" form="create-workspace-form" className="create-btn" disabled={!newName.trim()}>
-                        Create Workspace
-                      </button>
                     </div>
+                    {createError && <div className="aw-form-error">{createError}</div>}
+                  </form>
+                  <div className="aw-form-actions">
+                    <button type="button" className="aw-form-cancel" onClick={handleCancelCreate}>
+                      Cancel
+                    </button>
+                    <button type="submit" form="create-workspace-form" className="aw-form-submit" disabled={!newName.trim()}>
+                      Create Workspace
+                    </button>
                   </div>
                 </div>
-              ) : !activeWorkspace ? (
-                <div className="empty-state">
-                  <div className="welcome-logo" style={{ zIndex: 1 }}>
-                    <Logo size={64} />
-                  </div>
-                  <h2 style={{ zIndex: 1 }}>Alpha Workspace</h2>
-                  <p className="empty-subtitle" style={{ zIndex: 1 }}>A next-gen terminal workspace manager.<br />Create your first workspace to get started.</p>
-                  <p className="empty-credit" style={{ zIndex: 1 }}>Created By Depender</p>
-                  <button className="cyber-btn" onClick={() => setShowCreateForm(true)} style={{ zIndex: 1 }}>Create Workspace</button>
+              </div>
+            ) : !activeWorkspace ? (
+              <div className="aw-empty">
+                <div className="aw-empty-logo">
+                  <Logo size={68} />
                 </div>
-              ) : !hasLayout ? (
-                <div className="empty-state">
-                  <div className="icon" style={{ zIndex: 1 }}>&gt;_</div>
-                  <h2 style={{ zIndex: 1 }}>{activeWorkspace.name}</h2>
-                  <p className="empty-subtitle" style={{ zIndex: 1 }}>No terminals open yet.<br />Open one to start working.</p>
-                  <button className="cyber-btn" onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)} style={{ zIndex: 1 }}>
-                    Open Terminal
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <TerminalTabs />
-                  <SplitView workspaceId={activeWorkspaceId!} />
-                </>
-              )}
-            </div>
+                <h1 className="aw-empty-title">Alpha Workspace</h1>
+                <p className="aw-empty-sub">A high-performance terminal workspace manager.<br />Create a workspace to begin.</p>
+                <p className="aw-empty-credit">Created By Depender</p>
+                <button className="aw-cta-btn" onClick={() => setShowCreateForm(true)}>
+                  Create Workspace
+                </button>
+              </div>
+            ) : !hasLayout ? (
+              <div className="aw-empty">
+                <div className="aw-empty-icon">&gt;_</div>
+                <h1 className="aw-empty-title">{activeWorkspace.name}</h1>
+                <p className="aw-empty-sub">No active terminals.<br />Launch a terminal tab to begin.</p>
+                <button className="aw-ghost-btn" onClick={() => activeWorkspaceId && addTerminal(activeWorkspaceId)}>
+                  Open Terminal
+                </button>
+              </div>
+            ) : (
+              <>
+                <TerminalTabs sidebarOpen={sidebarOpen} onToggleSidebar={handleToggleSidebar} />
+                <SplitView workspaceId={activeWorkspaceId!} />
+              </>
+            )}
           </div>
         </div>
-        {loading && (
-          <div className="loading-overlay">
-            <div className="loading-spinner" />
-          </div>
-        )}
-        <ConfirmDialog
-          open={!!confirmDelete}
-          title="Delete Workspace"
-          message={`Are you sure you want to delete "${workspaces.find((w) => w.id === confirmDelete)?.name ?? ''}"? This action cannot be undone.`}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setConfirmDelete(null)}
-        />
-        <SettingsDialog 
-          open={showSettings} 
-          onClose={() => setShowSettings(false)} 
-        />
-      </>
-    )
-  }
+      </div>
+      {loading && (
+        <div className="loading-overlay">
+          <div className="loading-spinner" />
+        </div>
+      )}
+      <ConfirmDialog
+        open={!!confirmDelete}
+        title="Delete Workspace"
+        message={`Are you sure you want to delete "${workspaces.find((w) => w.id === confirmDelete)?.name ?? ''}"? This action cannot be undone.`}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
+      <SettingsDialog 
+        open={showSettings} 
+        onClose={() => setShowSettings(false)} 
+      />
+    </>
+  )
+}
 
 export default function App() {
   return (
