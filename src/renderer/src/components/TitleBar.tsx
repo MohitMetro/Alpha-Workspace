@@ -19,18 +19,18 @@ export default function TitleBar() {
 
       <div className="aw-titlebar-winctl">
         <button className="aw-winbtn" onClick={handleMinimize} aria-label="Minimize">
-          <svg width="10" height="1" viewBox="0 0 10 1">
-            <rect width="10" height="1" rx="0.5" fill="currentColor" />
+          <svg width="10" height="2" viewBox="0 0 10 2">
+            <rect width="10" height="2" rx="0" fill="currentColor" />
           </svg>
         </button>
         <button className="aw-winbtn" onClick={handleMaximize} aria-label="Maximize">
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <rect x="1" y="1" width="8" height="8" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="0.9" y="0.9" width="8.2" height="8.2" rx="0" stroke="currentColor" strokeWidth="1.8" />
           </svg>
         </button>
         <button className="aw-winbtn close" onClick={handleClose} aria-label="Close">
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+            <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
           </svg>
         </button>
       </div>

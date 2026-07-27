@@ -160,22 +160,22 @@ function isSplitLayout(node: LayoutNode | undefined): boolean {
 
 const EXPAND_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-    <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M2 5V2h3M10 7v3H7M2 7v3h3M10 5V2H7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" strokeLinejoin="miter" />
   </svg>
 )
 
 const RESTORE_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-    <rect x="1.5" y="1.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
-    <rect x="6.5" y="1.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
-    <rect x="1.5" y="6.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
-    <rect x="6.5" y="6.5" width="4" height="4" rx="0.8" stroke="currentColor" strokeWidth="1.2" />
+    <rect x="1.5" y="1.5" width="4" height="4" rx="0" stroke="currentColor" strokeWidth="1.8" />
+    <rect x="6.5" y="1.5" width="4" height="4" rx="0" stroke="currentColor" strokeWidth="1.8" />
+    <rect x="1.5" y="6.5" width="4" height="4" rx="0" stroke="currentColor" strokeWidth="1.8" />
+    <rect x="6.5" y="6.5" width="4" height="4" rx="0" stroke="currentColor" strokeWidth="1.8" />
   </svg>
 )
 
 const CLOSE_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
   </svg>
 )
 

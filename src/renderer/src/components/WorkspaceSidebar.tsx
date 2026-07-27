@@ -46,7 +46,7 @@ const FolderOpenIcon = () => (
 
 const XIcon = () => (
   <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-    <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
   </svg>
 )
 

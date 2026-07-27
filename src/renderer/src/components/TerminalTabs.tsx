@@ -147,7 +147,7 @@ export default function TerminalTabs() {
               onClick={(e) => { e.stopPropagation(); removeTerminal(t.id) }}
             >
               <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
-                <path d="M2 2l5 5M7 2l-5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M2 2l5 5M7 2l-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
               </svg>
             </button>
           </div>
