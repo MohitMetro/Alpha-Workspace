@@ -264,6 +264,9 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
       if (cached.term.options.fontSize !== settings.fontSize) {
         cached.term.options.fontSize = settings.fontSize
       }
+      if (cached.term.options.cursorStyle !== settings.cursorStyle) {
+        cached.term.options.cursorStyle = settings.cursorStyle
+      }
       cached.term.options.theme = XTERM_THEMES[settings.theme]
       
       requestAnimationFrame(() => {
@@ -272,7 +275,7 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
         }
       })
     }
-  }, [settings.theme, settings.fontSize, terminalId])
+  }, [settings.theme, settings.fontSize, settings.cursorStyle, terminalId])
 
   useEffect(() => {
     if (focusedTerminalId === terminalId) {

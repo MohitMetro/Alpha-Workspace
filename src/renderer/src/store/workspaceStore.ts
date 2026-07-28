@@ -54,7 +54,7 @@ interface WorkspaceState {
 const SETTINGS_KEY = 'alpha-workspace-settings'
 const ACTIVE_WS_KEY = 'alpha-active-workspace'
 const WORKSPACE_ORDER_KEY = 'alpha-workspace-order'
-const defaultSettings: Settings = { theme: DEFAULT_THEME, fontSize: DEFAULT_FONT_SIZE, cursorStyle: 'block', profiles: [], opacity: 100 }
+const defaultSettings: Settings = { theme: DEFAULT_THEME, fontSize: DEFAULT_FONT_SIZE, cursorStyle: 'block', profiles: [], opacity: 100, hideTabBar: false }
 
 function sanitizeSettings(raw: unknown): Settings {
   const clean: Settings = { ...defaultSettings }
@@ -79,6 +79,9 @@ function sanitizeSettings(raw: unknown): Settings {
     const op = Number(r.opacity)
     if (Number.isFinite(op)) {
       clean.opacity = Math.min(100, Math.max(50, op))
+    }
+    if (typeof r.hideTabBar === 'boolean') {
+      clean.hideTabBar = r.hideTabBar
     }
   }
   return clean

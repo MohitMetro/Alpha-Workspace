@@ -179,11 +179,19 @@ const CLOSE_ICON = (
   </svg>
 )
 
+const PLUS_ICON = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+)
+
 function PaneToolbar({
   onClose,
   onExpand,
   expandIcon,
   expandTitle,
+  terminalId,
+  termName,
 }: {
   termName?: string
   onClose: () => void
@@ -193,8 +201,36 @@ function PaneToolbar({
   terminalId?: string
   children?: React.ReactNode
 }) {
+  const setDraggedTerminal = useWorkspaceStore((s) => s.setDraggedTerminal)
+  const addTerminal = useWorkspaceStore((s) => s.addTerminal)
+  const terminals = useWorkspaceStore((s) => s.terminals)
+  const hideTabBar = useWorkspaceStore((s) => s.settings.hideTabBar)
+  const term = terminalId ? terminals.find((t) => t.id === terminalId) : null
+  const workspaceId = term?.workspaceId ?? ''
+
+  const handleDragStart = (e: React.DragEvent) => {
+    if (!terminalId) return
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', terminalId)
+    setTimeout(() => setDraggedTerminal(terminalId), 0)
+  }
+
+  const handleDragEnd = () => {
+    setDraggedTerminal(null)
+  }
+
   return (
-    <div className="aw-pane-actions">
+    <div
+      className="aw-pane-actions"
+      draggable={!!terminalId}
+      onDragStart={terminalId ? handleDragStart : undefined}
+      onDragEnd={terminalId ? handleDragEnd : undefined}
+    >
+      {hideTabBar && (
+        <button className="aw-pane-btn add" onClick={() => addTerminal(workspaceId)} title="New terminal (Ctrl+`)">
+          {PLUS_ICON}
+        </button>
+      )}
       <button className="aw-pane-btn expand" onClick={onExpand} title={expandTitle}>
         {expandIcon}
       </button>
@@ -312,6 +348,18 @@ function SplitPane({ node, expandedTerminalId, onExpand, resizeKey }: {
           expandTitle="Expand to fullscreen"
         />
         <div className="aw-pane-term">
+          {node.terminalId && (
+            <div
+              className="aw-pane-term-drag-handle"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'move'
+                e.dataTransfer.setData('text/plain', node.terminalId)
+                setTimeout(() => useWorkspaceStore.getState().setDraggedTerminal(node.terminalId), 0)
+              }}
+              onDragEnd={() => useWorkspaceStore.getState().setDraggedTerminal(null)}
+            />
+          )}
           <TerminalPane terminalId={node.terminalId} visible={isFocused} resizeKey={resizeKey} />
         </div>
         <PaneStatusBar terminalId={node.terminalId} />
@@ -412,6 +460,16 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
               expandTitle="Expand to fullscreen"
             />
             <div className="aw-pane-term">
+              <div
+                className="aw-pane-term-drag-handle"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', t.id)
+                  setTimeout(() => useWorkspaceStore.getState().setDraggedTerminal(t.id), 0)
+                }}
+                onDragEnd={() => useWorkspaceStore.getState().setDraggedTerminal(null)}
+              />
               <TerminalPane terminalId={t.id} visible={isVisible} resizeKey={resizeKey} />
             </div>
             <PaneStatusBar terminalId={t.id} />

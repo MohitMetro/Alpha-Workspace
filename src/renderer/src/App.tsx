@@ -308,12 +308,15 @@ function AppContent() {
               </div>
             ) : (
               <>
-                <TerminalTabs />
+                {!settings.hideTabBar && <TerminalTabs />}
                 {!hasLayout ? (
                   <div className="aw-empty">
                     <div className="aw-empty-icon">&gt;_</div>
                     <h1 className="aw-empty-title">{activeWorkspace.name}</h1>
-                    <p className="aw-empty-sub">No active terminals.<br />Click the + button to open a terminal.</p>
+                    <p className="aw-empty-sub">No active terminals.</p>
+                    <button className="aw-empty-btn" onClick={() => addTerminal(activeWorkspaceId!)}>
+                      + New Terminal
+                    </button>
                   </div>
                 ) : (
                   <SplitView workspaceId={activeWorkspaceId!} />

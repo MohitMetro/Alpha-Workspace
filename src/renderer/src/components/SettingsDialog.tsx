@@ -126,14 +126,8 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
     const startX = e.clientX
     const startY = e.clientY
-
-    const dialogRect = dialog.getBoundingClientRect()
-    const overlay = dialog.parentElement as HTMLElement | null
-    const overlayRect = overlay?.getBoundingClientRect()
-    const origLeft = dialogRect.left - (overlayRect?.left ?? 0)
-    const origTop = dialogRect.top - (overlayRect?.top ?? 0)
-
-    let dragging = false
+    let rafId = 0
+    let committed = false
 
     document.body.style.cursor = 'grabbing'
     document.body.style.userSelect = 'none'
@@ -141,19 +135,32 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     const onMouseMove = (e: MouseEvent) => {
       const dx = e.clientX - startX
       const dy = e.clientY - startY
-      if (!dragging && Math.abs(dx) < 4 && Math.abs(dy) < 4) return
-      if (!dragging) {
-        dragging = true
-        dialog.style.left = `${origLeft}px`
-        dialog.style.top = `${origTop}px`
+      if (!committed && Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+      if (!committed) {
+        committed = true
+        const rect = dialog.getBoundingClientRect()
+        const parentRect = (dialog.parentElement as HTMLElement).getBoundingClientRect()
+        dialog.style.left = `${rect.left - parentRect.left}px`
+        dialog.style.top = `${rect.top - parentRect.top}px`
         dialog.style.transform = 'none'
         e.preventDefault()
       }
-      dialog.style.left = `${origLeft + dx}px`
-      dialog.style.top = `${origTop + dy}px`
+      if (rafId) return
+      rafId = requestAnimationFrame(() => {
+        rafId = 0
+        dialog.style.translate = `${e.clientX - startX}px ${e.clientY - startY}px`
+      })
     }
 
     const onMouseUp = () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      if (committed) {
+        const rect = dialog.getBoundingClientRect()
+        const parentRect = (dialog.parentElement as HTMLElement).getBoundingClientRect()
+        dialog.style.left = `${rect.left - parentRect.left}px`
+        dialog.style.top = `${rect.top - parentRect.top}px`
+        dialog.style.translate = ''
+      }
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
       document.removeEventListener('mousemove', onMouseMove)
@@ -284,6 +291,18 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                       {style}
                     </button>
                   ))}
+                </div>
+
+                <div className="preferences-toggle-row">
+                  <label className="preferences-label">Show Tab Bar</label>
+                  <button
+                    className={`preferences-toggle${settings.hideTabBar ? ' off' : ''}`}
+                    onClick={() => updateSettings({ hideTabBar: !settings.hideTabBar })}
+                    role="switch"
+                    aria-checked={!settings.hideTabBar}
+                  >
+                    <span className="preferences-toggle-knob" />
+                  </button>
                 </div>
 
                 <label className="preferences-label" style={{ marginTop: 16 }}>Shell Profiles</label>

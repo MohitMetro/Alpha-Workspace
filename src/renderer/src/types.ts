@@ -35,6 +35,7 @@ export interface Settings {
   cursorStyle: 'block' | 'underline' | 'bar'
   profiles: TerminalProfile[]
   opacity?: number
+  hideTabBar?: boolean
 }
 
 export type SplitDir = 'h' | 'v'

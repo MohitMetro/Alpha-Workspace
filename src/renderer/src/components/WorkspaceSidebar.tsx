@@ -55,12 +55,13 @@ export default function WorkspaceSidebar({
   width, onResize, onResizeStart, onResizeEnd,
   explorerWorkspaceId, onToggleExplorer, onSelectWorkspace
 }: SidebarProps) {
-  const { workspaces, activeWorkspaceId, renameWorkspace, reorderWorkspaces } =
+  const { workspaces, activeWorkspaceId, renameWorkspace, reorderWorkspaces, terminals } =
     useWorkspaceStore(useShallow((s) => ({
       workspaces: s.workspaces,
       activeWorkspaceId: s.activeWorkspaceId,
       renameWorkspace: s.renameWorkspace,
-      reorderWorkspaces: s.reorderWorkspaces
+      reorderWorkspaces: s.reorderWorkspaces,
+      terminals: s.terminals
     })))
 
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
@@ -72,17 +73,6 @@ export default function WorkspaceSidebar({
   const [dragOverPosition, setDragOverPosition] = useState<'above' | 'below' | null>(null)
   const [isDraggingGrip, setIsDraggingGrip] = useState(false)
   const updateWorkspace = useWorkspaceStore((s) => s.updateWorkspace)
-
-  const grouped = useMemo(() => {
-    const groups = new Map<string, Workspace[]>()
-    for (const ws of workspaces) {
-      const g = ws.group || ''
-      const list = groups.get(g) || []
-      list.push(ws)
-      groups.set(g, list)
-    }
-    return groups
-  }, [workspaces])
 
   const toggleGroup = (group: string) => {
     setCollapsedGroups((prev) => {
@@ -120,6 +110,30 @@ export default function WorkspaceSidebar({
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
   }, [width, onResize, onResizeStart, onResizeEnd])
+
+  const [searchQuery, setSearchQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  const filteredWorkspaces = useMemo(() => {
+    if (!searchQuery.trim()) return workspaces
+    const q = searchQuery.toLowerCase()
+    return workspaces.filter((ws) =>
+      ws.name.toLowerCase().includes(q) ||
+      ws.directory.toLowerCase().includes(q) ||
+      (ws.group && ws.group.toLowerCase().includes(q))
+    )
+  }, [workspaces, searchQuery])
+
+  const filteredGrouped = useMemo(() => {
+    const groups = new Map<string, Workspace[]>()
+    for (const ws of filteredWorkspaces) {
+      const g = ws.group || ''
+      const list = groups.get(g) || []
+      list.push(ws)
+      groups.set(g, list)
+    }
+    return groups
+  }, [filteredWorkspaces])
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
@@ -215,9 +229,32 @@ export default function WorkspaceSidebar({
         )}
       </div>
 
+      {/* Search */}
+      <div className="aw-ws-search">
+        <svg className="aw-ws-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          ref={searchRef}
+          className="aw-ws-search-input"
+          type="text"
+          placeholder="Search workspaces..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        {searchQuery && (
+          <button className="aw-ws-search-clear" onClick={() => { setSearchQuery(''); searchRef.current?.focus() }}>
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+              <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+            </svg>
+          </button>
+        )}
+      </div>
+
       {/* Workspace list */}
       <div className="aw-ws-list">
-        {Array.from(grouped.entries()).map(([group, items]) => (
+        {Array.from(filteredGrouped.entries()).map(([group, items]) => (
           <div key={group || '__ungrouped'}>
             {group && (
               <button className="aw-group-row" onClick={() => toggleGroup(group)}>
@@ -282,6 +319,7 @@ export default function WorkspaceSidebar({
                 </div>
 
                 {/* Actions */}
+                <span className="aw-ws-term-count">{terminals.filter((t) => t.workspaceId === ws.id).length}</span>
                 <div className="aw-ws-actions">
                   {ws.hasProjectPath && (
                     <button
@@ -311,6 +349,12 @@ export default function WorkspaceSidebar({
           <div className="aw-ws-empty">
             No workspaces yet<br />
             Click <strong>New Workspace</strong> below
+          </div>
+        )}
+        {workspaces.length > 0 && filteredWorkspaces.length === 0 && (
+          <div className="aw-ws-empty">
+            No workspaces match<br />
+            <strong>"{searchQuery}"</strong>
           </div>
         )}
       </div>
