@@ -199,7 +199,6 @@ function PaneToolbar({
   expandIcon: React.ReactNode
   expandTitle: string
   terminalId?: string
-  children?: React.ReactNode
 }) {
   const setDraggedTerminal = useWorkspaceStore((s) => s.setDraggedTerminal)
   const addTerminal = useWorkspaceStore((s) => s.addTerminal)

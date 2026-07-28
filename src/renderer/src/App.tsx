@@ -158,12 +158,12 @@ function AppContent() {
   const hasLayout = !!layout
   const explorerWs = explorerWorkspaceId ? workspaces.find((w) => w.id === explorerWorkspaceId) : null
 
-  const handleBrowse = async () => {
+  const handleBrowse = useCallback(async () => {
     const dir = await window.electronAPI.dialog.selectDirectory()
     if (dir) setNewPath(dir)
-  }
+  }, [])
 
-  const handleCreate = async (e?: React.FormEvent) => {
+  const handleCreate = useCallback(async (e?: React.FormEvent) => {
     e?.preventDefault()
     const name = newName.trim()
     if (!name) return
@@ -177,19 +177,19 @@ function AppContent() {
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Failed to create workspace')
     }
-  }
+  }, [newName, newPath, addWorkspace, addToast])
 
-  const handleCancelCreate = () => {
+  const handleCancelCreate = useCallback(() => {
     setNewName('')
     setNewPath('')
     setShowCreateForm(false)
-  }
+  }, [])
 
-  const handleRequestDelete = (id: string) => {
+  const handleRequestDelete = useCallback((id: string) => {
     setConfirmDelete(id)
-  }
+  }, [])
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmDelete = useCallback(async () => {
     if (!confirmDelete) return
     const ws = workspaces.find((w) => w.id === confirmDelete)
     try {
@@ -199,9 +199,9 @@ function AppContent() {
       addToast('Failed to delete workspace', 'error')
     }
     setConfirmDelete(null)
-  }
+  }, [confirmDelete, workspaces, removeWorkspace, addToast])
 
-  const handleToggleSidebar = () => setSidebarOpen((v) => !v)
+  const handleToggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
 
   return (
     <>

@@ -1,8 +1,6 @@
 const isWindows = window.electronAPI ? window.electronAPI.isWindows : false
-const sep = window.electronAPI ? window.electronAPI.pathSeparator : '/'
 
 export const pathUtils = {
-  sep,
   
   normalize(p: string): string {
     if (!p) return ''

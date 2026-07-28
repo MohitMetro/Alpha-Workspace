@@ -111,6 +111,7 @@ export default function WorkspaceSidebar({
     document.body.style.userSelect = 'none'
   }, [width, onResize, onResizeStart, onResizeEnd])
 
+  const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -223,34 +224,43 @@ export default function WorkspaceSidebar({
 
       {/* Section label */}
       <div className="aw-sidebar-section">
-        <span>Workspaces</span>
-        {workspaces.length > 0 && (
-          <span className="aw-ws-count">{workspaces.length}</span>
-        )}
-      </div>
-
-      {/* Search */}
-      <div className="aw-ws-search">
-        <svg className="aw-ws-search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input
-          ref={searchRef}
-          className="aw-ws-search-input"
-          type="text"
-          placeholder="Search workspaces..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        {searchQuery && (
-          <button className="aw-ws-search-clear" onClick={() => { setSearchQuery(''); searchRef.current?.focus() }}>
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-              <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+        <div className="aw-sidebar-section-left">
+          <span>Workspaces</span>
+          {workspaces.length > 0 && (
+            <span className="aw-ws-count">{workspaces.length}</span>
+          )}
+        </div>
+        {!searchOpen && (
+          <button className="aw-ws-search-btn" onClick={() => { setSearchOpen(true); setTimeout(() => searchRef.current?.focus(), 0) }} title="Search workspaces">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </button>
         )}
       </div>
+
+      {searchOpen && (
+        <div className="aw-ws-search">
+          <input
+            ref={searchRef}
+            className="aw-ws-search-input"
+            type="text"
+            placeholder="Search workspaces..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setSearchOpen(false); setSearchQuery('') } }}
+            onBlur={() => { if (!searchQuery) setSearchOpen(false) }}
+          />
+          {searchQuery && (
+            <button className="aw-ws-search-clear" onClick={() => { setSearchQuery(''); searchRef.current?.focus() }}>
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Workspace list */}
       <div className="aw-ws-list">

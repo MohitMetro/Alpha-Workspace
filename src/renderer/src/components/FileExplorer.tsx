@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { pathUtils } from '../utils/path'
 
 interface FileItem {
@@ -319,8 +319,9 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     if (e.key === 'Escape') { setCreating(null); setCreatingName('') }
   }, [handleCreateItem])
 
-  const filteredFiles = files.filter((f) =>
-    f.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredFiles = useMemo(
+    () => files.filter((f) => f.name.toLowerCase().includes(searchQuery.toLowerCase())),
+    [files, searchQuery]
   )
 
   const allCrumbs = pathStack.map((p, i) => {
