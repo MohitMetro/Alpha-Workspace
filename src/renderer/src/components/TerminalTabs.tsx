@@ -160,8 +160,9 @@ export default function TerminalTabs() {
         onClick={handleAdd}
         title="New terminal (Ctrl+`)"
       >
-        <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-          <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="currentColor">
+          <rect x="1" y="4.75" width="9" height="1.5" rx="0.75"/>
+          <rect x="4.75" y="1" width="1.5" height="9" rx="0.75"/>
         </svg>
       </button>
 
