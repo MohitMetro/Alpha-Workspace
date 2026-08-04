@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell, session } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell, session, NativeImage } from 'electron'
 import { join, resolve, normalize, sep } from 'path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'fs'
 import { promises as fs } from 'fs'
@@ -19,6 +19,7 @@ interface Workspace {
   directory: string
   createdAt: number
   hasProjectPath?: boolean
+  group?: string
 }
 
 let mainWindow: BrowserWindow | null = null
@@ -106,7 +107,7 @@ StartupNotify=true
   } catch {}
 }
 
-function loadIcon(): nativeImage {
+function loadIcon(): NativeImage {
   const src = resolveIconSource()
   return src ? nativeImage.createFromPath(src) : nativeImage.createEmpty()
 }
@@ -489,13 +490,19 @@ function registerIpcHandlers(): void {
     const workspaces = readWorkspaces()
     const idx = workspaces.findIndex((w) => w.id === id)
     if (idx === -1) throw new Error('Workspace not found')
+    const next: Workspace = { ...workspaces[idx], ...updates }
     if (updates.name !== undefined) {
-      const trimmed = updates.name.trim().slice(0, 100)
+      const trimmed = next.name.trim().slice(0, 100)
       if (!trimmed) throw new Error('Workspace name is required')
-      workspaces[idx].name = trimmed
+      next.name = trimmed
     }
+    if (updates.group !== undefined) {
+      const trimmedGroup = (next.group ?? '').trim().slice(0, 60)
+      next.group = trimmedGroup || undefined
+    }
+    workspaces[idx] = next
     writeWorkspaces(workspaces)
-    return workspaces[idx]
+    return next
   }))
 
   ipcMain.handle('terminal:create', wrapIpc((workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) => {

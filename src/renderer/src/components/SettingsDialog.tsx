@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { ThemeType, TerminalProfile } from '../types'
+import { MIN_FONT_SIZE, MAX_FONT_SIZE } from '../constants'
 
 interface SettingsDialogProps {
   open: boolean
@@ -271,8 +272,8 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                   <span>A</span>
                   <input 
                     type="range" 
-                    min={10} 
-                    max={24} 
+                    min={MIN_FONT_SIZE} 
+                    max={MAX_FONT_SIZE} 
                     value={settings.fontSize} 
                     onChange={(e) => handleFontSizeChange(parseInt(e.target.value, 10))}
                   />

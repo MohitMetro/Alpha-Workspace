@@ -52,8 +52,8 @@ Extract the ZIP and run `Alpha Workspace.exe`.
 - **Persistent sessions** — Terminals survive tab switches, layout changes, and workspace transitions without losing state.
 - **Settings dialog** — Centered, draggable preferences panel for theme, window opacity (frosted glass blur), terminal font size, cursor style, and custom shell profiles.
 - **Window transparency** — Dynamic opacity slider with frosted glass-morphism blur for a translucent desktop experience.
-- **12 handcrafted themes** — Chrono Obsidian, Neon Noir, One Dark Pro, GitHub Dark/Light, Dracula, Oceanic, Monokai, Cyberpunk, Nord, SynthWave '84, and Light, with a custom glass-morphism theme picker.
-- **Custom frameless window** — Native-feeling title bar with macOS-style traffic-light controls and GPU-accelerated rendering.
+- **17 handcrafted themes** — Chrono Obsidian, Neon Noir, One Dark Pro, GitHub Dark/Light, Dracula, Oceanic, Monokai, Cyberpunk, Nord, SynthWave '84, Light, Catppuccin, Tokyo Night, Ayu Mirage, Everforest, and Rosé Pine, with a custom glass-morphism theme picker.
+- **Custom frameless window** — Native-feeling title bar with macOS-style traffic-light controls.
 - **Cross-platform shortcuts** — Keyboard hints that automatically adapt to your OS (macOS symbols vs. Windows/Linux `Ctrl` modifiers).
 - **Confirmation dialogs** — Two-step confirmation prevents accidental workspace deletions.
 - **Toast notifications** — Non-intrusive feedback for all operations.
@@ -207,7 +207,7 @@ Builds are written to the `release/` directory.
 
 ## Themes
 
-Alpha Workspace ships with **12 handcrafted themes**, switchable from the Settings dialog:
+Alpha Workspace ships with **17 handcrafted themes**, switchable from the Settings dialog:
 
 | Theme | Description | Accent |
 |-------|-------------|--------|
@@ -223,6 +223,11 @@ Alpha Workspace ships with **12 handcrafted themes**, switchable from the Settin
 | **Nord** | Arctic Nord palette | `#88c0d0` |
 | **SynthWave '84** | Retro neon sunset | `#f92b83` |
 | **Light** | Clean light theme | `#6d28d9` |
+| **Catppuccin** | Warm pastel on dark brown | `#cba6f7` |
+| **Tokyo Night** | Deep blue-black | `#7aa2f7` |
+| **Ayu Mirage** | Warm soft dark | `#ffcc66` |
+| **Everforest** | Green-tinted nature dark | `#a7c080` |
+| **Rosé Pine** | Soft pine pastel | `#eb6f92` |
 
 ---
 
@@ -230,7 +235,7 @@ Alpha Workspace ships with **12 handcrafted themes**, switchable from the Settin
 
 Open the settings panel from the sidebar gear icon. The dialog is centered and can be dragged by its header. Available options:
 
-- **Application Theme** — Pick from 12 themes via the glass-morphism dropdown.
+- **Application Theme** — Pick from 17 themes via the glass-morphism dropdown.
 - **Window Opacity** — Adjust translucency (50%–100%) with live frosted-glass blur.
 - **Terminal Font Size** — Scale terminal text from 10px to 24px.
 - **Cursor Style** — Choose block, underline, or bar cursor.

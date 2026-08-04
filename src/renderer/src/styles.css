@@ -1624,3 +1624,67 @@ button:focus:not(:focus-visible) { outline: none; }
 .profile-add-btn:active {
   transform: scale(0.98);
 }
+
+/* ─── Inline delete confirmation strip (FileExplorer) — recursive deletes need an explicit OK ─── */
+.explorer-confirm-delete {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--glass-bg-heavy);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 0.5px solid var(--glass-border-strong);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+  animation: aw-fade-in 0.12s ease-out;
+}
+
+.explorer-confirm-delete-text {
+  font-size: var(--text-caption, 11px);
+  color: var(--label-secondary);
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+.explorer-confirm-delete-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.explorer-confirm-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg-hover, #1e1e2e);
+  color: var(--label);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, transform 0.12s;
+}
+
+.explorer-confirm-btn:hover {
+  background: var(--bg-elevated, #1a1a28);
+  transform: scale(1.03);
+}
+
+.explorer-confirm-btn:active {
+  transform: scale(0.95);
+}
+
+.explorer-confirm-btn.danger {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #f87171;
+}
+
+.explorer-confirm-btn.danger:hover {
+  background: rgba(248, 113, 113, 0.24);
+}

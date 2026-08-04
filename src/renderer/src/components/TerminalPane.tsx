@@ -24,7 +24,43 @@ export function disposeTerminal(terminalId: string) {
   }
 }
 
+// A single app-wide exit listener so cached xterm instances are always disposed
+// even after their pane unmounts (closing a tab kills the PTY, whose exit event
+// arrives after the per-pane listener is gone — without this, the cache leaked
+// one Terminal + DOM element per closed terminal).
+let globalExitListenerReady = false
+function ensureGlobalExitListener() {
+  if (globalExitListenerReady) return
+  globalExitListenerReady = true
+  window.electronAPI.terminal.onExit((id, exitCode) => {
+    const cached = terminalCache.get(id)
+    if (cached && cached.term.element) {
+      cached.term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
+    }
+    disposeTerminal(id)
+  })
+}
+ensureGlobalExitListener()
+
+// @xterm/addon-search v0.16+ only reports match counts via onDidChangeResults
+// when decorations are enabled, so build theme-aware highlight decorations.
+function buildSearchOptions(term: Terminal) {
+  const theme = term.options.theme
+  const accent = typeof theme?.cursor === 'string' ? theme.cursor : '#7c3aed'
+  return {
+    decorations: {
+      matchBackground: typeof theme?.selectionBackground === 'string' ? theme.selectionBackground : 'rgba(128,128,128,0.25)',
+      matchBorder: 'rgba(128,128,128,0.45)',
+      matchOverviewRuler: 'rgba(128,128,128,0.7)',
+      activeMatchBackground: accent,
+      activeMatchBorder: accent,
+      activeMatchColorOverviewRuler: accent
+    }
+  }
+}
+
 export default function TerminalPane({ terminalId, visible, resizeKey }: TerminalPaneProps) {
+
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<{ term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon } | null>(null)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout>>()
@@ -85,6 +121,7 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
 
     const container = containerRef.current
     let cached = terminalCache.get(terminalId)
+    let searchResultsSub: { dispose: () => void } | undefined
 
     if (!cached) {
         const term = new Terminal({
@@ -141,6 +178,11 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
 
       cached = { term, fitAddon, searchAddon }
       terminalCache.set(terminalId, cached)
+
+      // Real match counts from the addon (fires when decorations are enabled).
+      searchResultsSub = searchAddon.onDidChangeResults(({ resultIndex, resultCount }) => {
+        setSearchMatches(resultIndex >= 0 && resultCount > 0 ? { current: resultIndex + 1, total: resultCount } : null)
+      })
 
       const profiles = useWorkspaceStore.getState().settings.profiles
       const defaultProfile = profiles.length > 0 ? profiles[0] : undefined
@@ -218,6 +260,7 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
       if (resizeRaf) cancelAnimationFrame(resizeRaf)
       cleanupData()
+      searchResultsSub?.dispose()
       resizeObserver.disconnect()
       try {
         if (term.element && term.element.parentElement) {
@@ -287,18 +330,6 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
   }, [focusedTerminalId, terminalId])
 
   useEffect(() => {
-    const cleanup = window.electronAPI.terminal.onExit((id, exitCode) => {
-      if (id !== terminalId) return
-      const cached = terminalCache.get(id)
-      if (cached && cached.term.element) {
-        cached.term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
-      }
-      disposeTerminal(id)
-    })
-    return cleanup
-  }, [terminalId])
-
-  useEffect(() => {
     const cleanup = window.electronAPI.terminal.onError((id, message) => {
       if (id !== terminalId) return
       const cached = terminalCache.get(id)
@@ -338,29 +369,23 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
     const cached = terminalCache.get(terminalId)
     if (!cached) return
     if (!query) {
-      cached.searchAddon.clearActiveMatch()
+      cached.searchAddon.clearDecorations()
       setSearchMatches(null)
       return
     }
-    const result = cached.searchAddon.findNext(query)
-    if (result) {
-      const match = cached.searchAddon.activeMatch
-      setSearchMatches(match ? { current: 1, total: 1 } : null)
-    } else {
-      setSearchMatches(null)
-    }
+    cached.searchAddon.findNext(query, buildSearchOptions(cached.term))
   }, [terminalId])
 
   const handleSearchNext = useCallback(() => {
     const cached = terminalCache.get(terminalId)
     if (!cached || !searchQuery) return
-    cached.searchAddon.findNext(searchQuery)
+    cached.searchAddon.findNext(searchQuery, buildSearchOptions(cached.term))
   }, [terminalId, searchQuery])
 
   const handleSearchPrev = useCallback(() => {
     const cached = terminalCache.get(terminalId)
     if (!cached || !searchQuery) return
-    cached.searchAddon.findPrevious(searchQuery)
+    cached.searchAddon.findPrevious(searchQuery, buildSearchOptions(cached.term))
   }, [terminalId, searchQuery])
 
   const handleSearchClose = useCallback(() => {
@@ -369,7 +394,7 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
     setSearchMatches(null)
     const cached = terminalCache.get(terminalId)
     if (cached) {
-      cached.searchAddon.clearActiveMatch()
+      cached.searchAddon.clearDecorations()
       cached.term.focus()
     }
   }, [terminalId])

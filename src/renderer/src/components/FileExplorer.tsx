@@ -155,6 +155,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   const [error, setError] = useState<string | null>(null)
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; file: FileItem } | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<FileItem | null>(null)
   const [creating, setCreating] = useState<{ type: 'file' | 'dir' } | null>(null)
   const [creatingName, setCreatingName] = useState('')
   const creatingInputRef = useRef<HTMLInputElement>(null)
@@ -259,6 +260,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   }, [currentPath, loadDir])
 
   const handleActivate = useCallback((file: FileItem) => {
+    setPendingDelete(null)
     if (file.isDir === true) {
       setSearchQuery('')
       setPathStack((s) => [...s, file.path])
@@ -268,11 +270,13 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   }, [])
 
   const handleBack = useCallback(() => {
+    setPendingDelete(null)
     setSearchQuery('')
     setPathStack((s) => (s.length > 1 ? s.slice(0, -1) : s))
   }, [])
 
   const handleCrumb = useCallback((index: number) => {
+    setPendingDelete(null)
     setSearchQuery('')
     setPathStack((s) => s.slice(0, index + 1))
   }, [])
@@ -282,16 +286,25 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     setContextMenu({ x: e.clientX, y: e.clientY, file })
   }, [])
 
-  const handleDelete = useCallback(async (file: FileItem) => {
+  // Deleting is recursive and permanent (no trash), so it requires an explicit
+  // confirmation instead of firing on the first context-menu click.
+  const handleDelete = useCallback((file: FileItem) => {
     setContextMenu(null)
+    setPendingDelete(file)
+  }, [])
+
+  const confirmDelete = useCallback(async () => {
+    const target = pendingDelete
+    setPendingDelete(null)
+    if (!target) return
     try {
-      await window.electronAPI.fs.delete(file.path)
+      await window.electronAPI.fs.delete(target.path)
       loadDir(currentPath)
     } catch (err) {
       console.error('[FileExplorer] delete failed:', err)
       setError(`Failed to delete: ${err instanceof Error ? err.message : 'Unknown error'}`)
     }
-  }, [currentPath, loadDir])
+  }, [pendingDelete, currentPath, loadDir])
 
   const handleCreateItem = useCallback(async () => {
     const name = creatingName.trim()
@@ -340,6 +353,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (contextMenu) { setContextMenu(null); return }
+      if (pendingDelete) { setPendingDelete(null); return }
       if (creating) return
       if (e.key === 'ArrowDown') {
         e.preventDefault()
@@ -360,7 +374,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [filteredFiles, selectedIndex, handleActivate, handleBack, canGoBack, contextMenu, creating])
+  }, [filteredFiles, selectedIndex, handleActivate, handleBack, canGoBack, contextMenu, creating, pendingDelete])
 
   useEffect(() => {
     setSelectedIndex(-1)
@@ -551,6 +565,17 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
           <button className="aw-ctx-item danger" onClick={() => handleDelete(contextMenu.file)}>
             Delete
           </button>
+        </div>
+      )}
+      {pendingDelete && (
+        <div className="explorer-confirm-delete">
+          <span className="explorer-confirm-delete-text">
+            Delete {pendingDelete.isDir ? 'folder' : 'file'} “{pendingDelete.name}”? This cannot be undone.
+          </span>
+          <div className="explorer-confirm-delete-actions">
+            <button className="explorer-confirm-btn" onClick={() => setPendingDelete(null)}>Cancel</button>
+            <button className="explorer-confirm-btn danger" onClick={confirmDelete}>Delete</button>
+          </div>
         </div>
       )}
     </div>
