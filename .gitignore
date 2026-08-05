@@ -37,3 +37,6 @@ Desktop.ini
 graphify-out/
 .agents/
 .aider*
+
+# Freebuff local app state (runtime DB, never commit)
+.freebuff/

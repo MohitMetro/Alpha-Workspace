@@ -1316,11 +1316,54 @@ button:focus:not(:focus-visible) { outline: none; }
   background: rgba(255,255,255,0.03); box-shadow: 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06); margin-bottom: 4px;
 }
 
+/* =====================================================
+   AMBIENT EFFECTS — letter glitch, click spark, spotlight
+   ===================================================== */
+
+/* Canvas field of scrambling glyphs behind idle surfaces. Transparent, so the
+   themed background shows through and light themes stay light. */
+.aw-glitch {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  opacity: 0.55; animation: aw-fade-in 0.6s ease-out;
+}
+.aw-glitch canvas { display: block; }
+/* Dark glyphs on a light surface read much louder — pull them back. */
+.theme-light .aw-glitch, .theme-github-light .aw-glitch { opacity: 0.32; }
+/* Donut mask: glyphs peak in a mid-radius band and fall away both at the edges
+   and behind the centered content, so titles and buttons keep a clearing. */
+.aw-glitch.vignette {
+  mask-image: radial-gradient(ellipse 78% 72% at center,
+    transparent 12%, rgba(0,0,0,0.5) 30%, #000 52%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at center,
+    transparent 12%, rgba(0,0,0,0.5) 30%, #000 52%, transparent 80%);
+}
+/* The dot grid and the glyph field fight each other — drop the grid when the
+   glitch layer is present, keep the accent bloom. */
+.aw-empty.glitch::before { display: none; }
+
+/* Click burst overlay — sits above the glitch, below the content. */
+.aw-spark { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+
+/* Cursor-tracking glow. Driven by --spot-x/--spot-y from useSpotlight. */
+.aw-spotlight::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 0),
+    rgba(var(--accent-rgb), 0.14), transparent 62%);
+  opacity: 0; transition: opacity var(--dur-slow) var(--ease-out-soft); z-index: 0;
+}
+.aw-spotlight:hover::after { opacity: 1; }
+.aw-spotlight > * { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aw-glitch { display: none; }
+}
+
 /* ─── Create Workspace Card ─── */
 .aw-create-card, .create-card {
   width: 460px; background: var(--glass-bg-strong); backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgba(255,255,255,0.1); border-top: 1px solid rgba(var(--accent-rgb), 0.3); border-radius: 16px;
   padding: 28px; box-shadow: 0 24px 80px rgba(0,0,0,0.7), 0 0 0 0.5px rgba(255,255,255,0.05); animation: aw-pop 0.3s; position: relative; z-index: 1;
+  overflow: hidden;
 }
 
 .aw-create-card-icon, .create-card-icon {

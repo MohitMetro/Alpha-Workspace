@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from './store/workspaceStore'
+import { useCssVars } from './hooks/useCssVars'
+import { useSpotlight } from './hooks/useSpotlight'
+import LetterGlitch from './components/LetterGlitch'
+import ClickSpark from './components/ClickSpark'
 import WorkspaceSidebar from './components/WorkspaceSidebar'
 import TerminalTabs from './components/TerminalTabs'
 import SplitView from './components/SplitView'
@@ -154,6 +158,14 @@ function AppContent() {
     document.documentElement.style.setProperty('--window-opacity', String(opacityValue))
   }, [settings.theme, settings.opacity])
 
+  // Ambient effects follow the active theme rather than hardcoding Neon Noir.
+  const [accent, accent2, separator] = useCssVars(['--accent', '--accent-2', '--separator'], settings.theme)
+  const glitchColors = useMemo(
+    () => [accent, accent2, separator, separator].filter(Boolean),
+    [accent, accent2, separator]
+  )
+  const handleSpotlight = useSpotlight()
+
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId)
   const hasLayout = !!layout
   const explorerWs = explorerWorkspaceId ? workspaces.find((w) => w.id === explorerWorkspaceId) : null
@@ -203,6 +215,14 @@ function AppContent() {
 
   const handleToggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
 
+  // Only mounted on idle surfaces — never while terminals are live.
+  const ambient = glitchColors.length > 0 && (
+    <>
+      <LetterGlitch colors={glitchColors} />
+      <ClickSpark color={accent} />
+    </>
+  )
+
   return (
     <>
       <div className="aw-app">
@@ -246,8 +266,9 @@ function AppContent() {
           </div>
           <div className={`aw-main${sidebarOpen ? '' : ' expanded'}`}>
             {showCreateForm ? (
-              <div className="aw-empty">
-                <div className="aw-create-card">
+              <div className="aw-empty glitch">
+                {ambient}
+                <div className="aw-create-card aw-spotlight" onMouseMove={handleSpotlight}>
                   <div className="aw-create-card-icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
@@ -295,7 +316,8 @@ function AppContent() {
                 </div>
               </div>
             ) : !activeWorkspace ? (
-              <div className="aw-empty">
+              <div className="aw-empty glitch">
+                {ambient}
                 <div className="aw-empty-logo">
                   <Logo size={68} />
                 </div>
@@ -310,7 +332,8 @@ function AppContent() {
               <>
                 {!settings.hideTabBar && <TerminalTabs />}
                 {!hasLayout ? (
-                  <div className="aw-empty">
+                  <div className="aw-empty glitch">
+                    {ambient}
                     <div className="aw-empty-icon">&gt;_</div>
                     <h1 className="aw-empty-title">{activeWorkspace.name}</h1>
                     <p className="aw-empty-sub">No active terminals.</p>
