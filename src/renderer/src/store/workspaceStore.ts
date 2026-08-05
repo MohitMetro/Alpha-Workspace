@@ -30,7 +30,7 @@ interface WorkspaceState {
   addWorkspace: (name: string, directory?: string) => Promise<void>
   removeWorkspace: (id: string) => Promise<void>
   renameWorkspace: (id: string, name: string) => Promise<void>
-  reorderWorkspaces: (draggedId: string, targetId: string) => void
+  reorderWorkspaces: (draggedId: string, targetId: string, position: 'above' | 'below') => void
   updateWorkspace: (id: string, updates: Partial<Workspace>) => Promise<void>
   setActiveWorkspace: (id: string) => void
 
@@ -244,15 +244,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
-  reorderWorkspaces: (draggedId: string, targetId: string) => {
+  reorderWorkspaces: (draggedId: string, targetId: string, position: 'above' | 'below') => {
     set((s) => {
       const workspaces = [...s.workspaces]
       const fromIdx = workspaces.findIndex((w) => w.id === draggedId)
       const toIdx = workspaces.findIndex((w) => w.id === targetId)
       if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return { workspaces }
       const [moved] = workspaces.splice(fromIdx, 1)
-      const adjustedTo = fromIdx < toIdx ? toIdx - 1 : toIdx
-      workspaces.splice(adjustedTo, 0, moved)
+      // After removing the dragged item the target's index may have shifted by
+      // one; recompute against the reduced array, then insert above (before) or
+      // below (after) the target to match the drop indicator shown to the user.
+      const targetIdx = workspaces.findIndex((w) => w.id === targetId)
+      const insertAt = position === 'below' ? targetIdx + 1 : targetIdx
+      workspaces.splice(insertAt, 0, moved)
       persistWorkspaceOrder(workspaces.map((w) => w.id))
       return { workspaces }
     })

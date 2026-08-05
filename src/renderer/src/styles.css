@@ -874,13 +874,16 @@ button:focus:not(:focus-visible) { outline: none; }
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg-window);
+  /* Window translucency: chrome surfaces fade toward transparent with
+     --window-opacity (set by App.tsx from settings.opacity). color-mix keeps
+     each theme's color while scaling alpha; Chromium 130 (Electron 33) supports it. */
+  background: color-mix(in srgb, var(--bg-window) calc(var(--window-opacity, 1) * 100%), transparent);
 }
 
 .aw-titlebar, .titlebar {
   height: 38px; min-height: 38px;
   display: flex; align-items: center;
-  background: var(--bg-sidebar);
+  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
   border-bottom: 1px solid rgba(255,255,255,0.05);
   user-select: none;
   -webkit-app-region: drag;
@@ -921,7 +924,7 @@ button:focus:not(:focus-visible) { outline: none; }
 
 /* ─── App Body & Main ─── */
 .aw-body, .app-body { flex: 1; display: flex; overflow: hidden; min-height: 0; position: relative; }
-.aw-main, .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; background: var(--bg-content); position: relative; }
+.aw-main, .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; background: color-mix(in srgb, var(--bg-content) calc(var(--window-opacity, 1) * 100%), transparent); position: relative; }
 
 /* =====================================================
    SIDEBAR
@@ -929,12 +932,18 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-sidebar, .sidebar {
   width: var(--sidebar-width, 240px); min-width: var(--sidebar-width, 240px);
-  display: flex; flex-direction: column; background: var(--bg-sidebar);
+  display: flex; flex-direction: column; background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
   border-right: 1px solid rgba(255,255,255,0.05); overflow: hidden; flex-shrink: 0;
   position: relative; z-index: 10;
   transition: width 0.2s cubic-bezier(0.32, 0.72, 0, 1), min-width 0.2s cubic-bezier(0.32, 0.72, 0, 1);
   will-change: width;
 }
+
+/* While the resize grip is being dragged, drop the width/min-width transition
+   (it exists for collapse/expand) so the sidebar tracks the cursor 1:1 instead
+   of rubber-banding behind it. App sets data-resizing on .aw-body for sidebar
+   drags; the explorer keeps its own on .aw-explorer, so this never fires there. */
+.aw-body[data-resizing] .aw-sidebar { transition: none; }
 
 .aw-sidebar.closed, .sidebar.closed { width: 0 !important; min-width: 0 !important; border-right: none; pointer-events: none; overflow: hidden; }
 
@@ -970,7 +979,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-sidebar-unhide {
   width: 0; min-width: 0; overflow: hidden; flex-shrink: 0;
   display: flex; align-items: flex-start; justify-content: center; padding-top: 10px;
-  background: var(--bg-sidebar); border: none; color: var(--label-quaternary); cursor: pointer;
+  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent); border: none; color: var(--label-quaternary); cursor: pointer;
   transition: width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth);
 }
 .aw-sidebar-unhide.visible {
@@ -1032,6 +1041,20 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-ws-term-count { font-size: 10px; font-weight: 600; color: var(--label-quaternary); background: rgba(255,255,255,0.06); border-radius: 4px; padding: 0 5px; line-height: 16px; flex-shrink: 0; }
 .aw-ws-card.active .aw-ws-term-count { background: rgba(var(--accent-rgb), 0.12); color: var(--accent); }
 .aw-ws-path { font-size: 10px; color: var(--label-quaternary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; font-family: var(--font-mono); }
+
+/* Workspace drag-and-drop: dim the source card and draw an accent insertion
+   line at the exact above/below boundary of the hovered card. */
+.aw-ws-card.dragging { opacity: 0.45; cursor: grabbing; }
+.aw-ws-card.drag-over-above, .aw-ws-card.drag-over-below { background: rgba(var(--accent-rgb), 0.1); }
+.aw-ws-card.drag-over-above::after,
+.aw-ws-card.drag-over-below::after {
+  content: ''; position: absolute; left: 4px; right: 4px; height: 2px;
+  border-radius: 99px; background: var(--accent);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.9);
+  pointer-events: none; z-index: 2;
+}
+.aw-ws-card.drag-over-above::after { top: -2px; }
+.aw-ws-card.drag-over-below::after { bottom: -2px; }
 
 .aw-ws-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.1s; }
 .aw-ws-card:hover .aw-ws-actions, .workspace-item:hover .delete-btn, .workspace-item:hover .explorer-toggle-btn { opacity: 1; }
@@ -1215,7 +1238,10 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-pane, .pane-container {
   flex: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 11px;
-  border: 1px solid rgba(255,255,255,0.06); background: var(--bg-terminal); box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  border: 1px solid rgba(255,255,255,0.06);
+  /* Terminal surface follows window opacity; the xterm canvas is transparent
+     (see TerminalPane), so this color is what you actually see behind text. */
+  background: color-mix(in srgb, var(--bg-terminal) calc(var(--window-opacity, 1) * 100%), transparent); box-shadow: 0 2px 8px rgba(0,0,0,0.4);
   transition: border-color 0.15s, box-shadow 0.15s; position: relative;
 }
 .aw-pane.focused, .pane-container.focused {
@@ -1453,6 +1479,10 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .preferences-section { display: flex; flex-direction: column; gap: 12px; }
 .preferences-label { font-size: 13px; font-weight: 600; color: var(--label); }
+/* The ghost-button class carries a default margin-top for hero CTAs; the cursor
+   style chooser in settings is a plain row, so neutralize it and let the
+   section's 12px gap own all vertical spacing. */
+.preferences-section .aw-ghost-btn { margin-top: 0; }
 
 .preferences-toggle-row { display: flex; align-items: center; justify-content: space-between; }
 .preferences-toggle { width: 36px; height: 20px; border-radius: 10px; border: none; padding: 0; cursor: pointer; position: relative; background: rgba(255,255,255,0.15); transition: background 0.15s; flex-shrink: 0; }
@@ -1511,10 +1541,10 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 .preferences-done-btn:hover { filter: brightness(1.1); transform: translateY(-1.5px); }
 
-.profile-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.profile-row { display: flex; align-items: center; gap: 8px; }
 .profile-remove-btn { width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); color: var(--label-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.1s, background 0.1s; }
 .profile-remove-btn:hover { color: #fff; background: rgba(255,59,92,0.16); border-color: rgba(255,59,92,0.5); }
-.profile-field-hint { display: block; margin-top: 5px; color: var(--label-muted); font-size: 10px; line-height: 1.4; }
+.profile-field-hint { display: block; color: var(--label-muted); font-size: 10px; line-height: 1.4; }
 
 /* =====================================================
    CONFIRM DIALOG & TOAST & CONTEXT MENU

@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { XTERM_THEMES } from '../themes'
+import { ThemeType } from '../types'
 import '@xterm/xterm/css/xterm.css'
 
 interface TerminalPaneProps {
@@ -13,6 +14,14 @@ interface TerminalPaneProps {
 }
 
 const terminalCache = new Map<string, { term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon }>()
+
+// Let the pane's CSS background (alpha'd by --window-opacity) show through the
+// xterm canvas. Colors otherwise match --bg-terminal per theme, so the default
+// fully-opaque look is unchanged. Use #00000000 (not 'transparent') — xterm's
+// color parser only accepts hex/rgb() and throws on other CSS keywords.
+function themedTerminalColors(theme: ThemeType) {
+  return { ...XTERM_THEMES[theme], background: '#00000000' }
+}
 
 export function disposeTerminal(terminalId: string) {
   const cached = terminalCache.get(terminalId)
@@ -96,7 +105,7 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
         lineHeight: 1.4,
         fontWeight: '400',
         fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, monospace",
-        theme: XTERM_THEMES[settings.theme],
+        theme: themedTerminalColors(settings.theme),
         allowTransparency: true
       })
 
@@ -267,7 +276,7 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
       if (cached.term.options.cursorStyle !== settings.cursorStyle) {
         cached.term.options.cursorStyle = settings.cursorStyle
       }
-      cached.term.options.theme = XTERM_THEMES[settings.theme]
+      cached.term.options.theme = themedTerminalColors(settings.theme)
       
       requestAnimationFrame(() => {
         if (containerRef.current?.clientHeight && containerRef.current?.clientWidth) {
