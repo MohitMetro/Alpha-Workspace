@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
@@ -49,7 +50,14 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
   const terminals = useWorkspaceStore((s) => s.terminals)
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
   const focusTerminal = useWorkspaceStore((s) => s.focusTerminal)
-  const settings = useWorkspaceStore((s) => s.settings)
+  // Subscribe to only the fields this pane actually consumes. Subscribing to the
+  // whole settings object re-rendered every terminal pane whenever ANY setting
+  // changed (e.g. toggling hideTabBar), which is what made the switch feel laggy.
+  const settings = useWorkspaceStore(useShallow((s) => ({
+    cursorStyle: s.settings.cursorStyle,
+    fontSize: s.settings.fontSize,
+    theme: s.settings.theme
+  })))
   const terminal = terminals.find((t) => t.id === terminalId)
   const workspaceId = terminal?.workspaceId ?? ''
 

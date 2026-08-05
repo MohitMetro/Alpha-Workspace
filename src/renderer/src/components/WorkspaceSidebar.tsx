@@ -31,6 +31,7 @@ const SidebarToggleIcon = () => (
   </svg>
 )
 
+// Gear logo; on button hover it spins continuously (see CSS).
 const SettingsIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="3" />
@@ -494,14 +495,17 @@ export default function WorkspaceSidebar({
       {/* Footer */}
       <div className="aw-sidebar-footer">
         <button
-          className="aw-new-ws-btn"
+          className="cssbuttons-io-button"
           onClick={onNewWorkspace}
           title={`New workspace (${isMac ? '⌘N' : 'Ctrl+N'})`}
         >
-          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-            <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-          <span className="aw-new-ws-btn-text">New Workspace</span>
+          <span className="cssbuttons-io-label">New Workspace</span>
+          <div className="icon">
+            <svg height="24" width="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 0h24v24H0z" fill="none"></path>
+              <path d="M16.172 11l-5.364-5.364 1.414-1.414L20 12l-7.778 7.778-1.414-1.414L16.172 13H4v-2z" fill="currentColor"></path>
+            </svg>
+          </div>
         </button>
         <button
           className="aw-settings-btn"

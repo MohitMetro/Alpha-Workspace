@@ -147,7 +147,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         const raw = await window.electronAPI.settings.update(merged)
         const settings = sanitizeSettings(raw)
         persistSettings(settings)
-        set({ settings })
+        // The IPC echoes back the values we already applied synchronously above,
+        // so skip the set when nothing actually changed — otherwise every toggle
+        // fired a redundant re-render wave 200ms later, mid-animation.
+        if (JSON.stringify(settings) !== JSON.stringify(get().settings)) {
+          set({ settings })
+        }
       } catch (err) {
         console.error('[store] updateSettings IPC failed', err)
       }

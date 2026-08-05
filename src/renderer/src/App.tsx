@@ -8,6 +8,7 @@ import ClickSpark from './components/ClickSpark'
 import WorkspaceSidebar from './components/WorkspaceSidebar'
 import TerminalTabs from './components/TerminalTabs'
 import SplitView from './components/SplitView'
+import AnimatedButton from './components/AnimatedButton'
 import TitleBar from './components/TitleBar'
 import Logo from './components/Logo'
 import { ToastProvider, useToast } from './components/Toast'
@@ -17,7 +18,10 @@ import FileExplorer from './components/FileExplorer'
 import ErrorBoundary from './components/ErrorBoundary'
 
 function AppContent() {
-  const { loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace, removeWorkspace, loading, settings, setActiveWorkspace } = useWorkspaceStore(useShallow((s) => ({
+  const {
+    loadWorkspaces, workspaces, activeWorkspaceId, addTerminal, addWorkspace,
+    removeWorkspace, loading, theme, opacity, hideTabBar, setActiveWorkspace
+  } = useWorkspaceStore(useShallow((s) => ({
     loadWorkspaces: s.loadWorkspaces,
     workspaces: s.workspaces,
     activeWorkspaceId: s.activeWorkspaceId,
@@ -25,7 +29,13 @@ function AppContent() {
     addWorkspace: s.addWorkspace,
     removeWorkspace: s.removeWorkspace,
     loading: s.loading,
-    settings: s.settings,
+    // Only the fields App actually renders/reads — flattened to top-level
+    // primitives. useShallow caches the previous selector result and compares
+    // it shallowly; a nested object literal here is a NEW reference on every
+    // call, which makes useShallow think the store changed forever and loop.
+    theme: s.settings.theme,
+    opacity: s.settings.opacity,
+    hideTabBar: s.settings.hideTabBar,
     setActiveWorkspace: s.setActiveWorkspace
   })))
   const layout = useWorkspaceStore((s) => activeWorkspaceId ? s.layouts[activeWorkspaceId] : undefined)
@@ -153,13 +163,13 @@ function AppContent() {
   }, [])
 
   useEffect(() => {
-    document.body.className = `theme-${settings.theme}`
-    const opacityValue = settings.opacity !== undefined ? settings.opacity / 100 : 1.0
+    document.body.className = `theme-${theme}`
+    const opacityValue = opacity !== undefined ? opacity / 100 : 1.0
     document.documentElement.style.setProperty('--window-opacity', String(opacityValue))
-  }, [settings.theme, settings.opacity])
+  }, [theme, opacity])
 
   // Ambient effects follow the active theme rather than hardcoding Neon Noir.
-  const [accent, accent2, separator] = useCssVars(['--accent', '--accent-2', '--separator'], settings.theme)
+  const [accent, accent2, separator] = useCssVars(['--accent', '--accent-2', '--separator'], theme)
   const glitchColors = useMemo(
     () => [accent, accent2, separator, separator].filter(Boolean),
     [accent, accent2, separator]
@@ -322,24 +332,23 @@ function AppContent() {
                   <Logo size={68} />
                 </div>
                 <h1 className="aw-empty-title">Alpha Workspace</h1>
-                <p className="aw-empty-sub">A high-performance terminal workspace manager.<br />Create a workspace to begin.</p>
                 <p className="aw-empty-credit">Created By Depender</p>
-                <button className="aw-cta-btn" onClick={() => setShowCreateForm(true)}>
+                <AnimatedButton small onClick={() => setShowCreateForm(true)}>
                   Create Workspace
-                </button>
+                </AnimatedButton>
               </div>
             ) : (
               <>
-                {!settings.hideTabBar && <TerminalTabs />}
+                {!hideTabBar && <TerminalTabs />}
                 {!hasLayout ? (
                   <div className="aw-empty glitch">
                     {ambient}
                     <div className="aw-empty-icon">&gt;_</div>
                     <h1 className="aw-empty-title">{activeWorkspace.name}</h1>
                     <p className="aw-empty-sub">No active terminals.</p>
-                    <button className="aw-empty-btn" onClick={() => addTerminal(activeWorkspaceId!)}>
-                      + New Terminal
-                    </button>
+                    <AnimatedButton small onClick={() => addTerminal(activeWorkspaceId!)}>
+                      New Terminal
+                    </AnimatedButton>
                   </div>
                 ) : (
                   <SplitView workspaceId={activeWorkspaceId!} />
