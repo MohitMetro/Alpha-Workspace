@@ -1017,17 +1017,28 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-ws-card, .workspace-item {
   display: flex; align-items: center; gap: 10px; padding: 7px 8px; margin-bottom: 2px;
-  border-radius: 10px; border: 1px solid transparent; cursor: pointer; position: relative;
+  /* Visible 2px boundary, matching the footer buttons: quiet at rest, accent
+     when active. Fractional widths would snap to 1px, so use whole pixels. */
+  border-radius: 10px; border: 2px solid rgba(255,255,255,0.07); cursor: pointer; position: relative;
   transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
 }
-.aw-ws-card:hover, .workspace-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.06); }
+.aw-ws-card:hover, .workspace-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.2); }
 .aw-ws-card.active, .workspace-item.active {
-  background: rgba(var(--accent-rgb), 0.1); border-color: rgba(var(--accent-rgb), 0.22);
+  background: rgba(var(--accent-rgb), 0.1); border-color: rgba(var(--accent-rgb), 0.55);
   box-shadow: 0 0 20px -8px rgba(var(--accent-rgb), 0.4);
 }
 .aw-ws-card.active::before, .workspace-item.active::before {
-  content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0;
+  content: ''; position: absolute; left: -2px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0;
   background: var(--accent-gradient); box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.7);
+}
+/* Light themes: white borders vanish on white surfaces — darken them. */
+.theme-light .aw-ws-card, .theme-light .workspace-item,
+.theme-github-light .aw-ws-card, .theme-github-light .workspace-item {
+  border-color: rgba(0, 0, 0, 0.14);
+}
+.theme-light .aw-ws-card:hover, .theme-light .workspace-item:hover,
+.theme-github-light .aw-ws-card:hover, .theme-github-light .workspace-item:hover {
+  border-color: rgba(0, 0, 0, 0.32);
 }
 
 .aw-ws-avatar, .ws-avatar {
