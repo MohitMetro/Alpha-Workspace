@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { ThemeType, TerminalProfile } from '../types'
-import { MIN_FONT_SIZE, MAX_FONT_SIZE } from '../constants'
 
 interface SettingsDialogProps {
   open: boolean
@@ -90,7 +89,6 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     updateSettings: s.updateSettings
   })))
   const [activeTab, setActiveTab] = useState<TabType>('appearance')
-  const fontTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const profileTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const [opacityDraft, setOpacityDraft] = useState<number>(settings.opacity ?? 100)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -113,7 +111,6 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
   useEffect(() => {
     return () => {
-      if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
       if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
       if (cleanupRef.current) cleanupRef.current()
     }
@@ -176,13 +173,6 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
   if (!open) return null
 
-  const handleFontSizeChange = (value: number) => {
-    if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
-    fontTimerRef.current = setTimeout(() => {
-      updateSettings({ fontSize: value })
-    }, 150)
-  }
-
   const scheduleProfilesUpdate = (profiles: TerminalProfile[]) => {
     if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
     profileTimerRef.current = setTimeout(() => {
@@ -237,10 +227,10 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
           <div className="preferences-content-body">
             {activeTab === 'appearance' && (
               <div className="preferences-section">
-                <label className="preferences-label" style={{ marginBottom: 8 }}>Application Theme</label>
+                <label className="preferences-label">Application Theme</label>
                 <ThemeDropdown value={settings.theme} onChange={(v) => updateSettings({ theme: v })} />
 
-                <div className="fontSize-header-row" style={{ marginTop: 24 }}>
+                <div className="fontSize-header-row">
                   <label className="preferences-label">Window Opacity</label>
                   <div className="fontSize-badge">{opacityDraft}%</div>
                 </div>
@@ -252,9 +242,13 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     min={50} 
                     max={100} 
                     value={opacityDraft} 
-                    onChange={(e) => setOpacityDraft(parseInt(e.target.value, 10))}
-                    onPointerUp={(e) => updateSettings({ opacity: parseInt((e.target as HTMLInputElement).value, 10) })}
-                    onKeyUp={(e) => updateSettings({ opacity: parseInt((e.target as HTMLInputElement).value, 10) })}
+                    onChange={(e) => {
+                      const next = parseInt(e.target.value, 10)
+                      setOpacityDraft(next)
+                      // Commit on every tick so the translucency previews live
+                      // while dragging (the store debounces the IPC itself).
+                      updateSettings({ opacity: next })
+                    }}
                   />
                   <span style={{ fontSize: 11, opacity: 0.6 }}>Opaque</span>
                 </div>
@@ -272,21 +266,27 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                   <span>A</span>
                   <input 
                     type="range" 
-                    min={MIN_FONT_SIZE} 
-                    max={MAX_FONT_SIZE} 
+                    min={10} 
+                    max={24} 
+                    step={0.5} 
                     value={settings.fontSize} 
-                    onChange={(e) => handleFontSizeChange(parseInt(e.target.value, 10))}
+                    onChange={(e) => {
+                      // Commit on every tick so the font resizes live while
+                      // dragging (the store debounces the IPC itself). Half-px
+                      // steps make the slider continuous instead of chunked.
+                      updateSettings({ fontSize: parseFloat(e.target.value) })
+                    }}
                   />
                   <span style={{ fontSize: 18 }}>A</span>
                 </div>
 
-                <label className="preferences-label" style={{ marginTop: 16 }}>Cursor Style</label>
+                <label className="preferences-label">Cursor Style</label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {(['block', 'underline', 'bar'] as const).map((style) => (
                     <button
                       key={style}
                       className={`aw-ghost-btn${settings.cursorStyle === style ? ' active' : ''}`}
-                      style={{ flex: 1, textTransform: 'capitalize', padding: '8px 16px', fontSize: 13, justifyContent: 'center', marginTop: 0 }}
+                      style={{ flex: 1, textTransform: 'capitalize', padding: '8px 16px', fontSize: 13, justifyContent: 'center' }}
                       onClick={() => updateSettings({ cursorStyle: style })}
                     >
                       {style}
@@ -306,7 +306,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                   </button>
                 </div>
 
-                <label className="preferences-label" style={{ marginTop: 16 }}>Shell Profiles</label>
+                <label className="preferences-label">Shell Profiles</label>
                 {(settings.profiles || []).map((profile, idx) => (
                   <div key={idx} className="profile-row">
                     <input

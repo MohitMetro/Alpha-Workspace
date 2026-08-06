@@ -874,13 +874,16 @@ button:focus:not(:focus-visible) { outline: none; }
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg-window);
+  /* Window translucency: chrome surfaces fade toward transparent with
+     --window-opacity (set by App.tsx from settings.opacity). color-mix keeps
+     each theme's color while scaling alpha; Chromium 130 (Electron 33) supports it. */
+  background: color-mix(in srgb, var(--bg-window) calc(var(--window-opacity, 1) * 100%), transparent);
 }
 
 .aw-titlebar, .titlebar {
   height: 38px; min-height: 38px;
   display: flex; align-items: center;
-  background: var(--bg-sidebar);
+  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
   border-bottom: 1px solid rgba(255,255,255,0.05);
   user-select: none;
   -webkit-app-region: drag;
@@ -921,7 +924,7 @@ button:focus:not(:focus-visible) { outline: none; }
 
 /* ─── App Body & Main ─── */
 .aw-body, .app-body { flex: 1; display: flex; overflow: hidden; min-height: 0; position: relative; }
-.aw-main, .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; background: var(--bg-content); position: relative; }
+.aw-main, .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; background: color-mix(in srgb, var(--bg-content) calc(var(--window-opacity, 1) * 100%), transparent); position: relative; }
 
 /* =====================================================
    SIDEBAR
@@ -929,12 +932,18 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-sidebar, .sidebar {
   width: var(--sidebar-width, 240px); min-width: var(--sidebar-width, 240px);
-  display: flex; flex-direction: column; background: var(--bg-sidebar);
+  display: flex; flex-direction: column; background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
   border-right: 1px solid rgba(255,255,255,0.05); overflow: hidden; flex-shrink: 0;
   position: relative; z-index: 10;
   transition: width 0.2s cubic-bezier(0.32, 0.72, 0, 1), min-width 0.2s cubic-bezier(0.32, 0.72, 0, 1);
   will-change: width;
 }
+
+/* While the resize grip is being dragged, drop the width/min-width transition
+   (it exists for collapse/expand) so the sidebar tracks the cursor 1:1 instead
+   of rubber-banding behind it. App sets data-resizing on .aw-body for sidebar
+   drags; the explorer keeps its own on .aw-explorer, so this never fires there. */
+.aw-body[data-resizing] .aw-sidebar { transition: none; }
 
 .aw-sidebar.closed, .sidebar.closed { width: 0 !important; min-width: 0 !important; border-right: none; pointer-events: none; overflow: hidden; }
 
@@ -970,7 +979,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-sidebar-unhide {
   width: 0; min-width: 0; overflow: hidden; flex-shrink: 0;
   display: flex; align-items: flex-start; justify-content: center; padding-top: 10px;
-  background: var(--bg-sidebar); border: none; color: var(--label-quaternary); cursor: pointer;
+  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent); border: none; color: var(--label-quaternary); cursor: pointer;
   transition: width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth);
 }
 .aw-sidebar-unhide.visible {
@@ -1008,17 +1017,28 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-ws-card, .workspace-item {
   display: flex; align-items: center; gap: 10px; padding: 7px 8px; margin-bottom: 2px;
-  border-radius: 10px; border: 1px solid transparent; cursor: pointer; position: relative;
+  /* Visible 2px boundary, matching the footer buttons: quiet at rest, accent
+     when active. Fractional widths would snap to 1px, so use whole pixels. */
+  border-radius: 10px; border: 2px solid rgba(255,255,255,0.07); cursor: pointer; position: relative;
   transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
 }
-.aw-ws-card:hover, .workspace-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.06); }
+.aw-ws-card:hover, .workspace-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.2); }
 .aw-ws-card.active, .workspace-item.active {
-  background: rgba(var(--accent-rgb), 0.1); border-color: rgba(var(--accent-rgb), 0.22);
+  background: rgba(var(--accent-rgb), 0.1); border-color: rgba(var(--accent-rgb), 0.55);
   box-shadow: 0 0 20px -8px rgba(var(--accent-rgb), 0.4);
 }
 .aw-ws-card.active::before, .workspace-item.active::before {
-  content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0;
+  content: ''; position: absolute; left: -2px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0;
   background: var(--accent-gradient); box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.7);
+}
+/* Light themes: white borders vanish on white surfaces — darken them. */
+.theme-light .aw-ws-card, .theme-light .workspace-item,
+.theme-github-light .aw-ws-card, .theme-github-light .workspace-item {
+  border-color: rgba(0, 0, 0, 0.14);
+}
+.theme-light .aw-ws-card:hover, .theme-light .workspace-item:hover,
+.theme-github-light .aw-ws-card:hover, .theme-github-light .workspace-item:hover {
+  border-color: rgba(0, 0, 0, 0.32);
 }
 
 .aw-ws-avatar, .ws-avatar {
@@ -1032,6 +1052,20 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-ws-term-count { font-size: 10px; font-weight: 600; color: var(--label-quaternary); background: rgba(255,255,255,0.06); border-radius: 4px; padding: 0 5px; line-height: 16px; flex-shrink: 0; }
 .aw-ws-card.active .aw-ws-term-count { background: rgba(var(--accent-rgb), 0.12); color: var(--accent); }
 .aw-ws-path { font-size: 10px; color: var(--label-quaternary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; font-family: var(--font-mono); }
+
+/* Workspace drag-and-drop: dim the source card and draw an accent insertion
+   line at the exact above/below boundary of the hovered card. */
+.aw-ws-card.dragging { opacity: 0.45; cursor: grabbing; }
+.aw-ws-card.drag-over-above, .aw-ws-card.drag-over-below { background: rgba(var(--accent-rgb), 0.1); }
+.aw-ws-card.drag-over-above::after,
+.aw-ws-card.drag-over-below::after {
+  content: ''; position: absolute; left: 4px; right: 4px; height: 2px;
+  border-radius: 99px; background: var(--accent);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.9);
+  pointer-events: none; z-index: 2;
+}
+.aw-ws-card.drag-over-above::after { top: -2px; }
+.aw-ws-card.drag-over-below::after { bottom: -2px; }
 
 .aw-ws-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.1s; }
 .aw-ws-card:hover .aw-ws-actions, .workspace-item:hover .delete-btn, .workspace-item:hover .explorer-toggle-btn { opacity: 1; }
@@ -1052,20 +1086,118 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-ws-empty, .sidebar-empty { padding: 24px 12px; text-align: center; color: var(--label-quaternary); font-size: 12px; line-height: 1.7; }
 
 .aw-sidebar-footer, .sidebar-bottom-bar { padding: 8px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 6px; flex-shrink: 0; }
-.aw-new-ws-btn, .sidebar-new-btn {
-  flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; gap: 7px;
-  background: rgba(var(--accent-rgb), 0.08); border: 1px solid rgba(var(--accent-rgb), 0.2); border-radius: 8px;
-  color: var(--accent); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, transform 0.12s, box-shadow 0.12s; overflow: hidden;
+/* Uiverse.io (adamgiebl) cssbuttons-io-button — the sidebar's New Workspace
+   button, restyled to match the app's design language. Idle it's a quiet ghost
+   control (translucent accent tint + hairline border + 8px radius, exactly the
+   settings button's recipe); on hover the chip sweeps open sideways with a
+   smooth app-native ease, fills with the app's accent gradient (like the CTA
+   buttons), and the arrow glides from the right edge to the centre — a single
+   clean horizontal wash, faithful to the original. */
+.cssbuttons-io-button, .sidebar-new-btn {
+  /* Fill the footer row width again (the label is centred, so it reads as a
+     full-width button), but grow in HEIGHT rather than width: 40px tall so it
+     expands toward the top and bottom edges instead of a thin wide strip. */
+  flex: 1;
+  min-width: 0;
+  background: rgba(var(--accent-rgb), 0.08);
+  /* Visible boundary: 2px accent border at 55% (was a 1px hairline at 25%).
+     NOTE: 1.5px computed as 1px — Chromium snaps fractional border widths to
+     device pixels, so fractional widths silently collapse. 2px renders exact. */
+  border: 2px solid rgba(var(--accent-rgb), 0.55);
+  color: var(--accent);
+  font-family: inherit;
+  padding: 0 2.4em 0 0.5em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  position: relative;
+  height: 40px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
-.aw-new-ws-btn:hover, .sidebar-new-btn:hover { background: rgba(var(--accent-rgb), 0.16); border-color: rgba(var(--accent-rgb), 0.4); box-shadow: 0 4px 14px -6px rgba(var(--accent-rgb), 0.5); transform: translateY(-1px); }
+.cssbuttons-io-button .cssbuttons-io-label {
+  /* No z-index / fade: the chip (positioned, later in DOM) paints over the
+     label as it sweeps, exactly like the original — the text is swallowed by
+     the wash instead of fading on its own. */
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cssbuttons-io-button:hover {
+  background: rgba(var(--accent-rgb), 0.13);
+  border-color: rgba(var(--accent-rgb), 0.85);
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-1px);
+}
+.cssbuttons-io-button .icon {
+  background: rgba(var(--accent-rgb), 0.14);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.6em;
+  width: 2.2em;
+  border-radius: 5px;
+  box-shadow: var(--shadow-1);
+  right: 0.15em;
+  /* Width-only sweep with a smooth app-native ease: no springy overshoot and
+     no vertical (top/height) motion — the chip just slides open sideways. */
+  transition: width 0.3s var(--ease-smooth), background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.cssbuttons-io-button:hover .icon {
+  width: calc(100% - 0.3em);
+  background: var(--accent-gradient);
+  border-color: transparent;
+  box-shadow: 0 2px 18px -4px var(--accent-glow);
+}
+.cssbuttons-io-button .icon svg {
+  width: 1.1em;
+  color: var(--accent);
+  transition: transform 0.3s var(--ease-smooth), color 0.2s ease;
+}
+.cssbuttons-io-button:hover .icon svg {
+  color: #fff;
+  transform: translateX(0.15em);
+}
+.cssbuttons-io-button:active .icon { transform: scale(0.95); }
+.cssbuttons-io-button:active { transform: translateY(0) scale(0.98); }
+.cssbuttons-io-button:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 
 .aw-settings-btn, .sidebar-settings-btn {
-  width: 34px; height: 34px; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; background: transparent;
+  width: 36px; height: 40px; border: 2px solid rgba(255,255,255,0.22); border-radius: 8px; background: transparent;
   color: var(--label-tertiary); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.2s;
 }
-.aw-settings-btn:hover, .sidebar-settings-btn:hover { background: rgba(255,255,255,0.06); color: var(--label); border-color: rgba(255,255,255,0.14); }
+.aw-settings-btn:hover, .sidebar-settings-btn:hover {
+  background: rgba(var(--accent-rgb), 0.12); color: var(--label); border-color: rgba(var(--accent-rgb), 0.7);
+  box-shadow: 0 0 18px -8px var(--accent-glow);
+}
+/* Light themes: white borders vanish on white surfaces — darken them. */
+.theme-light .aw-settings-btn, .theme-light .sidebar-settings-btn,
+.theme-github-light .aw-settings-btn, .theme-github-light .sidebar-settings-btn {
+  border-color: rgba(0, 0, 0, 0.3);
+}
+/* The gear keeps circling while the button is hovered. */
+@keyframes aw-settings-spin {
+  to { transform: rotate(360deg); }
+}
+.aw-settings-btn svg, .sidebar-settings-btn svg {
+  transition: color 0.2s ease;
+}
+.aw-settings-btn:hover svg, .sidebar-settings-btn:hover svg {
+  color: var(--label);
+  animation: aw-settings-spin 1.2s linear infinite;
+}
 
 /* =====================================================
    FILE EXPLORER
@@ -1215,7 +1347,10 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-pane, .pane-container {
   flex: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 11px;
-  border: 1px solid rgba(255,255,255,0.06); background: var(--bg-terminal); box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  border: 1px solid rgba(255,255,255,0.06);
+  /* Terminal surface follows window opacity; the xterm canvas is transparent
+     (see TerminalPane), so this color is what you actually see behind text. */
+  background: color-mix(in srgb, var(--bg-terminal) calc(var(--window-opacity, 1) * 100%), transparent); box-shadow: 0 2px 8px rgba(0,0,0,0.4);
   transition: border-color 0.15s, box-shadow 0.15s; position: relative;
 }
 .aw-pane.focused, .pane-container.focused {
@@ -1288,8 +1423,6 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-empty-title, .empty-state h2 { font-size: 28px; font-weight: 700; color: var(--label); letter-spacing: -0.04em; text-align: center; }
 .aw-empty-sub, .empty-subtitle { font-size: 14px; color: var(--label-tertiary); text-align: center; max-width: 300px; line-height: 1.6; }
-.aw-empty-btn { position: relative; z-index: 1; margin-top: 4px; padding: 7px 18px; border: 1px solid rgba(var(--accent-rgb), 0.3); background: rgba(var(--accent-rgb), 0.1); color: var(--accent); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
-.aw-empty-btn:hover { background: rgba(var(--accent-rgb), 0.2); border-color: rgba(var(--accent-rgb), 0.5); }
 .aw-empty-credit, .empty-credit { font-size: 10px; color: var(--label-quaternary); font-family: var(--font-mono); letter-spacing: 0.06em; text-align: center; }
 
 .aw-cta-btn, .empty-state > button {
@@ -1300,6 +1433,105 @@ button:focus:not(:focus-visible) { outline: none; }
   transition: filter 0.12s, transform 0.12s, box-shadow 0.12s; margin-top: 8px;
 }
 .aw-cta-btn:hover, .empty-state > button:hover { filter: brightness(1.12); transform: translateY(-2px); box-shadow: 0 8px 32px -6px rgba(var(--accent-rgb), 0.7); }
+
+/* =====================================================
+   ANIMATED PILL BUTTON — Uiverse.io (ryota1231) style,
+   adapted to the active theme via accent variables.
+   ===================================================== */
+.animated-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 36px;
+  border: 4px solid transparent;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--accent);
+  background: transparent;
+  border-radius: 100px;
+  box-shadow: 0 0 0 2px #ffffff;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.animated-button svg {
+  position: absolute;
+  width: 24px; height: 24px;
+  color: var(--accent);
+  z-index: 9;
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.animated-button .arr-1 { right: 16px; }
+.animated-button .arr-2 { left: -25%; }
+.animated-button .circle {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px; height: 20px;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 50%;
+  opacity: 0;
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.animated-button .text {
+  position: relative;
+  z-index: 1;
+  transform: translateX(-12px);
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.animated-button:hover {
+  box-shadow: 0 0 0 12px transparent;
+  color: var(--label);
+  border-radius: 12px;
+}
+.animated-button:hover .arr-1 { right: -25%; }
+.animated-button:hover .arr-2 { left: 16px; }
+.animated-button:hover .text { transform: translateX(12px); }
+.animated-button:active {
+  scale: 0.95;
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.8);
+}
+.animated-button:hover .circle { width: 220px; height: 220px; opacity: 1; }
+.animated-button:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+
+/* Light themes: a white ring vanishes on light surfaces — darken it there. */
+.theme-light .animated-button,
+.theme-github-light .animated-button {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.28);
+}
+
+/* Compact variant — sidebar footer (sits beside the 34px settings button). */
+.animated-button.compact {
+  flex: 1;
+  height: 34px;
+  padding: 0 18px;
+  font-size: 12px;
+  border-width: 3px;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.8);
+}
+.animated-button.compact svg { width: 14px; height: 14px; }
+.animated-button.compact .arr-1 { right: 12px; }
+.animated-button.compact .arr-2 { left: -30%; }
+.animated-button.compact .text { transform: translateX(-8px); }
+.animated-button.compact:hover .arr-1 { right: -30%; }
+.animated-button.compact:hover .arr-2 { left: 12px; }
+.animated-button.compact:hover .text { transform: translateX(8px); }
+
+/* Small variant — empty-state buttons (scaled-down original pill). */
+.animated-button.small {
+  padding: 11px 28px;
+  font-size: 13px;
+  border-width: 3px;
+}
+.animated-button.small svg { width: 18px; height: 18px; }
+.animated-button.small .arr-1 { right: 12px; }
+.animated-button.small .arr-2 { left: -30%; }
+.animated-button.small .text { transform: translateX(-8px); }
+.animated-button.small:hover .arr-1 { right: -25%; }
+.animated-button.small:hover .arr-2 { left: 12px; }
+.animated-button.small:hover .text { transform: translateX(8px); }
 
 .aw-ghost-btn, .cyber-btn {
   display: inline-flex; align-items: center; gap: 8px; padding: 11px 26px;
@@ -1316,11 +1548,54 @@ button:focus:not(:focus-visible) { outline: none; }
   background: rgba(255,255,255,0.03); box-shadow: 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06); margin-bottom: 4px;
 }
 
+/* =====================================================
+   AMBIENT EFFECTS — letter glitch, click spark, spotlight
+   ===================================================== */
+
+/* Canvas field of scrambling glyphs behind idle surfaces. Transparent, so the
+   themed background shows through and light themes stay light. */
+.aw-glitch {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  opacity: 0.55; animation: aw-fade-in 0.6s ease-out;
+}
+.aw-glitch canvas { display: block; }
+/* Dark glyphs on a light surface read much louder — pull them back. */
+.theme-light .aw-glitch, .theme-github-light .aw-glitch { opacity: 0.32; }
+/* Donut mask: glyphs peak in a mid-radius band and fall away both at the edges
+   and behind the centered content, so titles and buttons keep a clearing. */
+.aw-glitch.vignette {
+  mask-image: radial-gradient(ellipse 78% 72% at center,
+    transparent 12%, rgba(0,0,0,0.5) 30%, #000 52%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at center,
+    transparent 12%, rgba(0,0,0,0.5) 30%, #000 52%, transparent 80%);
+}
+/* The dot grid and the glyph field fight each other — drop the grid when the
+   glitch layer is present, keep the accent bloom. */
+.aw-empty.glitch::before { display: none; }
+
+/* Click burst overlay — sits above the glitch, below the content. */
+.aw-spark { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+
+/* Cursor-tracking glow. Driven by --spot-x/--spot-y from useSpotlight. */
+.aw-spotlight::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 0),
+    rgba(var(--accent-rgb), 0.14), transparent 62%);
+  opacity: 0; transition: opacity var(--dur-slow) var(--ease-out-soft); z-index: 0;
+}
+.aw-spotlight:hover::after { opacity: 1; }
+.aw-spotlight > * { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aw-glitch { display: none; }
+}
+
 /* ─── Create Workspace Card ─── */
 .aw-create-card, .create-card {
   width: 460px; background: var(--glass-bg-strong); backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgba(255,255,255,0.1); border-top: 1px solid rgba(var(--accent-rgb), 0.3); border-radius: 16px;
   padding: 28px; box-shadow: 0 24px 80px rgba(0,0,0,0.7), 0 0 0 0.5px rgba(255,255,255,0.05); animation: aw-pop 0.3s; position: relative; z-index: 1;
+  overflow: hidden;
 }
 
 .aw-create-card-icon, .create-card-icon {
@@ -1368,8 +1643,11 @@ button:focus:not(:focus-visible) { outline: none; }
    ===================================================== */
 
 .preferences-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.65);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+  /* No backdrop-filter here (was blur(12px)): this overlay spans the whole
+     window and the toggle knob animates inside it. Chromium re-rasterizes a
+     backdrop-filter layer on every frame a descendant animates, which made the
+     switch visibly lag. The heavy dim alone reads fine. */
   z-index: 999; animation: aw-fade-in 0.2s;
 }
 
@@ -1410,12 +1688,36 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .preferences-section { display: flex; flex-direction: column; gap: 12px; }
 .preferences-label { font-size: 13px; font-weight: 600; color: var(--label); }
+/* The ghost-button class carries a default margin-top for hero CTAs; the cursor
+   style chooser in settings is a plain row, so neutralize it and let the
+   section's 12px gap own all vertical spacing. */
+.preferences-section .aw-ghost-btn { margin-top: 0; }
 
 .preferences-toggle-row { display: flex; align-items: center; justify-content: space-between; }
-.preferences-toggle { width: 36px; height: 20px; border-radius: 10px; border: none; padding: 0; cursor: pointer; position: relative; background: rgba(255,255,255,0.15); transition: background 0.15s; flex-shrink: 0; }
+/* Springy expanding switch adapted from Uiverse.io (by gharsh11032000). Both the
+   track and the knob animate on bouncy cubic-beziers; the knob grows to fill the
+   pill when on. Colors follow the active theme via --accent. */
+.preferences-toggle {
+  position: relative; display: inline-block; width: 44px; height: 24px;
+  border: none; padding: 0; cursor: pointer; flex-shrink: 0;
+  background: rgba(255,255,255,0.15); border-radius: 50px;
+  transition: background 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+}
 .preferences-toggle:not(.off) { background: var(--accent); }
-.preferences-toggle-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
-.preferences-toggle:not(.off) .preferences-toggle-knob { transform: translateX(16px); }
+.preferences-toggle:focus-visible { outline: none; box-shadow: 0 0 1px var(--accent); }
+.preferences-toggle-knob {
+  position: absolute; top: 0; left: 0; width: 24px; height: 24px;
+  background: #fff; border-radius: 50px; box-shadow: 0 0 20px rgba(0,0,0,0.4);
+  /* Transform-only animation: scale + translateX stay on the compositor, so the
+     knob never re-layouts. will-change promotes its layer ahead of the toggle so
+     the first frame doesn't hitch on layer creation. */
+  will-change: transform;
+  transform: translateX(0) scale(0.75);
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.preferences-toggle:not(.off) .preferences-toggle-knob {
+  transform: translateX(20px) scale(1);
+}
 
 /* Theme Dropdown */
 .theme-dropdown { position: relative; width: 100%; }
@@ -1468,10 +1770,10 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 .preferences-done-btn:hover { filter: brightness(1.1); transform: translateY(-1.5px); }
 
-.profile-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.profile-row { display: flex; align-items: center; gap: 8px; }
 .profile-remove-btn { width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); color: var(--label-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.1s, background 0.1s; }
 .profile-remove-btn:hover { color: #fff; background: rgba(255,59,92,0.16); border-color: rgba(255,59,92,0.5); }
-.profile-field-hint { display: block; margin-top: 5px; color: var(--label-muted); font-size: 10px; line-height: 1.4; }
+.profile-field-hint { display: block; color: var(--label-muted); font-size: 10px; line-height: 1.4; }
 
 /* =====================================================
    CONFIRM DIALOG & TOAST & CONTEXT MENU
@@ -1688,3 +1990,8 @@ button:focus:not(:focus-visible) { outline: none; }
 .explorer-confirm-btn.danger:hover {
   background: rgba(248, 113, 113, 0.24);
 }
+/* Square corners for the terminal pane borders only (requested).
+   Appended last so it wins the cascade; everything else keeps its
+   original rounded corners. */
+.aw-pane, .pane-container,
+.aw-pane-status, .pane-statusbar { border-radius: 0; }

@@ -31,6 +31,7 @@ const SidebarToggleIcon = () => (
   </svg>
 )
 
+// Gear logo; on button hover it spins continuously (see CSS).
 const SettingsIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="3" />
@@ -72,6 +73,9 @@ export default function WorkspaceSidebar({
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null)
   const [dragOverPosition, setDragOverPosition] = useState<'above' | 'below' | null>(null)
   const [isDraggingGrip, setIsDraggingGrip] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
+  const autoScrollDirRef = useRef<'up' | 'down' | null>(null)
+  const autoScrollRafRef = useRef(0)
   const updateWorkspace = useWorkspaceStore((s) => s.updateWorkspace)
 
   const toggleGroup = (group: string) => {
@@ -152,6 +156,36 @@ export default function WorkspaceSidebar({
     setEditName(ws.name)
   }
 
+  const stopAutoScroll = useCallback(() => {
+    autoScrollDirRef.current = null
+    if (autoScrollRafRef.current) {
+      cancelAnimationFrame(autoScrollRafRef.current)
+      autoScrollRafRef.current = 0
+    }
+  }, [])
+
+  const startAutoScroll = useCallback(() => {
+    if (autoScrollRafRef.current) return
+    const tick = () => {
+      const dir = autoScrollDirRef.current
+      const el = listRef.current
+      if (!dir || !el) {
+        autoScrollRafRef.current = 0
+        return
+      }
+      el.scrollTop += dir === 'up' ? -6 : 6
+      autoScrollRafRef.current = requestAnimationFrame(tick)
+    }
+    autoScrollRafRef.current = requestAnimationFrame(tick)
+  }, [])
+
+  const clearDragState = useCallback(() => {
+    setDraggedItemId(null)
+    setDragOverItemId(null)
+    setDragOverPosition(null)
+    stopAutoScroll()
+  }, [stopAutoScroll])
+
   const handleDragStart = useCallback((e: React.DragEvent, wsId: string) => {
     e.dataTransfer.setData('text/plain', wsId)
     e.dataTransfer.effectAllowed = 'move'
@@ -159,29 +193,62 @@ export default function WorkspaceSidebar({
   }, [])
 
   const handleDragOver = useCallback((e: React.DragEvent, wsId: string) => {
+    // The source card must never act as its own drop target.
+    if (!draggedItemId || draggedItemId === wsId) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
     const rect = e.currentTarget.getBoundingClientRect()
-    const y = e.clientY - rect.top
-    setDragOverItemId(wsId)
-    setDragOverPosition(y < rect.height / 2 ? 'above' : 'below')
-  }, [])
+    const pos: 'above' | 'below' = e.clientY < rect.top + rect.height / 2 ? 'above' : 'below'
+    // Only re-render when the target or its position actually changes, so
+    // hovering doesn't re-render the whole list on every mousemove.
+    if (dragOverItemId !== wsId || dragOverPosition !== pos) {
+      setDragOverItemId(wsId)
+      setDragOverPosition(pos)
+    }
+    // Auto-scroll the list while the pointer nears its top/bottom edge so cards
+    // outside the viewport can be reached without lifting the mouse.
+    const list = listRef.current
+    if (list) {
+      const r = list.getBoundingClientRect()
+      const edge = 36
+      const dir = e.clientY < r.top + edge ? 'up' : e.clientY > r.bottom - edge ? 'down' : null
+      if (dir !== autoScrollDirRef.current) {
+        autoScrollDirRef.current = dir
+        if (dir) startAutoScroll()
+        else stopAutoScroll()
+      }
+    }
+  }, [draggedItemId, dragOverItemId, dragOverPosition, startAutoScroll, stopAutoScroll])
+
+  const handleDragLeave = useCallback((e: React.DragEvent, wsId: string) => {
+    // Ignore boundary crossings into the card's own children so the insertion
+    // line doesn't flicker while the pointer moves across inner elements.
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return
+    if (dragOverItemId === wsId) {
+      setDragOverItemId(null)
+      setDragOverPosition(null)
+    }
+  }, [dragOverItemId])
 
   const handleDrop = useCallback((e: React.DragEvent, targetId: string) => {
     e.preventDefault()
+    e.stopPropagation()
     const draggedId = e.dataTransfer.getData('text/plain')
-    if (draggedId && draggedId !== targetId) {
-      reorderWorkspaces(draggedId, targetId)
+    if (draggedId && draggedId !== targetId && dragOverPosition) {
+      reorderWorkspaces(draggedId, targetId, dragOverPosition)
     }
-    setDraggedItemId(null)
-    setDragOverItemId(null)
-    setDragOverPosition(null)
-  }, [reorderWorkspaces])
+    clearDragState()
+  }, [dragOverPosition, reorderWorkspaces, clearDragState])
 
   const handleDragEnd = useCallback(() => {
-    setDraggedItemId(null)
-    setDragOverItemId(null)
-    setDragOverPosition(null)
+    clearDragState()
+  }, [clearDragState])
+
+  // Kill the auto-scroll loop if the component unmounts mid-drag.
+  useEffect(() => {
+    return () => {
+      if (autoScrollRafRef.current) cancelAnimationFrame(autoScrollRafRef.current)
+    }
   }, [])
 
   const handleEditKeyDown = (e: React.KeyboardEvent) => {
@@ -263,7 +330,7 @@ export default function WorkspaceSidebar({
       )}
 
       {/* Workspace list */}
-      <div className="aw-ws-list">
+      <div ref={listRef} className="aw-ws-list">
         {Array.from(filteredGrouped.entries()).map(([group, items]) => (
           <div key={group || '__ungrouped'}>
             {group && (
@@ -290,12 +357,16 @@ export default function WorkspaceSidebar({
                   ws.id === draggedItemId ? 'dragging' : '',
                   dragOverItemId === ws.id ? `drag-over-${dragOverPosition}` : ''
                 ].filter(Boolean).join(' ')}
-                onClick={() => onSelectWorkspace(ws.id)}
+                // e.detail === 0 is the classic signature of the click the
+                // browser dispatches right after a drag-drop; ignore it so a
+                // reorder never also switches the active workspace.
+                onClick={(e) => { if (e.detail === 0) return; onSelectWorkspace(ws.id) }}
                 onDoubleClick={() => handleDoubleClick(ws)}
                 onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ wsId: ws.id, x: e.clientX, y: e.clientY }) }}
                 draggable
                 onDragStart={(e) => handleDragStart(e, ws.id)}
                 onDragOver={(e) => handleDragOver(e, ws.id)}
+                onDragLeave={(e) => handleDragLeave(e, ws.id)}
                 onDrop={(e) => handleDrop(e, ws.id)}
                 onDragEnd={handleDragEnd}
               >
@@ -424,14 +495,17 @@ export default function WorkspaceSidebar({
       {/* Footer */}
       <div className="aw-sidebar-footer">
         <button
-          className="aw-new-ws-btn"
+          className="cssbuttons-io-button"
           onClick={onNewWorkspace}
           title={`New workspace (${isMac ? '⌘N' : 'Ctrl+N'})`}
         >
-          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-            <path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-          <span className="aw-new-ws-btn-text">New Workspace</span>
+          <span className="cssbuttons-io-label">New Workspace</span>
+          <div className="icon">
+            <svg height="24" width="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 0h24v24H0z" fill="none"></path>
+              <path d="M16.172 11l-5.364-5.364 1.414-1.414L20 12l-7.778 7.778-1.414-1.414L16.172 13H4v-2z" fill="currentColor"></path>
+            </svg>
+          </div>
         </button>
         <button
           className="aw-settings-btn"

@@ -4,6 +4,7 @@ import { LayoutNode, SplitNode, DropZone } from '../types'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { findPaneByTerminal } from '../store/layoutUtils'
 import TerminalPane from './TerminalPane'
+import AnimatedButton from './AnimatedButton'
 
 function getDropZone(cx: number, cy: number, w: number, h: number): DropZone {
   if (w < 120 || h < 120) return 'center'
@@ -367,7 +368,7 @@ function SplitPane({ node, expandedTerminalId, onExpand, resizeKey }: {
   )
 }
 
-export default function SplitView({ workspaceId }: { workspaceId: string }) {
+function SplitView({ workspaceId }: { workspaceId: string }) {
   const layout = useWorkspaceStore((s) => s.layouts[workspaceId])
   const allTerminals = useWorkspaceStore((s) => s.terminals)
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
@@ -407,9 +408,9 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
       <div className="aw-empty">
         <div className="aw-empty-icon">&gt;_</div>
         <p className="aw-empty-sub">No terminals open in this workspace</p>
-        <button className="aw-empty-btn" onClick={() => addTerminal(workspaceId)}>
-          + New Terminal
-        </button>
+        <AnimatedButton small onClick={() => addTerminal(workspaceId)}>
+          New Terminal
+        </AnimatedButton>
       </div>
     )
   }
@@ -495,3 +496,7 @@ export default function SplitView({ workspaceId }: { workspaceId: string }) {
     </div>
   )
 }
+
+// Only `workspaceId` matters as a prop, so memoize: App re-renders (e.g. on
+// settings changes) must not cascade into the whole terminal-pane tree.
+export default React.memo(SplitView)

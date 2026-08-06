@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "electron-vite dev -- --no-sandbox --disable-gpu",
     "build": "electron-vite build",
+    "logs": "node logs/server.mjs",
+    "note": "node logs/note.mjs",
     "preview": "electron-vite preview",
     "typecheck": "tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "postinstall": "electron-builder install-app-deps"
