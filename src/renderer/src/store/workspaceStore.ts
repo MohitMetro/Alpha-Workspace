@@ -344,7 +344,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const root = ownerWsId ? s.layouts[ownerWsId] : null
       const paneId = root ? findPaneByTerminal(root, id) : null
       const layouts = { ...s.layouts }
-      if (paneId && ownerWsId) {
+      if (paneId && ownerWsId && root) {
         const next = removeNode(root, paneId)
         if (next) layouts[ownerWsId] = next
         else delete layouts[ownerWsId]
@@ -435,7 +435,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (!root) return
 
     const targetPane = findPaneById(root, paneId)
-    if (!targetPane) return
+    if (!targetPane || targetPane.type !== 'pane') return
     const termId = targetPane.terminalId
 
     await get().removeTerminal(termId)
@@ -510,7 +510,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     const nextPaneId = paneIds[nextIdx]
     const nextPane = findPaneById(root, nextPaneId)
-    if (nextPane) {
+    if (nextPane && nextPane.type === 'pane') {
       get().focusTerminal(nextPane.terminalId)
     }
   },

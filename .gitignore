@@ -38,5 +38,8 @@ graphify-out/
 .agents/
 .aider*
 
+# Alpha Transcript logging (local dev tool + runtime data, not part of the app)
+logs/
+
 # Freebuff local app state (runtime DB, never commit)
 .freebuff/

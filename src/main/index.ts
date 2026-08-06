@@ -106,7 +106,7 @@ StartupNotify=true
   } catch {}
 }
 
-function loadIcon(): nativeImage {
+function loadIcon(): Electron.NativeImage {
   const src = resolveIconSource()
   return src ? nativeImage.createFromPath(src) : nativeImage.createEmpty()
 }

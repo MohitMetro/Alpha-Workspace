@@ -309,8 +309,10 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
       const cached = terminalCache.get(id)
       if (cached && cached.term.element) {
         cached.term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
+        // Do NOT dispose here — disposing wipes the freshly-written message and
+        // the pane's DOM. The terminal stays visible (like VS Code) until the
+        // user closes it; removeTerminal/removeWorkspace dispose it properly.
       }
-      disposeTerminal(id)
     })
     return cleanup
   }, [terminalId])
@@ -325,6 +327,28 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
     })
     return cleanup
   }, [terminalId])
+
+  // Ctrl/Cmd+F must open search even while the xterm helper-textarea has focus:
+  // the textarea swallows keys before the document-level shortcut handler sees
+  // them (which also bails on input/textarea targets). A capture-phase listener
+  // on the terminal container fires first, so we take the chord before xterm.
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const onKey = (e: KeyboardEvent) => {
+      // Don't hijack Ctrl+F while typing in the search box itself.
+      if (e.target instanceof HTMLInputElement) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && focusedTerminalId === terminalId) {
+        e.preventDefault()
+        e.stopPropagation()
+        setSearchOpen(true)
+        setSearchQuery('')
+        setSearchMatches(null)
+      }
+    }
+    el.addEventListener('keydown', onKey, { capture: true })
+    return () => el.removeEventListener('keydown', onKey, { capture: true })
+  }, [terminalId, focusedTerminalId])
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -355,17 +379,13 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
     const cached = terminalCache.get(terminalId)
     if (!cached) return
     if (!query) {
-      cached.searchAddon.clearActiveMatch()
       setSearchMatches(null)
       return
     }
-    const result = cached.searchAddon.findNext(query)
-    if (result) {
-      const match = cached.searchAddon.activeMatch
-      setSearchMatches(match ? { current: 1, total: 1 } : null)
-    } else {
-      setSearchMatches(null)
-    }
+    // addon-search 0.16 only exposes findNext/findPrevious (boolean return);
+    // the old activeMatch/clearActiveMatch API no longer exists in this version.
+    const found = cached.searchAddon.findNext(query)
+    setSearchMatches(found ? { current: 1, total: 1 } : null)
   }, [terminalId])
 
   const handleSearchNext = useCallback(() => {
@@ -386,7 +406,6 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
     setSearchMatches(null)
     const cached = terminalCache.get(terminalId)
     if (cached) {
-      cached.searchAddon.clearActiveMatch()
       cached.term.focus()
     }
   }, [terminalId])

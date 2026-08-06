@@ -1926,3 +1926,9 @@ button:focus:not(:focus-visible) { outline: none; }
 .profile-add-btn:active {
   transform: scale(0.98);
 }
+
+/* Square corners for the terminal pane borders only (requested).
+   Appended last so it wins the cascade; everything else keeps its
+   original rounded corners. */
+.aw-pane, .pane-container,
+.aw-pane-status, .pane-statusbar { border-radius: 0; }
