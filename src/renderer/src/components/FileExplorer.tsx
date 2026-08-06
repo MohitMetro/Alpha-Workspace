@@ -396,14 +396,14 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
           <span className="aw-explorer-title" title={workspaceName}>{workspaceName}</span>
         </div>
         <button className="aw-explorer-head-btn" onClick={() => setCreating({ type: 'file' })} title="New File">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M7 1H3a1 1 0 00-1 1v8a1 1 0 001 1h6a1 1 0 001-1V4L7 1z"/>
             <path d="M7 1v3h3"/>
             <path d="M6 7v3M4.5 8.5h3"/>
           </svg>
         </button>
         <button className="aw-explorer-head-btn" onClick={() => setCreating({ type: 'dir' })} title="New Folder">
-          <Archive03Icon size={12} strokeWidth={2.5} style={{ display: 'block' }} />
+          <Archive03Icon size={15} strokeWidth={2.5} style={{ display: 'block' }} />
         </button>
         <button className="aw-explorer-head-btn" onClick={() => loadDir(currentPath)} title="Refresh">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
