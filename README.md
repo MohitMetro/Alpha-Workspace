@@ -46,6 +46,7 @@ Extract the ZIP and run `Alpha Workspace.exe`.
 ## Features
 
 - **Workspace management** — Create, rename, search, reorder, and switch between isolated workspaces. Each workspace keeps its own terminal sessions, layout, working directory, and file explorer.
+- **Workspace groups** — Right-click any workspace to assign it to a named group (or remove it); grouped workspaces render as collapsible sections in the sidebar for organizing large collections.
 - **Resizable sidebar** — Drag the sidebar handle (accent-highlighted on hover) to adjust its width dynamically with automatically saved layouts.
 - **Split-pane terminals** — Split panes horizontally or vertically with `Ctrl+Shift+H` / `Ctrl+Shift+V`, or drag terminal tabs onto pane edges. Resize panes by dragging the accent-colored gutters and hop between them with `Ctrl+Shift+←/→`.
 - **Tab-based navigation** — Reorder tabs via drag-and-drop, inline rename on double-click, close on hover, and a per-workspace tab bar you can hide from Settings.
@@ -55,7 +56,7 @@ Extract the ZIP and run `Alpha Workspace.exe`.
 - **Settings dialog** — Centered, draggable preferences panel for theme, window opacity, terminal font size, cursor style, tab bar visibility, and custom shell profiles.
 - **Window transparency** — Live opacity slider (50–100%) for a translucent window that adapts to the active theme.
 - **17 handcrafted themes** — Chrono Obsidian (default), Neon Noir, One Dark Pro, GitHub Dark/Light, Dracula, Oceanic, Monokai, Cyberpunk, Nord, SynthWave '84, Light, Catppuccin, Tokyo Night, Ayu Mirage, Everforest, and Rosé Pine.
-- **Custom frameless window** — Native-feeling title bar with macOS-style traffic-light controls, software rendering (GPU acceleration disabled for maximum compatibility), and persisted window size/position.
+- **Custom frameless window** — Native-feeling title bar with macOS-style traffic-light controls, hardware-accelerated rendering for buttery-smooth animations, and persisted window size/position.
 - **Ambient effects** — Letter-glitch canvas, click sparks, and cursor spotlight that follow the active theme's accent colors.
 - **Cross-platform shortcuts** — Keyboard hints that automatically adapt to your OS (macOS symbols vs. Windows/Linux `Ctrl` modifiers).
 - **Confirmation dialogs** — Two-step confirmation prevents accidental workspace deletions.
@@ -179,6 +180,8 @@ Builds are written to the `release/` directory.
 | Switch | Click a workspace in the sidebar |
 | Rename | Double-click a workspace name |
 | Delete | Hover a workspace and click the **×** button |
+| Reorder | Drag a workspace card above or below another workspace |
+| Group | Right-click a workspace → **Set Group…** to assign a name |
 | Resize sidebar | Drag the right edge of the sidebar |
 | Toggle sidebar | Press `Ctrl+\` (`⌃\` on macOS) |
 
