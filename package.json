@@ -1,13 +1,13 @@
 {
   "name": "alpha-workspace",
-  "version": "0.2.0-beta",
+  "version": "0.3.0-beta",
   "description": "A workspace manager with multiple embedded terminals",
   "main": "./out/main/index.js",
   "bin": {
     "alpha-workspace": "./bin/cli.js"
   },
   "scripts": {
-    "dev": "electron-vite dev -- --no-sandbox --disable-gpu",
+    "dev": "electron-vite dev -- --no-sandbox",
     "build": "electron-vite build",
     "logs": "node logs/server.mjs",
     "note": "node logs/note.mjs",
