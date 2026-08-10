@@ -7,7 +7,7 @@ A modern, high-performance terminal workspace manager. Built with Electron, Reac
 </p>
 
 <p align="center">
-  <a href="https://github.com/MohitMetro/Alpha-Workspace/releases/tag/v0.2.0-beta"><img src="https://img.shields.io/badge/release-v0.2.0--beta-7c3aed?style=flat-square" alt="Release"></a>
+  <a href="https://github.com/MohitMetro/Alpha-Workspace/releases/tag/v0.3.0-beta"><img src="https://img.shields.io/badge/release-v0.3.0--beta-7c3aed?style=flat-square" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-06b6d4?style=flat-square" alt="License"></a>
   <a href="#"><img src="https://img.shields.io/badge/electron-33-9f7bea?style=flat-square&logo=electron" alt="Electron"></a>
   <a href="#"><img src="https://img.shields.io/badge/typescript-5.6-3178c6?style=flat-square&logo=typescript" alt="TypeScript"></a>
@@ -20,8 +20,8 @@ A modern, high-performance terminal workspace manager. Built with Electron, Reac
 
 | Platform | Format | Link |
 |----------|--------|------|
-| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | tar.gz | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.2.0-beta/alpha-workspace-0.2.0-beta-linux-x64.tar.gz) |
-| <img src="https://img.icons8.com/color/16/windows-10.png" height="16" valign="middle"> Windows | Portable ZIP | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.2.0-beta/alpha-workspace-0.2.0-beta-win-x64.zip) |
+| <img src="https://img.icons8.com/color/16/linux--v1.png" height="16" valign="middle"> Linux | tar.gz / AppImage | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.3.0-beta/alpha-workspace-0.3.0-beta-linux-x64.tar.gz) |
+| <img src="https://img.icons8.com/color/16/windows-10.png" height="16" valign="middle"> Windows | Portable ZIP | [Download](https://github.com/MohitMetro/Alpha-Workspace/releases/download/v0.3.0-beta/alpha-workspace-0.3.0-beta-win-x64.zip) |
 
 ---
 
@@ -30,8 +30,8 @@ A modern, high-performance terminal workspace manager. Built with Electron, Reac
 ### Linux
 
 ```bash
-tar -xzf alpha-workspace-0.2.0-beta-linux-x64.tar.gz
-cd alpha-workspace-0.2.0-beta-linux-x64
+tar -xzf alpha-workspace-0.3.0-beta-linux-x64.tar.gz
+cd alpha-workspace-0.3.0-beta-linux-x64
 ./alpha-workspace
 ```
 
