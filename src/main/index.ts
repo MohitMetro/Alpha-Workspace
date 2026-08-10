@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell, session } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, nativeImage, shell, session, NativeImage } from 'electron'
 import { join, resolve, normalize, sep } from 'path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'fs'
 import { promises as fs } from 'fs'
@@ -19,9 +19,18 @@ interface Workspace {
   directory: string
   createdAt: number
   hasProjectPath?: boolean
+  group?: string
 }
 
 let mainWindow: BrowserWindow | null = null
+
+// Disable the Chromium SUID sandbox so the bare tar.gz Linux build launches
+// without requiring a root-owned chrome-sandbox (mode 4755). This applies to
+// all Linux targets and is required because electron-builder's tar.gz target
+// does not inject executableArgs the way AppImage/Snap do.
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('no-sandbox')
+}
 
 const userDataPath = app.getPath('userData')
 const workspacesDir = join(userDataPath, 'workspaces')
@@ -98,7 +107,7 @@ StartupNotify=true
   } catch {}
 }
 
-function loadIcon(): nativeImage {
+function loadIcon(): NativeImage {
   const src = resolveIconSource()
   return src ? nativeImage.createFromPath(src) : nativeImage.createEmpty()
 }
@@ -481,13 +490,19 @@ function registerIpcHandlers(): void {
     const workspaces = readWorkspaces()
     const idx = workspaces.findIndex((w) => w.id === id)
     if (idx === -1) throw new Error('Workspace not found')
+    const next: Workspace = { ...workspaces[idx], ...updates }
     if (updates.name !== undefined) {
-      const trimmed = updates.name.trim().slice(0, 100)
+      const trimmed = next.name.trim().slice(0, 100)
       if (!trimmed) throw new Error('Workspace name is required')
-      workspaces[idx].name = trimmed
+      next.name = trimmed
     }
+    if (updates.group !== undefined) {
+      const trimmedGroup = (next.group ?? '').trim().slice(0, 60)
+      next.group = trimmedGroup || undefined
+    }
+    workspaces[idx] = next
     writeWorkspaces(workspaces)
-    return workspaces[idx]
+    return next
   }))
 
   ipcMain.handle('terminal:create', wrapIpc((workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) => {
@@ -551,7 +566,14 @@ function registerIpcHandlers(): void {
 
 }
 
-// GPU acceleration is enabled for smooth transparency and backdrop-filter rendering
+// NOTE: hardware acceleration is intentionally left ENABLED. The app window is
+// transparent, and running the renderer purely on the CPU (disabling the GPU
+// AND the software rasterizer) left every animation — dialog open/close,
+// slider drags, hovers — running at ~5-7fps (frames of 130-400ms). The GPU
+// compositor is what makes transform/opacity animations cheap.
+// app.disableHardwareAcceleration()
+// app.commandLine.appendSwitch('disable-gpu')
+// app.commandLine.appendSwitch('disable-software-rasterizer')
 
 process.on('uncaughtException', (err) => {
   console.error('[Fatal]', err)

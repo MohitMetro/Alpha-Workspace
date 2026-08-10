@@ -45,15 +45,19 @@ Extract the ZIP and run `Alpha Workspace.exe`.
 
 ## Features
 
-- **Workspace management** — Create, rename, and switch between isolated workspaces. Each workspace maintains its own terminal sessions, layout, and working directory.
+- **Workspace management** — Create, rename, search, reorder, and switch between isolated workspaces. Each workspace keeps its own terminal sessions, layout, working directory, and file explorer.
+- **Workspace groups** — Right-click any workspace to assign it to a named group (or remove it); grouped workspaces render as collapsible sections in the sidebar for organizing large collections.
 - **Resizable sidebar** — Drag the sidebar handle (accent-highlighted on hover) to adjust its width dynamically with automatically saved layouts.
-- **Split-pane terminals** — Drag terminal tabs onto pane edges to split horizontally or vertically. Resize panes by dragging the accent-colored gutters.
-- **Tab-based navigation** — Reorder tabs via drag-and-drop, inline rename on double-click, close on hover.
-- **Persistent sessions** — Terminals survive tab switches, layout changes, and workspace transitions without losing state.
-- **Settings dialog** — Centered, draggable preferences panel for theme, window opacity (frosted glass blur), terminal font size, cursor style, and custom shell profiles.
-- **Window transparency** — Dynamic opacity slider with frosted glass-morphism blur for a translucent desktop experience.
-- **12 handcrafted themes** — Chrono Obsidian, Neon Noir, One Dark Pro, GitHub Dark/Light, Dracula, Oceanic, Monokai, Cyberpunk, Nord, SynthWave '84, and Light, with a custom glass-morphism theme picker.
-- **Custom frameless window** — Native-feeling title bar with macOS-style traffic-light controls and GPU-accelerated rendering.
+- **Split-pane terminals** — Split panes horizontally or vertically with `Ctrl+Shift+H` / `Ctrl+Shift+V`, or drag terminal tabs onto pane edges. Resize panes by dragging the accent-colored gutters and hop between them with `Ctrl+Shift+←/→`.
+- **Tab-based navigation** — Reorder tabs via drag-and-drop, inline rename on double-click, close on hover, and a per-workspace tab bar you can hide from Settings.
+- **Terminal search** — Press `Ctrl+F` in any terminal to search its scrollback; `Enter`/`Shift+Enter` jump between matches, `Esc` closes.
+- **Built-in file explorer** — Per-workspace file browser with breadcrumb navigation, create files & folders, and open paths in your system file manager.
+- **Persistent sessions** — Terminals survive tab switches, layout changes, and workspace transitions without losing state; an exited shell leaves a clear `[Process exited]` marker until you close the tab.
+- **Settings dialog** — Centered, draggable preferences panel for theme, window opacity, terminal font size, cursor style, tab bar visibility, and custom shell profiles.
+- **Window transparency** — Live opacity slider (50–100%) for a translucent window that adapts to the active theme.
+- **17 handcrafted themes** — Chrono Obsidian (default), Neon Noir, One Dark Pro, GitHub Dark/Light, Dracula, Oceanic, Monokai, Cyberpunk, Nord, SynthWave '84, Light, Catppuccin, Tokyo Night, Ayu Mirage, Everforest, and Rosé Pine.
+- **Custom frameless window** — Native-feeling title bar with macOS-style traffic-light controls, hardware-accelerated rendering for buttery-smooth animations, and persisted window size/position.
+- **Ambient effects** — Letter-glitch canvas, click sparks, and cursor spotlight that follow the active theme's accent colors.
 - **Cross-platform shortcuts** — Keyboard hints that automatically adapt to your OS (macOS symbols vs. Windows/Linux `Ctrl` modifiers).
 - **Confirmation dialogs** — Two-step confirmation prevents accidental workspace deletions.
 - **Toast notifications** — Non-intrusive feedback for all operations.
@@ -69,6 +73,7 @@ Extract the ZIP and run `Alpha Workspace.exe`.
 - [Keyboard Shortcuts](#keyboard-shortcuts)
 - [Themes](#themes)
 - [Settings](#settings)
+- [Testing](#testing)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -109,6 +114,8 @@ Alpha-Workspace/
 │   └── renderer/        # React UI (components, store, styles)
 ├── resources/           # App icons and static assets
 ├── release/             # Packaged builds output
+├── .e2e.cjs             # Core Playwright end-to-end suite (18 checks)
+├── .e2e-extended.cjs    # Extended end-to-end suite (33 checks)
 ├── electron.vite.config.ts
 └── package.json
 ```
@@ -173,6 +180,8 @@ Builds are written to the `release/` directory.
 | Switch | Click a workspace in the sidebar |
 | Rename | Double-click a workspace name |
 | Delete | Hover a workspace and click the **×** button |
+| Reorder | Drag a workspace card above or below another workspace |
+| Group | Right-click a workspace → **Set Group…** to assign a name |
 | Resize sidebar | Drag the right edge of the sidebar |
 | Toggle sidebar | Press `Ctrl+\` (`⌃\` on macOS) |
 
@@ -180,11 +189,13 @@ Builds are written to the `release/` directory.
 
 | Action | Method |
 |--------|--------|
-| Open | Press `` Ctrl+` `` (`` ⌘+` `` on macOS) or click **Open Terminal** / the **+** tab button |
+| Open | Press `` Ctrl+` `` (`` ⌘+` `` on macOS) or click the **+** tab button |
 | Rename | Double-click the tab name |
 | Reorder | Drag and drop tabs |
 | Close | Press `Ctrl+W` (`⌘W` on macOS) or click the **×** on hover |
-| Split pane | Drag a tab onto a pane edge (left/right/top/bottom) |
+| Search | Press `Ctrl+F` (`⌘F` on macOS) inside a terminal |
+| Split pane | Press `Ctrl+Shift+H` / `Ctrl+Shift+V`, or drag a tab onto a pane edge (left/right/top/bottom) |
+| Focus pane | Press `Ctrl+Shift+←/→` (`⌘+Shift+←/→` on macOS) |
 | Resize pane | Drag the gutter between panes |
 
 ### Terminal Interactions
@@ -200,19 +211,25 @@ Builds are written to the `release/` directory.
 |----------------------|------------------|--------|
 | `Ctrl + N`           | `⌘ + N`          | New workspace |
 | `` Ctrl + ` ``       | `` ⌘ + ` ``      | New terminal |
-| `Ctrl + W`           | `⌘ + W`          | Close last terminal tab |
+| `Ctrl + W`           | `⌘ + W`          | Close focused terminal tab |
 | `Ctrl + \`           | `⌃ + \`          | Toggle sidebar |
+| `Ctrl + Shift + H`   | `⌘ + Shift + H`  | Split pane horizontally |
+| `Ctrl + Shift + V`   | `⌘ + Shift + V`  | Split pane vertically |
+| `Ctrl + Shift + ←/→` | `⌘ + Shift + ←/→` | Focus adjacent pane |
+| `Ctrl + F`           | `⌘ + F`          | Search terminal (with terminal focused) |
+
+> **Note:** Keyboard shortcuts that reach the shell (splits, close, etc.) take effect when a terminal is **not** focused — keystrokes belong to the shell while you're typing. `Ctrl+F` is the exception and works even while a terminal is focused.
 
 ---
 
 ## Themes
 
-Alpha Workspace ships with **12 handcrafted themes**, switchable from the Settings dialog:
+Alpha Workspace ships with **17 handcrafted themes**, switchable from the Settings dialog:
 
 | Theme | Description | Accent |
 |-------|-------------|--------|
-| **Chrono Obsidian** | Deep obsidian with green glow | `#00f076` |
-| **Neon Noir** (default) | Dark violet base | `#7c3aed` |
+| **Chrono Obsidian** (default) | Deep obsidian with green glow | `#00f076` |
+| **Neon Noir** | Dark violet base | `#7c3aed` |
 | **One Dark Pro** | Classic One Dark | `#61afef` |
 | **GitHub Dark** | GitHub dark dim | `#58a6ff` |
 | **GitHub Light** | GitHub light | `#0969da` |
@@ -223,6 +240,11 @@ Alpha Workspace ships with **12 handcrafted themes**, switchable from the Settin
 | **Nord** | Arctic Nord palette | `#88c0d0` |
 | **SynthWave '84** | Retro neon sunset | `#f92b83` |
 | **Light** | Clean light theme | `#6d28d9` |
+| **Catppuccin** | Warm pastel on dark brown | `#cba6f7` |
+| **Tokyo Night** | Deep blue-black | `#7aa2f7` |
+| **Ayu Mirage** | Warm soft dark | `#ffcc66` |
+| **Everforest** | Green-tinted nature dark | `#a7c080` |
+| **Rosé Pine** | Soft pine pastel | `#eb6f92` |
 
 ---
 
@@ -230,13 +252,37 @@ Alpha Workspace ships with **12 handcrafted themes**, switchable from the Settin
 
 Open the settings panel from the sidebar gear icon. The dialog is centered and can be dragged by its header. Available options:
 
-- **Application Theme** — Pick from 12 themes via the glass-morphism dropdown.
-- **Window Opacity** — Adjust translucency (50%–100%) with live frosted-glass blur.
+- **Application Theme** — Pick from 17 themes via the theme dropdown.
+- **Window Opacity** — Adjust translucency (50%–100%) with a live preview.
 - **Terminal Font Size** — Scale terminal text from 10px to 24px.
 - **Cursor Style** — Choose block, underline, or bar cursor.
+- **Show Tab Bar** — Toggle the terminal tab bar on or off.
 - **Shell Profiles** — Define custom shell commands (absolute paths) used when spawning new terminals. The first profile is the default.
 
 Settings persist automatically to `settings.json` in the user data directory.
+
+---
+
+## Testing
+
+Type-check the whole project (main, preload, and renderer):
+
+```bash
+npm run typecheck
+```
+
+Two Playwright-driven end-to-end suites launch the real Electron app and exercise it through the UI:
+
+```bash
+# Core suite — boot, terminals, splits, themes, persistence (18 checks)
+node .e2e.cjs
+
+# Extended suite — tabs, exit handling, workspaces, settings, explorer,
+# window controls, restart persistence (33 checks)
+node .e2e-extended.cjs
+```
+
+Both suites run against the compiled output, so run `npm run build` first. They use a throwaway user-data directory and a temp project folder, so your real workspaces are never touched.
 
 ---
 

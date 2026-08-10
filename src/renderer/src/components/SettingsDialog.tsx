@@ -22,7 +22,12 @@ const THEMES: { value: ThemeType; label: string; bg: string; accent: string }[] 
   { value: 'cyberpunk', label: 'Cyberpunk', bg: '#0d0415', accent: '#ff0055' },
   { value: 'nord', label: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
   { value: 'synthwave84', label: "SynthWave '84", bg: '#2b213a', accent: '#f92b83' },
-  { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' }
+  { value: 'light', label: 'Light', bg: '#f3f4f6', accent: '#6d28d9' },
+  { value: 'catppuccin', label: 'Catppuccin', bg: '#1e1e2e', accent: '#cba6f7' },
+  { value: 'tokyo-night', label: 'Tokyo Night', bg: '#1a1b26', accent: '#7aa2f7' },
+  { value: 'ayu-mirage', label: 'Ayu Mirage', bg: '#1f2430', accent: '#ffcc66' },
+  { value: 'everforest', label: 'Everforest', bg: '#2d353b', accent: '#a7c080' },
+  { value: 'rose-pine', label: 'Rosé Pine', bg: '#191724', accent: '#eb6f92' }
 ]
 
 function ThemeDropdown({ value, onChange }: { value: ThemeType; onChange: (v: ThemeType) => void }) {
@@ -84,51 +89,112 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     updateSettings: s.updateSettings
   })))
   const [activeTab, setActiveTab] = useState<TabType>('appearance')
-  const fontTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const [exiting, setExiting] = useState(false)
   const profileTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const [opacityDraft, setOpacityDraft] = useState<number>(settings.opacity ?? 100)
+  const [fontSizeDraft, setFontSizeDraft] = useState<number>(settings.fontSize ?? 13)
+  // Latest settings for effects that must not re-run on every slider tick.
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+
+  // Coalesce rapid slider ticks into at most one store commit per animation
+  // frame. Native range inputs fire at up to 120Hz while dragging, but every
+  // commit re-fits each terminal (font size) and re-applies window opacity
+  // (a full repaint in software rendering) — committing per raw tick saturated
+  // the main thread and made both sliders feel laggy and unresponsive. The rAF
+  // batches all ticks within a frame into a single commit, capped at display
+  // refresh rate.
+  const pendingSettingsRef = useRef<Parameters<typeof updateSettings>[0] | null>(null)
+  const commitRafRef = useRef<number | null>(null)
+
+  const flushPendingSettings = () => {
+    commitRafRef.current = null
+    const pending = pendingSettingsRef.current
+    pendingSettingsRef.current = null
+    if (pending) void updateSettings(pending)
+  }
+
+  const queueSettingsCommit = (partial: Parameters<typeof updateSettings>[0]) => {
+    pendingSettingsRef.current = { ...pendingSettingsRef.current, ...partial }
+    if (commitRafRef.current !== null) return
+    commitRafRef.current = requestAnimationFrame(flushPendingSettings)
+  }
   const dialogRef = useRef<HTMLDivElement>(null)
   const cleanupRef = useRef<(() => void) | null>(null)
+  // True once the dialog has actually been opened. The exit branch below must
+  // never run on first mount: it would render a phantom `.preferences-overlay
+  // exiting` at boot, and since the effect's cleanup clears the exit timer on
+  // every dependency change, a re-render during that window stranded the
+  // overlay forever — blocking all pointer events.
+  const wasOpenRef = useRef(false)
 
   useEffect(() => {
-    if (!open) return
-    if (dialogRef.current) {
-      dialogRef.current.style.left = ''
-      dialogRef.current.style.top = ''
-      dialogRef.current.style.transform = ''
+    if (open) {
+      const firstOpen = !wasOpenRef.current
+      wasOpenRef.current = true
+      // A close timer left over from a previous session must not fire into a
+      // freshly re-opened dialog.
+      if (exitTimerRef.current) { clearTimeout(exitTimerRef.current); exitTimerRef.current = undefined }
+      setExiting(false)
+      // Only reset the drag position when transitioning closed -> open; the
+      // opacity slider re-renders this effect on every tick and must not yank
+      // a manually-dragged dialog back to center.
+      if (firstOpen && dialogRef.current) {
+        dialogRef.current.style.left = ''
+        dialogRef.current.style.top = ''
+        dialogRef.current.style.transform = ''
+      }
+      setOpacityDraft(settingsRef.current.opacity ?? 100)
+      setFontSizeDraft(settingsRef.current.fontSize ?? 13)
+      return
     }
-    setOpacityDraft(settings.opacity ?? 100)
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+    // Closed: animate out only if the dialog was actually opened before.
+    // handleClose owns the normal exit — it clears wasOpenRef BEFORE its timer
+    // resolves, so this fallback can't re-trigger a second exit animation when
+    // open flips false after onClose() (that made the dialog vanish, reappear
+    // at full opacity, and fade out a second time). This branch is only a
+    // defensive net for external closes that skip handleClose.
+    if (!open && !exiting && wasOpenRef.current) {
+      setExiting(true)
+      exitTimerRef.current = setTimeout(() => {
+        setExiting(false)
+        wasOpenRef.current = false
+        onClose()
+      }, 320)
     }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [open, onClose, settings.opacity])
+    return () => {
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
+    }
+  }, [open, onClose])
 
   useEffect(() => {
     return () => {
-      if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
       if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
       if (cleanupRef.current) cleanupRef.current()
+      // Flush any pending coalesced slider commit so the last dragged value
+      // persists even if the dialog unmounts mid-drag.
+      if (commitRafRef.current !== null) {
+        cancelAnimationFrame(commitRafRef.current)
+        commitRafRef.current = null
+        const pending = pendingSettingsRef.current
+        pendingSettingsRef.current = null
+        if (pending) void updateSettings(pending)
+      }
     }
   }, [])
 
   const handleDragMouseDown = useCallback((e: React.MouseEvent) => {
     const target = e.target as HTMLElement
-    if (target.closest('input, select, textarea, a, .theme-dropdown, .cyber-btn')) return
+    if (target.closest('input, select, textarea, button, a, .theme-dropdown')) return
     const dialog = dialogRef.current
     if (!dialog) return
 
     const startX = e.clientX
     const startY = e.clientY
-
-    const dialogRect = dialog.getBoundingClientRect()
-    const overlay = dialog.parentElement as HTMLElement | null
-    const overlayRect = overlay?.getBoundingClientRect()
-    const origLeft = dialogRect.left - (overlayRect?.left ?? 0)
-    const origTop = dialogRect.top - (overlayRect?.top ?? 0)
-
-    let dragging = false
+    let rafId = 0
+    let committed = false
 
     document.body.style.cursor = 'grabbing'
     document.body.style.userSelect = 'none'
@@ -136,19 +202,32 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     const onMouseMove = (e: MouseEvent) => {
       const dx = e.clientX - startX
       const dy = e.clientY - startY
-      if (!dragging && Math.abs(dx) < 4 && Math.abs(dy) < 4) return
-      if (!dragging) {
-        dragging = true
-        dialog.style.left = `${origLeft}px`
-        dialog.style.top = `${origTop}px`
+      if (!committed && Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+      if (!committed) {
+        committed = true
+        const rect = dialog.getBoundingClientRect()
+        const parentRect = (dialog.parentElement as HTMLElement).getBoundingClientRect()
+        dialog.style.left = `${rect.left - parentRect.left}px`
+        dialog.style.top = `${rect.top - parentRect.top}px`
         dialog.style.transform = 'none'
         e.preventDefault()
       }
-      dialog.style.left = `${origLeft + dx}px`
-      dialog.style.top = `${origTop + dy}px`
+      if (rafId) return
+      rafId = requestAnimationFrame(() => {
+        rafId = 0
+        dialog.style.translate = `${e.clientX - startX}px ${e.clientY - startY}px`
+      })
     }
 
     const onMouseUp = () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      if (committed) {
+        const rect = dialog.getBoundingClientRect()
+        const parentRect = (dialog.parentElement as HTMLElement).getBoundingClientRect()
+        dialog.style.left = `${rect.left - parentRect.left}px`
+        dialog.style.top = `${rect.top - parentRect.top}px`
+        dialog.style.translate = ''
+      }
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
       document.removeEventListener('mousemove', onMouseMove)
@@ -161,14 +240,20 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     cleanupRef.current = onMouseUp
   }, [])
 
-  if (!open) return null
+  if (!open && !exiting) return null
 
-  const handleFontSizeChange = (value: number) => {
-    const size = parseInt(String(value), 10)
-    if (fontTimerRef.current) clearTimeout(fontTimerRef.current)
-    fontTimerRef.current = setTimeout(() => {
-      updateSettings({ fontSize: size })
-    }, 150)
+  const handleClose = () => {
+    // Break the close loop: clear wasOpenRef BEFORE the timer resolves so the
+    // effect's fallback can't fire a second exit when open flips false after
+    // onClose(). Otherwise the dialog faded out, then flashed back at full
+    // opacity for a second fade — "Done → closes → reappears → vanishes".
+    wasOpenRef.current = false
+    if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
+    setExiting(true)
+    exitTimerRef.current = setTimeout(() => {
+      setExiting(false)
+      onClose()
+    }, 320)
   }
 
   const scheduleProfilesUpdate = (profiles: TerminalProfile[]) => {
@@ -179,10 +264,10 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   }
 
   return (
-    <div className="preferences-overlay" onClick={onClose}>
+    <div className={`preferences-overlay${exiting ? ' exiting' : ''}`} onClick={handleClose}>
       <div
         ref={dialogRef}
-        className="preferences-dialog"
+        className={`preferences-dialog${exiting ? ' dialog-exit' : ''}`}
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -198,6 +283,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             <span className="preferences-sidebar-title">Settings</span>
           </div>
 
+          <div className="preferences-tabs">
           <button 
             className={`preferences-tab-button${activeTab === 'appearance' ? ' active' : ''}`}
             onClick={() => setActiveTab('appearance')}
@@ -218,6 +304,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             </svg>
             Terminal
           </button>
+          </div>
         </div>
 
         {/* Right Content Area */}
@@ -225,10 +312,10 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
           <div className="preferences-content-body">
             {activeTab === 'appearance' && (
               <div className="preferences-section">
-                <label className="preferences-label" style={{ marginBottom: 8 }}>Application Theme</label>
+                <label className="preferences-label">Application Theme</label>
                 <ThemeDropdown value={settings.theme} onChange={(v) => updateSettings({ theme: v })} />
 
-                <div className="fontSize-header-row" style={{ marginTop: 24 }}>
+                <div className="fontSize-header-row">
                   <label className="preferences-label">Window Opacity</label>
                   <div className="fontSize-badge">{opacityDraft}%</div>
                 </div>
@@ -240,9 +327,14 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     min={50} 
                     max={100} 
                     value={opacityDraft} 
-                    onChange={(e) => setOpacityDraft(parseInt(e.target.value, 10))}
-                    onPointerUp={(e) => updateSettings({ opacity: parseInt((e.target as HTMLInputElement).value, 10) })}
-                    onKeyUp={(e) => updateSettings({ opacity: parseInt((e.target as HTMLInputElement).value, 10) })}
+                    style={{ ['--slider-fill' as string]: `${((opacityDraft - 50) / 50) * 100}%` }}
+                    onChange={(e) => {
+                      const next = parseInt(e.target.value, 10)
+                      setOpacityDraft(next)
+                      // Preview live, but coalesce store commits to one per
+                      // frame — a full-window repaint per raw tick felt laggy.
+                      queueSettingsCommit({ opacity: next })
+                    }}
                   />
                   <span style={{ fontSize: 11, opacity: 0.6 }}>Opaque</span>
                 </div>
@@ -253,7 +345,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
               <div className="preferences-section">
                 <div className="fontSize-header-row">
                   <label className="preferences-label">Terminal Font Size</label>
-                  <div className="fontSize-badge">{settings.fontSize}px</div>
+                  <div className="fontSize-badge">{fontSizeDraft}px</div>
                 </div>
                 
                 <div className="fontSize-slider-container">
@@ -262,19 +354,27 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     type="range" 
                     min={10} 
                     max={24} 
-                    value={settings.fontSize} 
-                    onChange={(e) => handleFontSizeChange(parseInt(e.target.value, 10))}
+                    step={0.5} 
+                    value={fontSizeDraft} 
+                    style={{ ['--slider-fill' as string]: `${((fontSizeDraft - 10) / 14) * 100}%` }}
+                    onChange={(e) => {
+                      // Preview live, but coalesce store commits to one per
+                      // frame — re-fitting every terminal per raw tick felt laggy.
+                      const next = parseFloat(e.target.value)
+                      setFontSizeDraft(next)
+                      queueSettingsCommit({ fontSize: next })
+                    }}
                   />
                   <span style={{ fontSize: 18 }}>A</span>
                 </div>
 
-                <label className="preferences-label" style={{ marginTop: 16 }}>Cursor Style</label>
-                <div style={{ display: 'flex', gap: 6 }}>
+                <label className="preferences-label">Cursor Style</label>
+                <div style={{ display: 'flex', gap: 8 }}>
                   {(['block', 'underline', 'bar'] as const).map((style) => (
                     <button
                       key={style}
-                      className={`cyber-btn${settings.cursorStyle === style ? ' active' : ''}`}
-                      style={{ flex: 1, textTransform: 'capitalize' }}
+                      className={`aw-ghost-btn${settings.cursorStyle === style ? ' active' : ''}`}
+                      style={{ flex: 1, textTransform: 'capitalize', padding: '8px 16px', fontSize: 13, justifyContent: 'center' }}
                       onClick={() => updateSettings({ cursorStyle: style })}
                     >
                       {style}
@@ -282,7 +382,19 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                   ))}
                 </div>
 
-                <label className="preferences-label" style={{ marginTop: 16 }}>Shell Profiles</label>
+                <div className="preferences-toggle-row">
+                  <label className="preferences-label">Show Tab Bar</label>
+                  <button
+                    className={`preferences-toggle${settings.hideTabBar ? ' off' : ''}`}
+                    onClick={() => updateSettings({ hideTabBar: !settings.hideTabBar })}
+                    role="switch"
+                    aria-checked={!settings.hideTabBar}
+                  >
+                    <span className="preferences-toggle-knob" />
+                  </button>
+                </div>
+
+                <label className="preferences-label">Shell Profiles</label>
                 {(settings.profiles || []).map((profile, idx) => (
                   <div key={idx} className="profile-row">
                     <input
@@ -323,7 +435,8 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                   </div>
                 ))}
                 <button
-                  className="cyber-btn profile-add-btn"
+                  type="button"
+                  className="profile-add-btn"
                   onClick={() => {
                     const isWindows = typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent)
                     const defaultCommand = isWindows ? 'powershell.exe' : '/bin/bash'
@@ -331,18 +444,18 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     updateSettings({ profiles })
                   }}
                 >
-                  + Add Profile
+                  + Add Shell Profile
                 </button>
                 <span className="profile-field-hint">
-                  The first profile is used by default for new terminals. The command should be an absolute path to a shell executable.
+                  The first profile is used by default for new terminals. Specify the path to a shell executable.
                 </span>
               </div>
             )}
           </div>
 
           <div className="preferences-dialog-footer">
-            <button className="cyber-btn" onClick={onClose}>
-              Close
+            <button className="preferences-done-btn" onClick={handleClose}>
+              Done
             </button>
           </div>
         </div>

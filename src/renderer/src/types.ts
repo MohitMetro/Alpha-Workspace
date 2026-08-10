@@ -20,7 +20,7 @@ export interface TerminalTab {
   cwd?: string
 }
 
-export type ThemeType = 'neon-noir' | 'dracula' | 'light' | 'oceanic' | 'monokai' | 'cyberpunk' | 'one-dark' | 'github-dark' | 'github-light' | 'nord' | 'synthwave84' | 'chrono-obsidian'
+export type ThemeType = 'neon-noir' | 'dracula' | 'light' | 'oceanic' | 'monokai' | 'cyberpunk' | 'one-dark' | 'github-dark' | 'github-light' | 'nord' | 'synthwave84' | 'chrono-obsidian' | 'catppuccin' | 'tokyo-night' | 'ayu-mirage' | 'everforest' | 'rose-pine'
 
 export interface TerminalProfile {
   name: string
@@ -35,6 +35,7 @@ export interface Settings {
   cursorStyle: 'block' | 'underline' | 'bar'
   profiles: TerminalProfile[]
   opacity?: number
+  hideTabBar?: boolean
 }
 
 export type SplitDir = 'h' | 'v'

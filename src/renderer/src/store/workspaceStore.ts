@@ -11,6 +11,7 @@ import {
   DEFAULT_THEME, DEFAULT_FONT_SIZE, MIN_FONT_SIZE, MAX_FONT_SIZE,
   SPLIT_WEIGHT_MIN, SPLIT_WEIGHT_MAX, DEFAULT_SPLIT_DIR
 } from '../constants'
+import { disposeTerminal } from '../components/TerminalPane'
 
 let settingsDebounceTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -22,12 +23,14 @@ interface WorkspaceState {
   loading: boolean
   draggedTerminalId: string | null
   focusedTerminalId: string | null
+  lastFocusedByWorkspace: Record<string, string>
   settings: Settings
 
   loadWorkspaces: () => Promise<void>
   addWorkspace: (name: string, directory?: string) => Promise<void>
   removeWorkspace: (id: string) => Promise<void>
   renameWorkspace: (id: string, name: string) => Promise<void>
+  reorderWorkspaces: (draggedId: string, targetId: string, position: 'above' | 'below') => void
   updateWorkspace: (id: string, updates: Partial<Workspace>) => Promise<void>
   setActiveWorkspace: (id: string) => void
 
@@ -50,7 +53,8 @@ interface WorkspaceState {
 
 const SETTINGS_KEY = 'alpha-workspace-settings'
 const ACTIVE_WS_KEY = 'alpha-active-workspace'
-const defaultSettings: Settings = { theme: DEFAULT_THEME, fontSize: DEFAULT_FONT_SIZE, cursorStyle: 'block', profiles: [], opacity: 100 }
+const WORKSPACE_ORDER_KEY = 'alpha-workspace-order'
+const defaultSettings: Settings = { theme: DEFAULT_THEME, fontSize: DEFAULT_FONT_SIZE, cursorStyle: 'block', profiles: [], opacity: 100, hideTabBar: false }
 
 function sanitizeSettings(raw: unknown): Settings {
   const clean: Settings = { ...defaultSettings }
@@ -76,6 +80,9 @@ function sanitizeSettings(raw: unknown): Settings {
     if (Number.isFinite(op)) {
       clean.opacity = Math.min(100, Math.max(50, op))
     }
+    if (typeof r.hideTabBar === 'boolean') {
+      clean.hideTabBar = r.hideTabBar
+    }
   }
   return clean
 }
@@ -96,20 +103,26 @@ const loadSettings = (): Settings => {
   return { ...defaultSettings }
 }
 
-function persistActiveWorkspace(id: string | null): void {
-  if (id) { try { localStorage.setItem(ACTIVE_WS_KEY, id) } catch (err) {
-    console.warn('[store] failed to persist active workspace', err)
-  } }
-  else { try { localStorage.removeItem(ACTIVE_WS_KEY) } catch (err) {
-    console.warn('[store] failed to clear active workspace', err)
-  } }
+const persistActiveWorkspace = (id: string | null): void => {
+  try {
+    if (id) localStorage.setItem(ACTIVE_WS_KEY, id)
+    else localStorage.removeItem(ACTIVE_WS_KEY)
+  } catch {}
 }
 
-function loadActiveWorkspace(): string | null {
-  try { return localStorage.getItem(ACTIVE_WS_KEY) } catch (err) {
-    console.warn('[store] failed to load active workspace', err)
-    return null
-  }
+const loadActiveWorkspace = (): string | null => {
+  try { return localStorage.getItem(ACTIVE_WS_KEY) } catch { return null }
+}
+
+const persistWorkspaceOrder = (order: string[]): void => {
+  try { localStorage.setItem(WORKSPACE_ORDER_KEY, JSON.stringify(order)) } catch {}
+}
+
+const loadWorkspaceOrder = (): string[] => {
+  try {
+    const s = localStorage.getItem(WORKSPACE_ORDER_KEY)
+    return s ? JSON.parse(s) : []
+  } catch { return [] }
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -120,19 +133,26 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   loading: false,
   draggedTerminalId: null,
   focusedTerminalId: null,
+  lastFocusedByWorkspace: {},
   settings: loadSettings(),
 
-  updateSettings: async (newSettings) => {
-    const merged = sanitizeSettings({ ...get().settings, ...newSettings })
+  updateSettings: async (partial: Partial<Settings>) => {
+    const merged = { ...get().settings, ...partial }
     persistSettings(merged)
     set({ settings: merged })
+
     if (settingsDebounceTimer) clearTimeout(settingsDebounceTimer)
     settingsDebounceTimer = setTimeout(async () => {
       try {
         const raw = await window.electronAPI.settings.update(merged)
         const settings = sanitizeSettings(raw)
         persistSettings(settings)
-        set({ settings })
+        // The IPC echoes back the values we already applied synchronously above,
+        // so skip the set when nothing actually changed — otherwise every toggle
+        // fired a redundant re-render wave 200ms later, mid-animation.
+        if (JSON.stringify(settings) !== JSON.stringify(get().settings)) {
+          set({ settings })
+        }
       } catch (err) {
         console.error('[store] updateSettings IPC failed', err)
       }
@@ -155,6 +175,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         const homeDir = await window.electronAPI.app.getHomeDir()
         const ws = await window.electronAPI.workspace.create('Home', homeDir)
         workspaces = [ws]
+      }
+      const order = loadWorkspaceOrder()
+      if (order.length > 0) {
+        const orderMap = new Map(order.map((id, i) => [id, i]))
+        workspaces.sort((a, b) => {
+          const ai = orderMap.get(a.id)
+          const bi = orderMap.get(b.id)
+          if (ai !== undefined && bi !== undefined) return ai - bi
+          if (ai !== undefined) return -1
+          if (bi !== undefined) return 1
+          return 0
+        })
       }
       const savedId = get().activeWorkspaceId
       const validId = savedId && workspaces.some((w) => w.id === savedId) ? savedId : workspaces[0]?.id ?? null
@@ -180,7 +212,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     try {
       const kills = get().terminals
         .filter((t) => t.workspaceId === id)
-        .map((t) => window.electronAPI.terminal.kill(t.id).catch(() => {}))
+        .map((t) => {
+          disposeTerminal(t.id)
+          return window.electronAPI.terminal.kill(t.id).catch(() => {})
+        })
       await Promise.all(kills)
       await window.electronAPI.workspace.delete(id)
       set((s) => {
@@ -214,6 +249,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
+  reorderWorkspaces: (draggedId: string, targetId: string, position: 'above' | 'below') => {
+    set((s) => {
+      const workspaces = [...s.workspaces]
+      const fromIdx = workspaces.findIndex((w) => w.id === draggedId)
+      const toIdx = workspaces.findIndex((w) => w.id === targetId)
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return { workspaces }
+      const [moved] = workspaces.splice(fromIdx, 1)
+      // After removing the dragged item the target's index may have shifted by
+      // one; recompute against the reduced array, then insert above (before) or
+      // below (after) the target to match the drop indicator shown to the user.
+      const targetIdx = workspaces.findIndex((w) => w.id === targetId)
+      const insertAt = position === 'below' ? targetIdx + 1 : targetIdx
+      workspaces.splice(insertAt, 0, moved)
+      persistWorkspaceOrder(workspaces.map((w) => w.id))
+      return { workspaces }
+    })
+  },
+
   updateWorkspace: async (id: string, updates: Partial<Workspace>) => {
     try {
       await window.electronAPI.workspace.update(id, updates)
@@ -227,7 +280,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setActiveWorkspace: (id: string) => {
     persistActiveWorkspace(id)
-    set({ activeWorkspaceId: id })
+    const wsTerminals = get().terminals.filter((t) => t.workspaceId === id)
+    if (wsTerminals.length === 0) {
+      set({ activeWorkspaceId: id })
+      get().addTerminal(id)
+      return
+    }
+    set((s) => {
+      const lastFocused = s.lastFocusedByWorkspace[id]
+      const focusedTerminalId = lastFocused && wsTerminals.some((t) => t.id === lastFocused)
+        ? lastFocused
+        : wsTerminals[0].id
+      return { activeWorkspaceId: id, focusedTerminalId }
+    })
   },
 
   addTerminal: (workspaceId: string, profileCommand?: string) => {
@@ -243,6 +308,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
     while (usedNums.has(nextNum)) nextNum++
     const term: TerminalTab = { id, name: `${prefix}${nextNum}`, workspaceId }
+
     set((s) => {
       const layouts = { ...s.layouts }
       const existing = layouts[workspaceId]
@@ -254,7 +320,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           makeSplit(DEFAULT_SPLIT_DIR, pane, makePane(id))
         )
       }
-      return { terminals: [...s.terminals, term], layouts, focusedTerminalId: id }
+      return {
+        terminals: [...s.terminals, term],
+        layouts,
+        focusedTerminalId: id,
+        lastFocusedByWorkspace: { ...s.lastFocusedByWorkspace, [workspaceId]: id }
+      }
     })
     return id
   },
@@ -265,6 +336,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     } catch (err) {
       console.error('[store] removeTerminal kill failed', err)
     }
+    disposeTerminal(id)
 
     set((s) => {
       const term = s.terminals.find((t) => t.id === id)
@@ -272,7 +344,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const root = ownerWsId ? s.layouts[ownerWsId] : null
       const paneId = root ? findPaneByTerminal(root, id) : null
       const layouts = { ...s.layouts }
-      if (paneId && ownerWsId) {
+      if (paneId && ownerWsId && root) {
         const next = removeNode(root, paneId)
         if (next) layouts[ownerWsId] = next
         else delete layouts[ownerWsId]
@@ -294,13 +366,20 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   reorderTerminals: (draggedId: string, targetId: string) => {
     set((s) => {
-      const terminals = [...s.terminals]
-      const fromIdx = terminals.findIndex((t) => t.id === draggedId)
-      const toIdx = terminals.findIndex((t) => t.id === targetId)
-      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return { terminals }
-      const [moved] = terminals.splice(fromIdx, 1)
-      terminals.splice(toIdx, 0, moved)
-      return { terminals }
+      const term = s.terminals.find((t) => t.id === draggedId)
+      if (!term) return { terminals: s.terminals }
+      const wsId = term.workspaceId
+      const wsTerminals = s.terminals.filter((t) => t.workspaceId === wsId)
+      const fromIdx = wsTerminals.findIndex((t) => t.id === draggedId)
+      const toIdx = wsTerminals.findIndex((t) => t.id === targetId)
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return { terminals: s.terminals }
+
+      const newWsTerminals = [...wsTerminals]
+      const [moved] = newWsTerminals.splice(fromIdx, 1)
+      newWsTerminals.splice(toIdx, 0, moved)
+
+      const otherTerminals = s.terminals.filter((t) => t.workspaceId !== wsId)
+      return { terminals: [...otherTerminals, ...newWsTerminals] }
     })
   },
 
@@ -308,149 +387,131 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   focusTerminal: (id: string | null) => {
     set((s) => {
-      const wsId = s.activeWorkspaceId
-      if (!wsId || !id) return { focusedTerminalId: id }
+      if (!id) return { focusedTerminalId: null }
+      const term = s.terminals.find((t) => t.id === id)
+      if (!term) return { focusedTerminalId: id }
+      const wsId = term.workspaceId
       const root = s.layouts[wsId]
-      const hasPane = root ? findPaneByTerminal(root, id) !== null : false
-      if (!hasPane) {
-        if (!root) {
-          return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: makePane(id) } }
-        }
-        const lastId = findLastPane(root)
-        return { focusedTerminalId: id, layouts: { ...s.layouts, [wsId]: replaceNode(root, lastId, (pane) => makeSplit(DEFAULT_SPLIT_DIR, pane, makePane(id))) } }
+      const layouts = { ...s.layouts }
+      if (root && root.type === 'pane') {
+        layouts[wsId] = makePane(id)
       }
-      return { focusedTerminalId: id }
+      return {
+        focusedTerminalId: id,
+        layouts,
+        lastFocusedByWorkspace: { ...s.lastFocusedByWorkspace, [wsId]: id }
+      }
     })
   },
 
   splitPane: (targetPaneId: string, zone: DropZone) => {
-    const s = get()
-    const wsId = s.activeWorkspaceId
-    if (!wsId) return
-    const root = s.layouts[wsId]
-    if (!root) return
-    const draggedTid = s.draggedTerminalId
-    if (!draggedTid) return
-    if (!findPaneById(root, targetPaneId)) return
+    const draggedId = get().draggedTerminalId
+    if (!draggedId) return
 
-    if (findPaneByTerminal(root, draggedTid) === targetPaneId) {
-      set({ draggedTerminalId: null })
-      return
-    }
-
-    const { root: newRoot, oldPaneId } = splitAtPane(root, targetPaneId, draggedTid, zone)
+    const draggedTerm = get().terminals.find((t) => t.id === draggedId)
+    if (!draggedTerm) return
 
     set((s) => {
-      const hasTerminal = s.terminals.some((t) => t.id === draggedTid)
-      const termName = hasTerminal
-        ? s.terminals.find((t) => t.id === draggedTid)!.name
-        : `Terminal ${s.terminals.filter((t) => t.workspaceId === wsId).length + 1}`
-      return {
-        layouts: { ...s.layouts, [wsId]: newRoot },
-        terminals: hasTerminal ? s.terminals : [...s.terminals, { id: draggedTid, name: termName, workspaceId: wsId }],
-        draggedTerminalId: null,
-        focusedTerminalId: draggedTid
-      }
+      const activeWsId = s.activeWorkspaceId
+      if (!activeWsId) return { draggedTerminalId: null }
+
+      const root = s.layouts[activeWsId]
+      if (!root) return { draggedTerminalId: null }
+
+      const targetPane = findPaneById(root, targetPaneId)
+      if (!targetPane) return { draggedTerminalId: null }
+
+      const { root: updated } = splitAtPane(root, targetPaneId, draggedId, zone)
+
+      const layouts = { ...s.layouts, [activeWsId]: updated }
+      return { layouts, draggedTerminalId: null, focusedTerminalId: draggedId }
     })
   },
 
   closePaneById: async (paneId: string) => {
-    const s = get()
-    const wsId = s.activeWorkspaceId
+    const wsId = get().activeWorkspaceId
     if (!wsId) return
-    const root = s.layouts[wsId]
+    const root = get().layouts[wsId]
     if (!root) return
-    const pane = findPaneById(root, paneId)
-    if (!pane || pane.type !== 'pane') return
-    try { await window.electronAPI.terminal.kill(pane.terminalId) } catch (err) {
-      console.error('[store] closePaneById kill failed', err)
-    }
 
-    const next = removeNode(root, paneId)
-    set((s) => {
-      const layouts = { ...s.layouts }
-      if (next) layouts[wsId] = next
-      else delete layouts[wsId]
-      const remaining = s.terminals.filter((t) => t.id !== pane.terminalId && t.workspaceId === wsId)
-      const focusedTerminalId = s.focusedTerminalId === pane.terminalId
-        ? (remaining.length > 0 ? remaining[0].id : null)
-        : s.focusedTerminalId
-      return { layouts, terminals: s.terminals.filter((t) => t.id !== pane.terminalId), focusedTerminalId }
-    })
+    const targetPane = findPaneById(root, paneId)
+    if (!targetPane || targetPane.type !== 'pane') return
+    const termId = targetPane.terminalId
+
+    await get().removeTerminal(termId)
   },
 
   setSplitWeight: (splitId: string, weight: number) => {
-    if (!Number.isFinite(weight)) return
-    const clamped = Math.min(SPLIT_WEIGHT_MAX, Math.max(SPLIT_WEIGHT_MIN, weight))
-    const s = get()
-    const wsId = s.activeWorkspaceId
+    const wsId = get().activeWorkspaceId
     if (!wsId) return
-    const root = s.layouts[wsId]
+    const root = get().layouts[wsId]
     if (!root) return
-    const newRoot = replaceSplitNode(root, splitId, (n) => ({
-      ...n,
-      weights: [clamped, 1 - clamped]
-    }))
+
+    const clamped = Math.max(SPLIT_WEIGHT_MIN, Math.min(SPLIT_WEIGHT_MAX, weight))
+    const updated = replaceSplitNode(root, splitId, (node) => {
+      if (node.type === 'split') {
+        return { ...node, weights: [clamped, 1 - clamped] }
+      }
+      return node
+    })
+
     set((s) => ({
-      layouts: { ...s.layouts, [wsId]: newRoot }
+      layouts: { ...s.layouts, [wsId]: updated }
     }))
   },
 
   splitFocusedPane: (dir: 'h' | 'v') => {
     const s = get()
-    const wsId = s.activeWorkspaceId
-    if (!wsId) return null
-    const root = s.layouts[wsId]
-    if (!root) return null
+    const activeWsId = s.activeWorkspaceId
     const focusedId = s.focusedTerminalId
-    if (!focusedId) return null
-    const paneId = findPaneByTerminal(root, focusedId)
-    if (!paneId) return null
+    if (!activeWsId) return null
 
-    const newTerminalId = genId()
-    const count = s.terminals.filter((t) => t.workspaceId === wsId).length + 1
-    const term: TerminalTab = { id: newTerminalId, name: `Terminal ${count}`, workspaceId: wsId }
+    const root = s.layouts[activeWsId]
+    const focusedPaneId = root && focusedId ? findPaneByTerminal(root, focusedId) : null
+    const targetPaneId = focusedPaneId || (root ? findLastPane(root) : null)
 
-    const newRoot = replaceNode(root, paneId, (pane) =>
-      makeSplit(dir, pane, makePane(newTerminalId))
-    )
+    const newTermId = s.addTerminal(activeWsId)
 
-    set((s) => ({
-      terminals: [...s.terminals, term],
-      layouts: { ...s.layouts, [wsId]: newRoot },
-      focusedTerminalId: newTerminalId
-    }))
-    return newTerminalId
+    if (targetPaneId) {
+      set((s) => {
+        const curRoot = s.layouts[activeWsId]
+        if (!curRoot) return {}
+        const zone: DropZone = dir === 'h' ? 'right' : 'bottom'
+        const { root: updated } = splitAtPane(curRoot, targetPaneId, newTermId, zone)
+        return {
+          layouts: { ...s.layouts, [activeWsId]: updated },
+          focusedTerminalId: newTermId
+        }
+      })
+    }
+    return newTermId
   },
 
   focusAdjacentPane: (direction: 'next' | 'prev') => {
     const s = get()
-    const wsId = s.activeWorkspaceId
-    if (!wsId) return
-    const root = s.layouts[wsId]
+    const activeWsId = s.activeWorkspaceId
+    if (!activeWsId) return
+    const root = s.layouts[activeWsId]
     if (!root) return
-    const paneIds = collectPaneIds(root)
-    if (paneIds.length === 0) return
 
-    const focusedId = s.focusedTerminalId
-    if (!focusedId) {
-      const firstPane = findPaneById(root, paneIds[0])
-      if (firstPane && firstPane.type === 'pane') set({ focusedTerminalId: firstPane.terminalId })
-      return
+    const paneIds = collectPaneIds(root)
+    if (paneIds.length <= 1) return
+
+    const currentFocusedId = s.focusedTerminalId
+    const currentPaneId = currentFocusedId ? findPaneByTerminal(root, currentFocusedId) : null
+    const currentIdx = currentPaneId ? paneIds.indexOf(currentPaneId) : -1
+
+    let nextIdx: number
+    if (direction === 'next') {
+      nextIdx = currentIdx === -1 || currentIdx === paneIds.length - 1 ? 0 : currentIdx + 1
+    } else {
+      nextIdx = currentIdx <= 0 ? paneIds.length - 1 : currentIdx - 1
     }
 
-    const currentPaneId = findPaneByTerminal(root, focusedId)
-    if (!currentPaneId) return
-    const idx = paneIds.indexOf(currentPaneId)
-    if (idx === -1) return
-
-    const nextIdx = direction === 'next'
-      ? (idx + 1) % paneIds.length
-      : (idx - 1 + paneIds.length) % paneIds.length
-
-    const nextPane = findPaneById(root, paneIds[nextIdx])
+    const nextPaneId = paneIds[nextIdx]
+    const nextPane = findPaneById(root, nextPaneId)
     if (nextPane && nextPane.type === 'pane') {
-      set({ focusedTerminalId: nextPane.terminalId })
+      get().focusTerminal(nextPane.terminalId)
     }
   },
 

@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef, createContext, useContext } from 'react'
+import { genId } from '../store/layoutUtils'
 
 interface Toast {
   id: string
@@ -30,7 +31,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
 
   const addToast = useCallback((message: string, type: Toast['type'] = 'info') => {
-    const id = Math.random().toString(36).substring(2, 8)
+    const id = genId()
     setToasts((prev) => [...prev, { id, message, type }])
   }, [])
 
@@ -41,7 +42,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toasts, addToast, removeToast }}>
       {children}
-      <div className="toast-container">
+      <div className="toast-container" role="status" aria-live="polite" aria-label="Notifications">
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onDismiss={removeToast} />
         ))}
@@ -55,9 +56,10 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
   const exitTimerRef = useRef<ReturnType<typeof setTimeout>>()
 
   const triggerExit = useCallback(() => {
+    if (exiting) return
     setExiting(true)
-    exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 200)
-  }, [toast.id, onDismiss])
+    exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 380)
+  }, [toast.id, onDismiss, exiting])
 
   useEffect(() => {
     const timer = setTimeout(() => triggerExit(), 3000)
@@ -73,9 +75,13 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
     <div
       className={`toast-item ${toast.type ?? 'info'}${exiting ? ' toast-exit' : ''}`}
       onClick={triggerExit}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') triggerExit() }}
     >
       <span className="toast-icon">{icon}</span>
-      <span>{toast.message}</span>
+      <span className="toast-message">{toast.message}</span>
+      <span className="toast-progress" />
     </div>
   )
 }

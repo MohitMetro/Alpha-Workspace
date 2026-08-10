@@ -12,11 +12,6 @@ export function makeSplit(dir: 'h' | 'v', a: LayoutNode, b: LayoutNode): LayoutN
   return { type: 'split', id: genId(), dir, children: [a, b], weights: [0.5, 0.5] }
 }
 
-export function collectTerminalIds(node: LayoutNode): string[] {
-  if (node.type === 'pane') return [node.terminalId]
-  return [...collectTerminalIds(node.children[0]), ...collectTerminalIds(node.children[1])]
-}
-
 export function collectPaneIds(node: LayoutNode): string[] {
   if (node.type === 'pane') return [node.id]
   return [...collectPaneIds(node.children[0]), ...collectPaneIds(node.children[1])]
@@ -53,11 +48,6 @@ export function replaceSplitNode(root: LayoutNode, targetId: string, fn: (n: Spl
     }
   }
   return root
-}
-
-export function findFirstPane(node: LayoutNode): string {
-  if (node.type === 'pane') return node.id
-  return findFirstPane(node.children[0])
 }
 
 export function findLastPane(node: LayoutNode): string {
@@ -104,7 +94,4 @@ export function splitAtPane(
   return { root: newRoot, oldPaneId }
 }
 
-export function countPanes(root: LayoutNode): number {
-  if (root.type === 'pane') return 1
-  return countPanes(root.children[0]) + countPanes(root.children[1])
-}
+

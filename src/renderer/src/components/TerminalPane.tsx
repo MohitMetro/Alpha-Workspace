@@ -1,19 +1,30 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { XTERM_THEMES } from '../themes'
+import { ThemeType } from '../types'
 import '@xterm/xterm/css/xterm.css'
 
 interface TerminalPaneProps {
   terminalId: string
   visible: boolean
+  resizeKey?: number
 }
 
 const terminalCache = new Map<string, { term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon }>()
 
-function disposeTerminal(terminalId: string) {
+// Let the pane's CSS background (alpha'd by --window-opacity) show through the
+// xterm canvas. Colors otherwise match --bg-terminal per theme, so the default
+// fully-opaque look is unchanged. Use #00000000 (not 'transparent') — xterm's
+// color parser only accepts hex/rgb() and throws on other CSS keywords.
+function themedTerminalColors(theme: ThemeType) {
+  return { ...XTERM_THEMES[theme], background: '#00000000' }
+}
+
+export function disposeTerminal(terminalId: string) {
   const cached = terminalCache.get(terminalId)
   if (cached) {
     try {
@@ -23,7 +34,7 @@ function disposeTerminal(terminalId: string) {
   }
 }
 
-export default function TerminalPane({ terminalId, visible }: TerminalPaneProps) {
+export default function TerminalPane({ terminalId, visible, resizeKey }: TerminalPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<{ term: Terminal; fitAddon: FitAddon; searchAddon: SearchAddon } | null>(null)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout>>()
@@ -39,7 +50,14 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
   const terminals = useWorkspaceStore((s) => s.terminals)
   const focusedTerminalId = useWorkspaceStore((s) => s.focusedTerminalId)
   const focusTerminal = useWorkspaceStore((s) => s.focusTerminal)
-  const settings = useWorkspaceStore((s) => s.settings)
+  // Subscribe to only the fields this pane actually consumes. Subscribing to the
+  // whole settings object re-rendered every terminal pane whenever ANY setting
+  // changed (e.g. toggling hideTabBar), which is what made the switch feel laggy.
+  const settings = useWorkspaceStore(useShallow((s) => ({
+    cursorStyle: s.settings.cursorStyle,
+    fontSize: s.settings.fontSize,
+    theme: s.settings.theme
+  })))
   const terminal = terminals.find((t) => t.id === terminalId)
   const workspaceId = terminal?.workspaceId ?? ''
 
@@ -95,7 +113,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
         lineHeight: 1.4,
         fontWeight: '400',
         fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, monospace",
-        theme: XTERM_THEMES[settings.theme],
+        theme: themedTerminalColors(settings.theme),
         allowTransparency: true
       })
 
@@ -104,6 +122,15 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       term.loadAddon(fitAddon)
       term.loadAddon(searchAddon)
       term.open(container)
+
+      // xterm 5.5 computes scrollBarWidth once in the Viewport constructor
+      // (offsetWidth - scrollArea.offsetWidth || 15), when the element isn't
+      // laid out yet, so it permanently reserves ~15–21px on the right — an
+      // asymmetric dead stripe even though the native rail is hidden in CSS.
+      // The terminal still scrolls (wheel/keys + the ↑N/M pill) through the
+      // overflow-y:auto viewport, so reserving 0 is correct and makes the
+      // text padding symmetric (8px all around).
+      ;(term as unknown as { _core: { viewport: { scrollBarWidth: number } } })._core.viewport.scrollBarWidth = 0
 
       term.onData((data) => {
         window.electronAPI.terminal.write(terminalId, data)
@@ -251,11 +278,24 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
 
   useEffect(() => {
     const cached = terminalCache.get(terminalId)
+    if (!cached) return
+    // SplitView bumps resizeKey when the split area's size changes (split
+    // gutter drags, sidebar toggle) — one bump per settle, so a single fit.
+    const cr = containerRef.current
+    if (!cr || cr.clientHeight === 0 || cr.clientWidth === 0) return
+    cached.fitAddon.fit()
+  }, [resizeKey, terminalId])
+
+  useEffect(() => {
+    const cached = terminalCache.get(terminalId)
     if (cached) {
       if (cached.term.options.fontSize !== settings.fontSize) {
         cached.term.options.fontSize = settings.fontSize
       }
-      cached.term.options.theme = XTERM_THEMES[settings.theme]
+      if (cached.term.options.cursorStyle !== settings.cursorStyle) {
+        cached.term.options.cursorStyle = settings.cursorStyle
+      }
+      cached.term.options.theme = themedTerminalColors(settings.theme)
       
       requestAnimationFrame(() => {
         if (containerRef.current?.clientHeight && containerRef.current?.clientWidth) {
@@ -263,7 +303,7 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
         }
       })
     }
-  }, [settings.theme, settings.fontSize, terminalId])
+  }, [settings.theme, settings.fontSize, settings.cursorStyle, terminalId])
 
   useEffect(() => {
     if (focusedTerminalId === terminalId) {
@@ -280,8 +320,10 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
       const cached = terminalCache.get(id)
       if (cached && cached.term.element) {
         cached.term.write(`\r\n\x1b[90m[Process exited with code ${exitCode}]\x1b[0m\r\n`)
+        // Do NOT dispose here — disposing wipes the freshly-written message and
+        // the pane's DOM. The terminal stays visible (like VS Code) until the
+        // user closes it; removeTerminal/removeWorkspace dispose it properly.
       }
-      disposeTerminal(id)
     })
     return cleanup
   }, [terminalId])
@@ -296,6 +338,28 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     })
     return cleanup
   }, [terminalId])
+
+  // Ctrl/Cmd+F must open search even while the xterm helper-textarea has focus:
+  // the textarea swallows keys before the document-level shortcut handler sees
+  // them (which also bails on input/textarea targets). A capture-phase listener
+  // on the terminal container fires first, so we take the chord before xterm.
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const onKey = (e: KeyboardEvent) => {
+      // Don't hijack Ctrl+F while typing in the search box itself.
+      if (e.target instanceof HTMLInputElement) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && focusedTerminalId === terminalId) {
+        e.preventDefault()
+        e.stopPropagation()
+        setSearchOpen(true)
+        setSearchQuery('')
+        setSearchMatches(null)
+      }
+    }
+    el.addEventListener('keydown', onKey, { capture: true })
+    return () => el.removeEventListener('keydown', onKey, { capture: true })
+  }, [terminalId, focusedTerminalId])
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -326,17 +390,13 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     const cached = terminalCache.get(terminalId)
     if (!cached) return
     if (!query) {
-      cached.searchAddon.clearActiveMatch()
       setSearchMatches(null)
       return
     }
-    const result = cached.searchAddon.findNext(query)
-    if (result) {
-      const match = cached.searchAddon.activeMatch
-      setSearchMatches(match ? { current: 1, total: 1 } : null)
-    } else {
-      setSearchMatches(null)
-    }
+    // addon-search 0.16 only exposes findNext/findPrevious (boolean return);
+    // the old activeMatch/clearActiveMatch API no longer exists in this version.
+    const found = cached.searchAddon.findNext(query)
+    setSearchMatches(found ? { current: 1, total: 1 } : null)
   }, [terminalId])
 
   const handleSearchNext = useCallback(() => {
@@ -357,7 +417,6 @@ export default function TerminalPane({ terminalId, visible }: TerminalPaneProps)
     setSearchMatches(null)
     const cached = terminalCache.get(terminalId)
     if (cached) {
-      cached.searchAddon.clearActiveMatch()
       cached.term.focus()
     }
   }, [terminalId])

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState, useRef } from 'react'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -19,20 +19,68 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel
 }: ConfirmDialogProps) {
+  const [exiting, setExiting] = useState(false)
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  // Only animate the exit after the dialog was actually opened — on first
+  // mount (open=false) the old branch rendered a phantom exiting overlay at
+  // boot that flashed over the UI.
+  const wasOpenRef = useRef(false)
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true
+      // A close timer left over from a previous session must not fire into a
+      // freshly re-opened dialog.
+      if (closeTimerRef.current) { clearTimeout(closeTimerRef.current); closeTimerRef.current = undefined }
+      setExiting(false)
+      return
+    }
+    if (!open && !exiting && wasOpenRef.current) {
+      setExiting(true)
+      closeTimerRef.current = setTimeout(() => {
+        setExiting(false)
+        wasOpenRef.current = false
+        onCancel()
+      }, 320)
+    }
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    }
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel()
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        // Clear wasOpenRef so the effect's fallback can't double-fire the exit
+        // animation once open flips false (dialog flashes back for a 2nd fade).
+        wasOpenRef.current = false
+        setExiting(true)
+        closeTimerRef.current = setTimeout(() => {
+          setExiting(false)
+          onCancel()
+        }, 320)
+      }
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
   }, [open, onCancel])
 
-  if (!open) return null
+  if (!open && !exiting) return null
+
+  const handleOverlayClick = () => {
+    wasOpenRef.current = false
+    setExiting(true)
+    closeTimerRef.current = setTimeout(() => {
+      setExiting(false)
+      onCancel()
+    }, 250)
+  }
 
   return (
-    <div className="confirm-overlay" onClick={onCancel}>
-      <div className="confirm-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+    <div className={`confirm-overlay${exiting ? ' exiting' : ''}`} onClick={handleOverlayClick}>
+      <div className={`confirm-dialog${exiting ? ' dialog-exit' : ''}`} role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" onClick={(e) => e.stopPropagation()}>
         <div className="confirm-header">
           <div className="confirm-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -41,14 +89,30 @@ export default function ConfirmDialog({
               <line x1="12" y1="17" x2="12.01" y2="17"/>
             </svg>
           </div>
-          <h3 className="confirm-title">{title}</h3>
+          <h3 id="confirm-title" className="confirm-title">{title}</h3>
         </div>
-        <p className="confirm-message">{message}</p>
+        <p id="confirm-message" className="confirm-message">{message}</p>
         <div className="confirm-actions">
-          <button className="confirm-btn confirm-cancel" onClick={onCancel}>
+          <button className="confirm-btn confirm-cancel" onClick={() => {
+            wasOpenRef.current = false
+            setExiting(true)
+            closeTimerRef.current = setTimeout(() => {
+              setExiting(false)
+              onCancel()
+            }, 320)
+          }}>
             {cancelLabel}
           </button>
-          <button className="confirm-btn confirm-danger" onClick={onConfirm}>
+          <button className="confirm-btn confirm-danger" onClick={() => {
+            // Animate out before running the destructive action — the old
+            // instant unmount + fallback re-exit made the dialog flash back.
+            wasOpenRef.current = false
+            setExiting(true)
+            closeTimerRef.current = setTimeout(() => {
+              setExiting(false)
+              onConfirm()
+            }, 320)
+          }}>
             {confirmLabel}
           </button>
         </div>
