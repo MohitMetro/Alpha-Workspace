@@ -41,7 +41,7 @@ export default function ConfirmDialog({
         setExiting(false)
         wasOpenRef.current = false
         onCancel()
-      }, 250)
+      }, 320)
     }
     return () => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
@@ -60,7 +60,7 @@ export default function ConfirmDialog({
         closeTimerRef.current = setTimeout(() => {
           setExiting(false)
           onCancel()
-        }, 250)
+        }, 320)
       }
     }
     document.addEventListener('keydown', handler)
@@ -99,7 +99,7 @@ export default function ConfirmDialog({
             closeTimerRef.current = setTimeout(() => {
               setExiting(false)
               onCancel()
-            }, 250)
+            }, 320)
           }}>
             {cancelLabel}
           </button>
@@ -111,7 +111,7 @@ export default function ConfirmDialog({
             closeTimerRef.current = setTimeout(() => {
               setExiting(false)
               onConfirm()
-            }, 250)
+            }, 320)
           }}>
             {confirmLabel}
           </button>

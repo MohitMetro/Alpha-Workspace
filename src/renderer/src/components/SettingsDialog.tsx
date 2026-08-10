@@ -161,7 +161,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
         setExiting(false)
         wasOpenRef.current = false
         onClose()
-      }, 250)
+      }, 320)
     }
     return () => {
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
@@ -253,7 +253,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     exitTimerRef.current = setTimeout(() => {
       setExiting(false)
       onClose()
-    }, 250)
+    }, 320)
   }
 
   const scheduleProfilesUpdate = (profiles: TerminalProfile[]) => {

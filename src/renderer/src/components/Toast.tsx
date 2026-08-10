@@ -58,7 +58,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
   const triggerExit = useCallback(() => {
     if (exiting) return
     setExiting(true)
-    exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 300)
+    exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 380)
   }, [toast.id, onDismiss, exiting])
 
   useEffect(() => {

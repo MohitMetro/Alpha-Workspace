@@ -834,18 +834,19 @@ html, body, #root {
   outline: none;
   box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.5);
   border-radius: 4px;
+  transition: box-shadow 0.2s var(--ease-out-soft);
 }
 
 button:focus:not(:focus-visible) { outline: none; }
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.2); border-radius: 99px; }
+::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.2); border-radius: 99px; transition: background 0.3s var(--ease-out-soft); }
 ::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), 0.4); }
 
 /* ─── Keyframes ─── */
 @keyframes aw-fade-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 /* Full-window overlays (settings/confirm/loading) must fade with opacity
@@ -855,16 +856,16 @@ button:focus:not(:focus-visible) { outline: none; }
 @keyframes aw-fade-overlay-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes aw-fade-overlay-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes aw-slide-up {
-  from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  from { opacity: 0; transform: translate(-50%, -48.5%) scale(0.98); }
   to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 @keyframes aw-pop {
-  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
   to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 @keyframes aw-toast-in {
-  from { opacity: 0; transform: translateX(20px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translateX(16px) scale(0.97); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
 }
 @keyframes aw-spin { to { transform: rotate(360deg); } }
 @keyframes aw-pulse {
@@ -873,15 +874,15 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 @keyframes aw-fade-out {
   from { opacity: 1; transform: scale(1); }
-  to   { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 0; transform: scale(0.97) translateY(4px); }
 }
 @keyframes aw-slide-down {
   from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  to   { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  to   { opacity: 0; transform: translate(-50%, -48.5%) scale(0.98); }
 }
 @keyframes aw-toast-out {
-  from { opacity: 1; transform: translateX(0); }
-  to   { opacity: 0; transform: translateX(20px); }
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to   { opacity: 0; transform: translateX(16px) scale(0.97); }
 }
 
 /* =====================================================
@@ -923,7 +924,7 @@ button:focus:not(:focus-visible) { outline: none; }
   width: 30px; height: 26px; border: none; cursor: pointer; border-radius: 5px;
   background: transparent; color: var(--label-quaternary);
   display: flex; align-items: center; justify-content: center;
-  transition: background 0.1s, color 0.1s;
+  transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft);
 }
 
 .aw-winbtn:hover, .win-btn:hover { background: rgba(255,255,255,0.07); color: var(--label); }
@@ -1012,7 +1013,7 @@ button:focus:not(:focus-visible) { outline: none; }
   width: 26px; height: 26px; border: none; cursor: pointer; border-radius: 6px;
   background: transparent; color: var(--label-quaternary);
   display: flex; align-items: center; justify-content: center;
-  transition: background 0.1s, color 0.1s; flex-shrink: 0;
+  transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft); flex-shrink: 0;
 }
 .aw-sidebar-collapse-btn:hover, .sidebar-toggle:hover { background: rgba(255,255,255,0.07); color: var(--label); }
 
@@ -1057,13 +1058,13 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-ws-search-input::placeholder { color: var(--label-quaternary); font-weight: 400; font-size: 12px; letter-spacing: 0; }
 .aw-ws-search-clear { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: none; background: none; cursor: pointer; color: var(--label-quaternary); border-radius: 4px; flex-shrink: 0; padding: 0; opacity: 0.5; transition: opacity 0.12s, background 0.12s, color 0.12s; }
 .aw-ws-search-clear:hover { opacity: 1; background: rgba(255,255,255,0.08); color: var(--label-secondary); }
-.aw-ws-search-btn { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: none; background: none; cursor: pointer; color: var(--label-quaternary); border-radius: 5px; transition: background 0.1s, color 0.1s; flex-shrink: 0; }
+.aw-ws-search-btn { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: none; background: none; cursor: pointer; color: var(--label-quaternary); border-radius: 5px; transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft); flex-shrink: 0; }
 .aw-ws-search-btn:hover { background: rgba(255,255,255,0.06); color: var(--label-secondary); }
 .aw-ws-list, .sidebar-list { flex: 1; overflow-y: auto; padding: 4px 8px; overscroll-behavior: contain; }
 .aw-group-row, .sidebar-group-toggle {
   display: flex; align-items: center; gap: 5px; width: 100%; padding: 4px 8px; background: none; border: none;
   color: var(--label-quaternary); font-family: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
-  text-transform: uppercase; cursor: pointer; margin-top: 8px; transition: color 0.1s;
+  text-transform: uppercase; cursor: pointer; margin-top: 8px; transition: color 0.18s var(--ease-out-soft);
 }
 .aw-group-row:hover, .sidebar-group-toggle:hover { color: var(--label-tertiary); }
 
@@ -1119,12 +1120,12 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-ws-card.drag-over-above::after { top: -2px; }
 .aw-ws-card.drag-over-below::after { bottom: -2px; }
 
-.aw-ws-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.1s; }
+.aw-ws-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.2s var(--ease-out-soft); }
 .aw-ws-card:hover .aw-ws-actions, .workspace-item:hover .delete-btn, .workspace-item:hover .explorer-toggle-btn { opacity: 1; }
 
 .aw-ws-action-btn, .workspace-item .delete-btn, .workspace-item .explorer-toggle-btn {
   width: 22px; height: 22px; border: none; cursor: pointer; border-radius: 5px; background: transparent;
-  color: var(--label-quaternary); display: flex; align-items: center; justify-content: center; transition: background 0.1s, color 0.1s;
+  color: var(--label-quaternary); display: flex; align-items: center; justify-content: center; transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft);
 }
 .aw-ws-action-btn:hover, .workspace-item .delete-btn:hover { background: rgba(248,113,113,0.14); color: var(--system-red); }
 .aw-ws-action-btn.explorer:hover, .workspace-item .explorer-toggle-btn:hover { background: rgba(var(--accent-2-rgb), 0.12); color: var(--accent-2); }
@@ -1292,13 +1293,13 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-explorer-head-btn, .explorer-icon-btn {
   width: 24px; height: 24px; border: none; cursor: pointer; border-radius: 5px; background: transparent;
-  color: var(--label-quaternary); display: flex; align-items: center; justify-content: center; transition: background 0.1s, color 0.1s; flex-shrink: 0;
+  color: var(--label-quaternary); display: flex; align-items: center; justify-content: center; transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft); flex-shrink: 0;
 }
 .aw-explorer-head-btn:hover, .explorer-icon-btn:hover { background: rgba(255,255,255,0.07); color: var(--label-secondary); }
 .aw-explorer-head-btn.close:hover, .explorer-icon-btn.close-btn:hover { color: var(--system-red); background: rgba(248,113,113,0.12); }
 
 .aw-explorer-breadcrumb, .explorer-breadcrumb { padding: 5px 10px; display: flex; align-items: center; gap: 2px; border-bottom: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; min-height: 30px; }
-.aw-explorer-back, .explorer-back-btn { width: 20px; height: 20px; border: none; cursor: pointer; border-radius: 4px; background: transparent; color: var(--label-tertiary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.1s, color 0.1s; }
+.aw-explorer-back, .explorer-back-btn { width: 20px; height: 20px; border: none; cursor: pointer; border-radius: 4px; background: transparent; color: var(--label-tertiary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft); }
 .aw-explorer-back:hover:not(:disabled), .explorer-back-btn:hover:not(:disabled) { color: var(--accent); background: rgba(var(--accent-rgb), 0.1); }
 .aw-explorer-back:disabled, .explorer-back-btn:disabled { opacity: 0.2; cursor: default; }
 
@@ -1308,7 +1309,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-crumb, .explorer-crumb {
   display: inline-flex; align-items: center; max-width: 100px; padding: 2px 5px; border: none; border-radius: 4px;
   background: none; color: var(--label-quaternary); font-family: inherit; font-size: 11px; font-weight: 500;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: color 0.1s, background 0.1s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: color 0.18s var(--ease-out-soft), background 0.18s var(--ease-out-soft);
 }
 .aw-crumb:hover, .explorer-crumb:hover { color: var(--label); background: rgba(255,255,255,0.06); }
 .aw-crumb.active, .explorer-crumb.current { color: var(--label); font-weight: 600; cursor: default; max-width: 130px; }
@@ -1326,7 +1327,7 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-file-row, .explorer-item {
   display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 7px; border: 1px solid transparent;
-  cursor: pointer; user-select: none; transition: background 0.1s, border-color 0.1s; position: relative;
+  cursor: pointer; user-select: none; transition: background 0.18s var(--ease-out-soft), border-color 0.18s var(--ease-out-soft); position: relative;
 }
 .aw-file-row:hover, .explorer-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.05); }
 .aw-file-row.selected, .explorer-item.selected { background: rgba(var(--accent-rgb), 0.1); border-color: rgba(var(--accent-rgb), 0.18); }
@@ -1334,7 +1335,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-file-row-icon, .explorer-item .file-icon { display: flex; align-items: center; flex-shrink: 0; }
 .aw-file-row-name, .explorer-item .file-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: var(--label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aw-file-row:hover .aw-file-row-name, .explorer-item:hover .file-name { color: var(--label); }
-.aw-file-row-chevron, .explorer-row-chevron { flex-shrink: 0; color: var(--label-quaternary); opacity: 0; transition: opacity 0.1s, transform 0.12s; }
+.aw-file-row-chevron, .explorer-row-chevron { flex-shrink: 0; color: var(--label-quaternary); opacity: 0; transition: opacity 0.18s var(--ease-out-soft), transform 0.2s var(--ease-spring); }
 .aw-file-row:hover .aw-file-row-chevron, .explorer-item:hover .explorer-row-chevron { opacity: 0.6; transform: translateX(2px); }
 
 .aw-file-create-input, .file-create-input {
@@ -1385,7 +1386,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-tab-close, .tab-item .tab-close {
   width: 16px; height: 16px; border: none; cursor: pointer; border-radius: 4px; background: transparent;
   color: var(--label-tertiary); display: flex; align-items: center; justify-content: center; opacity: 0;
-  transition: opacity 0.1s, background 0.1s, color 0.1s; flex-shrink: 0;
+  transition: opacity 0.18s var(--ease-out-soft), background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft); flex-shrink: 0;
 }
 .aw-tab:hover .aw-tab-close, .tab-item:hover .tab-close, .aw-tab.focused .aw-tab-close, .tab-item.active .tab-close { opacity: 0.5; }
 .aw-tab-close:hover, .tab-item .tab-close:hover { opacity: 1 !important; color: var(--system-red); background: rgba(248,113,113,0.14); }
@@ -1393,7 +1394,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-tabbar-spacer, .tab-spacer { flex: 1; min-width: 0; }
 .aw-tab-add, .tab-add-btn {
   display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: none; cursor: pointer;
-  border-radius: 7px; background: transparent; color: var(--label-secondary); flex-shrink: 0; transition: background 0.1s, color 0.1s, transform 0.12s;
+  border-radius: 7px; background: transparent; color: var(--label-secondary); flex-shrink: 0; transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft), transform 0.16s var(--ease-spring);
 }
 .aw-tab-add:hover, .tab-add-btn:hover { background: rgba(var(--accent-rgb), 0.1); color: var(--accent); }
 
@@ -1427,14 +1428,14 @@ button:focus:not(:focus-visible) { outline: none; }
 
 
 
-.aw-pane-actions, .pane-toolbar-actions { display: flex; align-items: center; gap: 2px; position: absolute; top: 6px; right: 6px; z-index: 10; opacity: 0; transition: opacity 0.1s; background: rgba(0,0,0,0.3); border-radius: 6px; padding: 2px; cursor: grab; user-select: none; }
+.aw-pane-actions, .pane-toolbar-actions { display: flex; align-items: center; gap: 2px; position: absolute; top: 6px; right: 6px; z-index: 10; opacity: 0; transition: opacity 0.2s var(--ease-out-soft); background: rgba(0,0,0,0.3); border-radius: 6px; padding: 2px; cursor: grab; user-select: none; }
 .aw-pane:hover .aw-pane-actions, .pane-container:hover .pane-toolbar-actions, .aw-pane.focused .aw-pane-actions, .pane-container.focused .pane-toolbar-actions { opacity: 1; }
 .aw-pane-actions:active { cursor: grabbing; }
 
 .aw-pane-term-drag-handle { position: absolute; top: 0; left: 0; right: 0; height: 16px; z-index: 20; cursor: grab; user-select: none; }
 .aw-pane-term-drag-handle:active { cursor: grabbing; }
 
-.aw-pane-btn, .pane-btn { width: 22px; height: 22px; border: none; cursor: pointer; border-radius: 5px; background: transparent; color: var(--label-quaternary); display: flex; align-items: center; justify-content: center; transition: background 0.1s, color 0.1s; }
+.aw-pane-btn, .pane-btn { width: 22px; height: 22px; border: none; cursor: pointer; border-radius: 5px; background: transparent; color: var(--label-quaternary); display: flex; align-items: center; justify-content: center; transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft); }
 .aw-pane-btn:hover, .pane-btn:hover { background: rgba(255,255,255,0.08); color: var(--label-secondary); }
 .aw-pane-btn.add:hover, .pane-add-btn:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.1); }
 .aw-pane-btn.expand:hover, .pane-expand-btn:hover { color: var(--accent-2); }
@@ -1727,9 +1728,9 @@ button:focus:not(:focus-visible) { outline: none; }
      window and the toggle knob animates inside it. Chromium re-rasterizes a
      backdrop-filter layer on every frame a descendant animates, which made the
      switch visibly lag. The heavy dim alone reads fine. */
-  z-index: 999; animation: aw-fade-overlay-in 0.16s ease-out;
+  z-index: 999; animation: aw-fade-overlay-in 0.22s var(--ease-out-soft);
 }
-.preferences-overlay.exiting { animation: aw-fade-overlay-out 0.2s ease-in forwards; }
+.preferences-overlay.exiting { animation: aw-fade-overlay-out 0.28s var(--ease-out-soft) forwards; }
 
 .preferences-dialog {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -1755,7 +1756,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .preferences-tab-button {
   background: none; border: none; padding: 10px 16px; text-align: left; font-size: 13px;
   color: var(--label-secondary); font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 9px;
-  font-weight: 500; transition: background 0.1s, color 0.1s;
+  font-weight: 500; transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft);
 }
 .preferences-tab-button:hover { background: rgba(255,255,255,0.04); color: var(--label); }
 .preferences-tab-button.active {
@@ -1829,7 +1830,7 @@ button:focus:not(:focus-visible) { outline: none; }
   width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px;
   border: 1px solid transparent; background: transparent; color: var(--label-secondary);
   font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; outline: none; text-align: left;
-  transition: background 0.1s, color 0.1s;
+  transition: background 0.18s var(--ease-out-soft), color 0.18s var(--ease-out-soft);
 }
 .theme-dropdown-item:hover { background: rgba(255,255,255,0.05); color: var(--label); }
 .theme-dropdown-item.active { background: rgba(var(--accent-rgb), 0.12); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.2); }
@@ -1852,7 +1853,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .preferences-done-btn:hover { filter: brightness(1.1); transform: translateY(-1.5px); }
 
 .profile-row { display: flex; align-items: center; gap: 8px; }
-.profile-remove-btn { width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); color: var(--label-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.1s, background 0.1s; }
+.profile-remove-btn { width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); color: var(--label-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: color 0.18s var(--ease-out-soft), background 0.18s var(--ease-out-soft); }
 .profile-remove-btn:hover { color: #fff; background: rgba(255,59,92,0.16); border-color: rgba(255,59,92,0.5); }
 .profile-field-hint { display: block; color: var(--label-muted); font-size: 10px; line-height: 1.4; }
 
@@ -1860,10 +1861,10 @@ button:focus:not(:focus-visible) { outline: none; }
    CONFIRM DIALOG & TOAST & CONTEXT MENU
    ===================================================== */
 
-.confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 999; animation: aw-fade-overlay-in 0.15s ease-out; }
-.confirm-overlay.exiting { animation: aw-fade-out 0.25s forwards; }
-.confirm-dialog { width: 380px; background: var(--glass-bg-heavy); border: 1px solid rgba(255,255,255,0.1); border-top: 1px solid rgba(248,113,113,0.35); border-radius: 16px; padding: 28px; box-shadow: 0 24px 80px rgba(0,0,0,0.7); animation: aw-pop 0.25s; }
-.confirm-dialog.dialog-exit { animation: aw-fade-out 0.25s forwards; }
+.confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 999; animation: aw-fade-overlay-in 0.22s var(--ease-out-soft); }
+.confirm-overlay.exiting { animation: aw-fade-out 0.28s var(--ease-out-soft) forwards; }
+.confirm-dialog { width: 380px; background: var(--glass-bg-heavy); border: 1px solid rgba(255,255,255,0.1); border-top: 1px solid rgba(248,113,113,0.35); border-radius: 16px; padding: 28px; box-shadow: 0 24px 80px rgba(0,0,0,0.7); animation: aw-pop 0.3s var(--ease-spring); }
+.confirm-dialog.dialog-exit { animation: aw-fade-out 0.28s var(--ease-out-soft) forwards; }
 .confirm-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .confirm-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.22); display: flex; align-items: center; justify-content: center; color: var(--system-red); flex-shrink: 0; }
 .confirm-title { font-size: 16px; font-weight: 700; color: var(--label); letter-spacing: -0.02em; }
@@ -1889,11 +1890,11 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .aw-ctx-menu, .term-context-menu, .explorer-context-menu {
   position: fixed; z-index: 200; background: var(--glass-bg-heavy); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; padding: 4px; min-width: 140px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); animation: aw-fade-in 0.1s;
+  border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; padding: 4px; min-width: 140px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); animation: aw-ctx-in 0.18s var(--ease-spring);
 }
 .aw-ctx-item, .term-context-item, .explorer-context-item {
   display: block; width: 100%; padding: 7px 12px; border: none; border-radius: 6px; background: none; color: var(--label);
-  font-family: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; transition: background 0.1s;
+  font-family: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; transition: background 0.18s var(--ease-out-soft);
 }
 .aw-ctx-item:hover, .term-context-item:hover, .explorer-context-item:hover { background: rgba(var(--accent-rgb), 0.1); }
 .aw-ctx-item.danger, .explorer-context-item.danger { color: var(--system-red); }
@@ -1902,11 +1903,11 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .scrollback-indicator { position: absolute; bottom: 28px; right: 10px; z-index: 10; background: var(--glass-bg-heavy); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.09); border-radius: 6px; padding: 2px 8px; font-size: 9px; font-weight: 600; font-family: var(--font-mono); color: var(--label-tertiary); pointer-events: none; opacity: 0.85; }
 
-.terminal-search-bar { position: absolute; top: 48px; right: 10px; z-index: 50; display: flex; align-items: center; gap: 4px; background: var(--glass-bg-heavy); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; padding: 4px 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.4); animation: aw-fade-in 0.1s; }
+.terminal-search-bar { position: absolute; top: 48px; right: 10px; z-index: 50; display: flex; align-items: center; gap: 4px; background: var(--glass-bg-heavy); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; padding: 4px 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.4); animation: aw-fade-in 0.2s var(--ease-out-soft); }
 .terminal-search-input { width: 160px; padding: 4px 8px; background: var(--bg-inset); border: 1px solid rgba(255,255,255,0.08); border-radius: 5px; color: var(--label); font-family: inherit; font-size: 11px; outline: none; }
 .terminal-search-input:focus { border-color: rgba(var(--accent-rgb), 0.5); }
 .terminal-search-count { font-size: 11px; color: var(--label-tertiary); padding: 0 4px; white-space: nowrap; }
-.terminal-search-btn { background: none; border: none; color: var(--label-secondary); cursor: pointer; padding: 4px; border-radius: 5px; display: flex; align-items: center; transition: color 0.1s, background 0.1s; }
+.terminal-search-btn { background: none; border: none; color: var(--label-secondary); cursor: pointer; padding: 4px; border-radius: 5px; display: flex; align-items: center; transition: color 0.18s var(--ease-out-soft), background 0.18s var(--ease-out-soft); }
 .terminal-search-btn:hover { color: var(--label); background: rgba(255,255,255,0.07); }
 
 .loading-overlay { position: fixed; inset: 0; z-index: 999; background: rgba(8,8,14,0.75); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; animation: aw-fade-overlay-in 0.15s ease-out; }
@@ -2318,7 +2319,7 @@ button:focus:not(:focus-visible) { outline: none; }
   animation: aw-ctx-in 0.14s var(--ease-spring);
 }
 @keyframes aw-ctx-in {
-  from { opacity: 0; scale: 0.92; translate: 0 -6px; }
+  from { opacity: 0; scale: 0.95; translate: 0 -4px; }
   to   { opacity: 1; scale: 1; translate: 0 0; }
 }
 .aw-ctx-item { transition: background 0.12s var(--ease-out-soft), transform 0.1s var(--ease-spring); }
@@ -2426,15 +2427,23 @@ button:focus:not(:focus-visible) { outline: none; }
 
 /* ─── Settings dialog entrance: spring scale ─── */
 .preferences-dialog {
-  animation: aw-dialog-in 0.34s var(--ease-spring);
+  animation: aw-dialog-in 0.38s var(--ease-spring);
 }
 @keyframes aw-dialog-in {
-  from { opacity: 0; transform: translate(-50%, -47%) scale(0.95); }
+  from { opacity: 0; transform: translate(-50%, -47.5%) scale(0.97); }
   to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 /* Toast message takes the flexible slot next to the icon. */
 .toast-message { flex: 1; min-width: 0; }
+
+/* ─── Compositor layer promotion for hover-animated elements ─── */
+.aw-ws-card, .aw-tab, .aw-ws-avatar, .aw-tab-add,
+.aw-pane-btn, .aw-explorer-head-btn, .cssbuttons-io-button,
+.aw-cta-btn, .aw-form-submit, .preferences-done-btn,
+.confirm-danger, .aw-browse-btn {
+  will-change: transform;
+}
 
 /* =====================================================
    UI POLISH v3 — VISIBLE AT REST
