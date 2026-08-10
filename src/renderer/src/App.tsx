@@ -49,15 +49,22 @@ function AppContent() {
   const appBodyRef = useRef<HTMLDivElement>(null)
   const pendingSidebarWidthRef = useRef(sidebarWidth)
   const [showSettings, setShowSettings] = useState(false)
+  // Stable identity — SettingsDialog's exit effect depends on onClose; an
+  // inline arrow would churn on every AppContent re-render and could clear the
+  // dialog's exit timer mid-animation, stranding the overlay.
+  const handleCloseSettings = useCallback(() => setShowSettings(false), [])
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
   const [newPath, setNewPath] = useState('')
   const [createError, setCreateError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [explorerWorkspaceId, setExplorerWorkspaceId] = useState<string | null>(null)
+  const [initError, setInitError] = useState<string | null>(null)
 
   useEffect(() => {
-    loadWorkspaces()
+    loadWorkspaces().catch((err) => {
+      setInitError(err instanceof Error ? err.message : 'Failed to load workspaces')
+    })
   }, [loadWorkspaces])
 
   useEffect(() => {
@@ -225,6 +232,7 @@ function AppContent() {
 
   const handleToggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
 
+
   // Only mounted on idle surfaces — never while terminals are live.
   const ambient = glitchColors.length > 0 && (
     <>
@@ -290,8 +298,9 @@ function AppContent() {
                   <p className="aw-create-card-desc">Give your workspace a name and optional project folder to set up your environment.</p>
                   <form id="create-workspace-form" onSubmit={handleCreate}>
                     <div className="aw-form-field">
-                      <span className="aw-form-label">Workspace Name</span>
+                      <label htmlFor="aw-ws-name" className="aw-form-label">Workspace Name</label>
                       <input
+                        id="aw-ws-name"
                         autoFocus
                         className="aw-form-input"
                         value={newName}
@@ -300,9 +309,10 @@ function AppContent() {
                       />
                     </div>
                     <div className="aw-form-field">
-                      <span className="aw-form-label">Project Path</span>
+                      <label htmlFor="aw-ws-path" className="aw-form-label">Project Path</label>
                       <div className="aw-form-row">
                         <input
+                          id="aw-ws-path"
                           className="aw-form-input"
                           value={newPath}
                           onChange={(e) => setNewPath(e.target.value)}
@@ -343,7 +353,13 @@ function AppContent() {
                 {!hasLayout ? (
                   <div className="aw-empty glitch">
                     {ambient}
-                    <div className="aw-empty-icon">&gt;_</div>
+                    <div className="aw-empty-icon">
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 4H10C6.22876 4 4.34315 4 3.17157 5.17157C2 6.34315 2 8.22876 2 12C2 15.7712 2 17.6569 3.17157 18.8284C4.34315 20 6.22876 20 10 20H14C17.7712 20 19.6569 20 20.8284 18.8284C22 17.6569 22 15.7712 22 12C22 8.22876 22 6.34315 20.8284 5.17157C19.6569 4 17.7712 4 14 4Z" />
+                        <path d="M7 9L8.83981 10.5858C9.61327 11.2525 10 11.5858 10 12C10 12.4142 9.61327 12.7475 8.83981 13.4142L7 15" />
+                        <path d="M13 16H17" />
+                      </svg>
+                    </div>
                     <h1 className="aw-empty-title">{activeWorkspace.name}</h1>
                     <p className="aw-empty-sub">No active terminals.</p>
                     <AnimatedButton small onClick={() => addTerminal(activeWorkspaceId!)}>
@@ -363,6 +379,14 @@ function AppContent() {
           <div className="loading-spinner" />
         </div>
       )}
+      {initError && (
+        <div className="loading-overlay">
+          <div className="aw-init-error">
+            <p>{initError}</p>
+            <button onClick={() => { setInitError(null); loadWorkspaces() }}>Retry</button>
+          </div>
+        </div>
+      )}
       <ConfirmDialog
         open={!!confirmDelete}
         title="Delete Workspace"
@@ -372,7 +396,7 @@ function AppContent() {
       />
       <SettingsDialog 
         open={showSettings} 
-        onClose={() => setShowSettings(false)} 
+        onClose={handleCloseSettings} 
       />
     </>
   )

@@ -10,7 +10,7 @@ export default function TitleBar() {
   )
 
   return (
-    <div className="aw-titlebar">
+    <div className="aw-titlebar" role="region" aria-label="Title bar">
       <div className="aw-titlebar-spacer" />
 
       <div className="aw-titlebar-title">
@@ -18,19 +18,19 @@ export default function TitleBar() {
       </div>
 
       <div className="aw-titlebar-winctl">
-        <button className="aw-winbtn" onClick={handleMinimize} aria-label="Minimize">
+        <button type="button" className="aw-winbtn" onClick={handleMinimize} aria-label="Minimize">
           <svg width="10" height="2" viewBox="0 0 10 2">
-            <rect width="10" height="2" rx="0" fill="currentColor" />
+            <rect width="10" height="2" fill="currentColor" />
           </svg>
         </button>
-        <button className="aw-winbtn" onClick={handleMaximize} aria-label="Maximize">
+        <button type="button" className="aw-winbtn" onClick={handleMaximize} aria-label="Maximize">
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <rect x="0.9" y="0.9" width="8.2" height="8.2" rx="0" stroke="currentColor" strokeWidth="1.8" />
+            <rect x="1.2" y="1.2" width="7.6" height="7.6" stroke="currentColor" strokeWidth="1.6" />
           </svg>
         </button>
-        <button className="aw-winbtn close" onClick={handleClose} aria-label="Close">
+        <button type="button" className="aw-winbtn close" onClick={handleClose} aria-label="Close">
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+            <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
         </button>
       </div>

@@ -566,9 +566,14 @@ function registerIpcHandlers(): void {
 
 }
 
-app.disableHardwareAcceleration()
-app.commandLine.appendSwitch('disable-gpu')
-app.commandLine.appendSwitch('disable-software-rasterizer')
+// NOTE: hardware acceleration is intentionally left ENABLED. The app window is
+// transparent, and running the renderer purely on the CPU (disabling the GPU
+// AND the software rasterizer) left every animation — dialog open/close,
+// slider drags, hovers — running at ~5-7fps (frames of 130-400ms). The GPU
+// compositor is what makes transform/opacity animations cheap.
+// app.disableHardwareAcceleration()
+// app.commandLine.appendSwitch('disable-gpu')
+// app.commandLine.appendSwitch('disable-software-rasterizer')
 
 process.on('uncaughtException', (err) => {
   console.error('[Fatal]', err)

@@ -410,23 +410,28 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
           <span className="aw-explorer-title" title={workspaceName}>{workspaceName}</span>
         </div>
         <button className="aw-explorer-head-btn" onClick={() => setCreating({ type: 'file' })} title="New File">
-          <svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          {/* strokeWidth tuned so the rendered stroke matches the sidebar toggle
+              icon (2/24 at 14px = 1.17px): 1.08 × 13/12 ≈ 1.17px */}
+          <svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.08" strokeLinecap="round" strokeLinejoin="round">
             <path d="M7 1H3a1 1 0 00-1 1v8a1 1 0 001 1h6a1 1 0 001-1V4L7 1z"/>
             <path d="M7 1v3h3"/>
             <path d="M6 7v3M4.5 8.5h3"/>
           </svg>
         </button>
         <button className="aw-explorer-head-btn" onClick={() => setCreating({ type: 'dir' })} title="New Folder">
-          <Archive03Icon size={15} strokeWidth={2.5} style={{ display: 'block' }} />
+          {/* 1.87 × 15/24 ≈ 1.17px rendered */}
+          <Archive03Icon size={15} strokeWidth={1.87} style={{ display: 'block' }} />
         </button>
         <button className="aw-explorer-head-btn" onClick={() => loadDir(currentPath)} title="Refresh">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          {/* 1.17 × 12/12 ≈ 1.17px rendered */}
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.17" strokeLinecap="round" strokeLinejoin="round">
             <path d="M10.5 2v3h-3"/>
             <path d="M10.3 7.7a4.5 4.5 0 11-.8-5.2L10.5 5"/>
           </svg>
         </button>
         <button className="aw-explorer-head-btn close" onClick={onClose} title="Close Explorer">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          {/* 1.17 × 12/12 ≈ 1.17px rendered */}
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.17" strokeLinecap="round">
             <path d="M2 2l8 8M10 2l-8 8"/>
           </svg>
         </button>

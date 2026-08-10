@@ -385,6 +385,9 @@ function SplitView({ workspaceId }: { workspaceId: string }) {
     roRef.current = null
     if (!el) return
     const ro = new ResizeObserver(() => {
+      // Coalesce bursts (e.g. split-gutter drags) into one bump per frame.
+      // The sidebar now slides via transform, so the split area's size changes
+      // exactly once per toggle — a single fit — instead of per animation frame.
       if (rafRef.current) return
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = 0
@@ -406,7 +409,13 @@ function SplitView({ workspaceId }: { workspaceId: string }) {
   if (wsTerminals.length === 0) {
     return (
       <div className="aw-empty">
-        <div className="aw-empty-icon">&gt;_</div>
+        <div className="aw-empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 4H10C6.22876 4 4.34315 4 3.17157 5.17157C2 6.34315 2 8.22876 2 12C2 15.7712 2 17.6569 3.17157 18.8284C4.34315 20 6.22876 20 10 20H14C17.7712 20 19.6569 20 20.8284 18.8284C22 17.6569 22 15.7712 22 12C22 8.22876 22 6.34315 20.8284 5.17157C19.6569 4 17.7712 4 14 4Z" />
+            <path d="M7 9L8.83981 10.5858C9.61327 11.2525 10 11.5858 10 12C10 12.4142 9.61327 12.7475 8.83981 13.4142L7 15" />
+            <path d="M13 16H17" />
+          </svg>
+        </div>
         <p className="aw-empty-sub">No terminals open in this workspace</p>
         <AnimatedButton small onClick={() => addTerminal(workspaceId)}>
           New Terminal

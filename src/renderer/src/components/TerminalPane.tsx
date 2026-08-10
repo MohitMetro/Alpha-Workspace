@@ -123,6 +123,15 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
       term.loadAddon(searchAddon)
       term.open(container)
 
+      // xterm 5.5 computes scrollBarWidth once in the Viewport constructor
+      // (offsetWidth - scrollArea.offsetWidth || 15), when the element isn't
+      // laid out yet, so it permanently reserves ~15–21px on the right — an
+      // asymmetric dead stripe even though the native rail is hidden in CSS.
+      // The terminal still scrolls (wheel/keys + the ↑N/M pill) through the
+      // overflow-y:auto viewport, so reserving 0 is correct and makes the
+      // text padding symmetric (8px all around).
+      ;(term as unknown as { _core: { viewport: { scrollBarWidth: number } } })._core.viewport.scrollBarWidth = 0
+
       term.onData((data) => {
         window.electronAPI.terminal.write(terminalId, data)
 
@@ -270,6 +279,8 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
   useEffect(() => {
     const cached = terminalCache.get(terminalId)
     if (!cached) return
+    // SplitView bumps resizeKey when the split area's size changes (split
+    // gutter drags, sidebar toggle) — one bump per settle, so a single fit.
     const cr = containerRef.current
     if (!cr || cr.clientHeight === 0 || cr.clientWidth === 0) return
     cached.fitAddon.fit()

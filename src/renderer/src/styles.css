@@ -848,6 +848,12 @@ button:focus:not(:focus-visible) { outline: none; }
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+/* Full-window overlays (settings/confirm/loading) must fade with opacity
+   ONLY — animating transform on an inset:0 fixed layer forces Chromium to
+   re-raster the entire window every frame, which made dialogs open/close at
+   ~5-7fps on the software renderer and still janked with GPU compositing. */
+@keyframes aw-fade-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aw-fade-overlay-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes aw-slide-up {
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
   to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
@@ -864,6 +870,18 @@ button:focus:not(:focus-visible) { outline: none; }
 @keyframes aw-pulse {
   0%, 100% { opacity: 0.4; transform: scale(1); }
   50%       { opacity: 0.7; transform: scale(1.05); }
+}
+@keyframes aw-fade-out {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.96); }
+}
+@keyframes aw-slide-down {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to   { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+}
+@keyframes aw-toast-out {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(20px); }
 }
 
 /* =====================================================
@@ -925,6 +943,7 @@ button:focus:not(:focus-visible) { outline: none; }
 /* ─── App Body & Main ─── */
 .aw-body, .app-body { flex: 1; display: flex; overflow: hidden; min-height: 0; position: relative; }
 .aw-main, .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; background: color-mix(in srgb, var(--bg-content) calc(var(--window-opacity, 1) * 100%), transparent); position: relative; }
+.aw-main.expanded { border-top-left-radius: var(--radius-lg, 12px); }
 
 /* =====================================================
    SIDEBAR
@@ -935,8 +954,14 @@ button:focus:not(:focus-visible) { outline: none; }
   display: flex; flex-direction: column; background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
   border-right: 1px solid rgba(255,255,255,0.05); overflow: hidden; flex-shrink: 0;
   position: relative; z-index: 10;
-  transition: width 0.2s cubic-bezier(0.32, 0.72, 0, 1), min-width 0.2s cubic-bezier(0.32, 0.72, 0, 1);
-  will-change: width;
+  /* Drawer slide: collapse/expand animates transform (compositor blit), NOT
+     width. Animating width re-lays-out AND re-paints the sidebar subtree plus
+     the whole main dock on every frame — with hardware acceleration disabled
+     (main/index.ts) that's CPU-rasterized and reads as lag. Now the main dock
+     resizes ONCE per toggle (a single terminal re-fit) while the sidebar
+     glides over it: one layout pass + a cheap composited slide. */
+  will-change: transform;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
 }
 
 /* While the resize grip is being dragged, drop the width/min-width transition
@@ -945,7 +970,22 @@ button:focus:not(:focus-visible) { outline: none; }
    drags; the explorer keeps its own on .aw-explorer, so this never fires there. */
 .aw-body[data-resizing] .aw-sidebar { transition: none; }
 
-.aw-sidebar.closed, .sidebar.closed { width: 0 !important; min-width: 0 !important; border-right: none; pointer-events: none; overflow: hidden; }
+.aw-sidebar.closed, .sidebar.closed {
+  /* Leave the flex row (absolute) so the main dock expands in one instant
+     layout pass, then slide the still-full-width dock off-stage. Transform +
+     opacity only — no per-frame layout or repaint. */
+  position: absolute;
+  top: 0; bottom: var(--dock-gap);
+  left: var(--dock-gap);
+  width: var(--sidebar-width, 240px);
+  transform: translateX(calc(-100% - var(--dock-gap)));
+  opacity: 0;
+  pointer-events: none;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: var(--dock-radius);
+  overflow: hidden;
+  z-index: 20;
+}
 
 .aw-sidebar-grip, .sidebar-resize-handle {
   position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; cursor: col-resize; z-index: 20;
@@ -977,13 +1017,25 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-sidebar-collapse-btn:hover, .sidebar-toggle:hover { background: rgba(255,255,255,0.07); color: var(--label); }
 
 .aw-sidebar-unhide {
-  width: 0; min-width: 0; overflow: hidden; flex-shrink: 0;
-  display: flex; align-items: flex-start; justify-content: center; padding-top: 10px;
-  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent); border: none; color: var(--label-quaternary); cursor: pointer;
-  transition: width var(--dur-med) var(--ease-smooth), min-width var(--dur-med) var(--ease-smooth);
+  /* Floating reveal chip: absolutely positioned so it never participates in
+     the body's flex row. In-flow it consumed a flex gap on BOTH sides even
+     while hidden (width 0) — silently inflating the sidebar→main gap by 16px. */
+  position: absolute;
+  left: var(--dock-gap);
+  top: 50%; transform: translateY(-50%);
+  width: 28px; min-width: 28px; height: 36px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  box-shadow: var(--dock-shadow);
+  color: var(--label-quaternary); cursor: pointer;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  z-index: 30;
 }
 .aw-sidebar-unhide.visible {
-  width: 28px; min-width: 28px;
+  opacity: 1; pointer-events: auto;
 }
 .aw-sidebar-unhide:hover { color: var(--label); }
 
@@ -1203,8 +1255,24 @@ button:focus:not(:focus-visible) { outline: none; }
    FILE EXPLORER
    ===================================================== */
 
-.aw-explorer-wrap, .explorer-container { max-width: 0; overflow: hidden; flex-shrink: 0; height: 100%; display: flex; transition: max-width 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
-.aw-explorer-wrap.open, .explorer-container.open { max-width: 420px; }
+.aw-explorer-wrap, .explorer-container {
+  /* Removed from the flex row entirely when closed: the old 0-width item
+     consumed a flex gap on both sides (16px of dead space between sidebar and
+     terminal), and its max-width animation re-laid-out the whole row — and
+     re-fit every terminal — on every frame. It now mounts/unmounts with a
+     compositor-only entrance (opacity + transform). */
+  display: none;
+  flex-shrink: 0;
+  height: 100%;
+}
+.aw-explorer-wrap.open, .explorer-container.open {
+  display: flex;
+  animation: aw-explorer-in 0.18s var(--ease-out-soft);
+}
+@keyframes aw-explorer-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: none; }
+}
 
 .aw-explorer, .file-explorer {
   width: 240px; min-width: 240px; display: flex; flex-direction: column; background: var(--bg-sidebar);
@@ -1454,46 +1522,52 @@ button:focus:not(:focus-visible) { outline: none; }
   box-shadow: 0 0 0 2px #ffffff;
   cursor: pointer;
   overflow: hidden;
-  transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+  /* No `transition: all` — explicit list, compositor-first: the arrows, wash
+     and text move via transform; only the ring/radius (tiny, one-time) paint.
+     The :active press has NO transform transition, so it snaps instantly. */
+  transition: box-shadow 0.4s ease, border-radius 0.4s ease;
 }
 .animated-button svg {
   position: absolute;
   width: 24px; height: 24px;
   color: var(--accent);
   z-index: 9;
-  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.4s ease;
 }
-.animated-button .arr-1 { right: 16px; }
-.animated-button .arr-2 { left: -25%; }
+/* Arrows travel via transform, never left/right (layout). Positions are fixed;
+   the off-screen states use translateX so the exit/entry is a compositor blit. */
+.animated-button .arr-1 { right: 16px; transform: translateX(0); }
+.animated-button .arr-2 { left: 16px; transform: translateX(-220%); }
 .animated-button .circle {
   position: absolute;
   top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  width: 20px; height: 20px;
+  width: 220px; height: 220px;
+  margin: -110px 0 0 -110px;
   background: color-mix(in srgb, var(--accent) 25%, transparent);
   border-radius: 50%;
   opacity: 0;
-  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  transform: scale(0.06);
+  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.4s ease;
 }
 .animated-button .text {
   position: relative;
   z-index: 1;
   transform: translateX(-12px);
-  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .animated-button:hover {
   box-shadow: 0 0 0 12px transparent;
   color: var(--label);
   border-radius: 12px;
 }
-.animated-button:hover .arr-1 { right: -25%; }
-.animated-button:hover .arr-2 { left: 16px; }
+.animated-button:hover .arr-1 { transform: translateX(300px); }
+.animated-button:hover .arr-2 { transform: translateX(0); }
 .animated-button:hover .text { transform: translateX(12px); }
 .animated-button:active {
-  scale: 0.95;
+  transform: scale(0.95);
   box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.8);
 }
-.animated-button:hover .circle { width: 220px; height: 220px; opacity: 1; }
+.animated-button:hover .circle { opacity: 1; transform: scale(1); }
 .animated-button:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 
 /* Light themes: a white ring vanishes on light surfaces — darken it there. */
@@ -1512,11 +1586,11 @@ button:focus:not(:focus-visible) { outline: none; }
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.8);
 }
 .animated-button.compact svg { width: 14px; height: 14px; }
-.animated-button.compact .arr-1 { right: 12px; }
-.animated-button.compact .arr-2 { left: -30%; }
+.animated-button.compact .arr-1 { right: 12px; transform: translateX(0); }
+.animated-button.compact .arr-2 { left: 12px; transform: translateX(-220%); }
 .animated-button.compact .text { transform: translateX(-8px); }
-.animated-button.compact:hover .arr-1 { right: -30%; }
-.animated-button.compact:hover .arr-2 { left: 12px; }
+.animated-button.compact:hover .arr-1 { transform: translateX(200px); }
+.animated-button.compact:hover .arr-2 { transform: translateX(0); }
 .animated-button.compact:hover .text { transform: translateX(8px); }
 
 /* Small variant — empty-state buttons (scaled-down original pill). */
@@ -1526,11 +1600,11 @@ button:focus:not(:focus-visible) { outline: none; }
   border-width: 3px;
 }
 .animated-button.small svg { width: 18px; height: 18px; }
-.animated-button.small .arr-1 { right: 12px; }
-.animated-button.small .arr-2 { left: -30%; }
+.animated-button.small .arr-1 { right: 12px; transform: translateX(0); }
+.animated-button.small .arr-2 { left: 12px; transform: translateX(-220%); }
 .animated-button.small .text { transform: translateX(-8px); }
-.animated-button.small:hover .arr-1 { right: -25%; }
-.animated-button.small:hover .arr-2 { left: 12px; }
+.animated-button.small:hover .arr-1 { transform: translateX(240px); }
+.animated-button.small:hover .arr-2 { transform: translateX(0); }
 .animated-button.small:hover .text { transform: translateX(8px); }
 
 .aw-ghost-btn, .cyber-btn {
@@ -1588,6 +1662,11 @@ button:focus:not(:focus-visible) { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .aw-glitch { display: none; }
+  /* Loop-free polish: the ambient/infinite animations stand down too. */
+  .aw-app::before, .aw-empty-icon, .aw-tab.focused .aw-tab-dot, .aw-tab.focused .aw-tab-dot::after,
+  .aw-create-card::before, .aw-empty::after { animation: none; }
+  .aw-empty-icon { transform: none; }
+  .aw-ctx-menu, .toast-item, .preferences-dialog, .theme-dropdown-panel { animation-duration: 0.01s; }
 }
 
 /* ─── Create Workspace Card ─── */
@@ -1648,8 +1727,9 @@ button:focus:not(:focus-visible) { outline: none; }
      window and the toggle knob animates inside it. Chromium re-rasterizes a
      backdrop-filter layer on every frame a descendant animates, which made the
      switch visibly lag. The heavy dim alone reads fine. */
-  z-index: 999; animation: aw-fade-in 0.2s;
+  z-index: 999; animation: aw-fade-overlay-in 0.16s ease-out;
 }
+.preferences-overlay.exiting { animation: aw-fade-overlay-out 0.2s ease-in forwards; }
 
 .preferences-dialog {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -1659,6 +1739,7 @@ button:focus:not(:focus-visible) { outline: none; }
   box-shadow: 0 24px 80px rgba(0,0,0,0.8), 0 0 40px -8px rgba(var(--accent-rgb), 0.3);
   animation: aw-slide-up 0.28s cubic-bezier(0.32,0.72,0,1);
 }
+.preferences-dialog.dialog-exit { animation: aw-slide-down 0.25s forwards; }
 
 .preferences-sidebar {
   width: 190px; flex-shrink: 0; background: rgba(0,0,0,0.18);
@@ -1779,8 +1860,10 @@ button:focus:not(:focus-visible) { outline: none; }
    CONFIRM DIALOG & TOAST & CONTEXT MENU
    ===================================================== */
 
-.confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 999; animation: aw-fade-in 0.15s; }
+.confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 999; animation: aw-fade-overlay-in 0.15s ease-out; }
+.confirm-overlay.exiting { animation: aw-fade-out 0.25s forwards; }
 .confirm-dialog { width: 380px; background: var(--glass-bg-heavy); border: 1px solid rgba(255,255,255,0.1); border-top: 1px solid rgba(248,113,113,0.35); border-radius: 16px; padding: 28px; box-shadow: 0 24px 80px rgba(0,0,0,0.7); animation: aw-pop 0.25s; }
+.confirm-dialog.dialog-exit { animation: aw-fade-out 0.25s forwards; }
 .confirm-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .confirm-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.22); display: flex; align-items: center; justify-content: center; color: var(--system-red); flex-shrink: 0; }
 .confirm-title { font-size: 16px; font-weight: 700; color: var(--label); letter-spacing: -0.02em; }
@@ -1793,7 +1876,8 @@ button:focus:not(:focus-visible) { outline: none; }
 .confirm-danger:hover { filter: brightness(1.1); transform: translateY(-1.5px); }
 
 .toast-container { position: fixed; bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; pointer-events: none; }
-.toast-item { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; pointer-events: auto; animation: aw-toast-in 0.25s; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 8px 24px rgba(0,0,0,0.5); min-width: 220px; }
+.toast-item { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; pointer-events: auto; animation: aw-toast-in 0.25s; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 8px 24px rgba(0,0,0,0.5); min-width: 220px; transition: opacity 0.3s, transform 0.3s; }
+.toast-item.toast-exit { animation: aw-toast-out 0.3s forwards; }
 .toast-icon { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
 .toast-item.info { background: rgba(20,20,35,0.95); color: var(--label); border-left: 3px solid var(--accent); }
 .toast-item.info .toast-icon { background: rgba(var(--accent-rgb), 0.15); color: var(--accent); }
@@ -1818,15 +1902,19 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .scrollback-indicator { position: absolute; bottom: 28px; right: 10px; z-index: 10; background: var(--glass-bg-heavy); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.09); border-radius: 6px; padding: 2px 8px; font-size: 9px; font-weight: 600; font-family: var(--font-mono); color: var(--label-tertiary); pointer-events: none; opacity: 0.85; }
 
-.terminal-search-bar { position: absolute; top: 36px; right: 10px; z-index: 50; display: flex; align-items: center; gap: 4px; background: var(--glass-bg-heavy); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; padding: 4px 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.4); animation: aw-fade-in 0.1s; }
+.terminal-search-bar { position: absolute; top: 48px; right: 10px; z-index: 50; display: flex; align-items: center; gap: 4px; background: var(--glass-bg-heavy); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; padding: 4px 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.4); animation: aw-fade-in 0.1s; }
 .terminal-search-input { width: 160px; padding: 4px 8px; background: var(--bg-inset); border: 1px solid rgba(255,255,255,0.08); border-radius: 5px; color: var(--label); font-family: inherit; font-size: 11px; outline: none; }
 .terminal-search-input:focus { border-color: rgba(var(--accent-rgb), 0.5); }
 .terminal-search-count { font-size: 11px; color: var(--label-tertiary); padding: 0 4px; white-space: nowrap; }
 .terminal-search-btn { background: none; border: none; color: var(--label-secondary); cursor: pointer; padding: 4px; border-radius: 5px; display: flex; align-items: center; transition: color 0.1s, background 0.1s; }
 .terminal-search-btn:hover { color: var(--label); background: rgba(255,255,255,0.07); }
 
-.loading-overlay { position: fixed; inset: 0; z-index: 999; background: rgba(8,8,14,0.75); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; animation: aw-fade-in 0.15s; }
+.loading-overlay { position: fixed; inset: 0; z-index: 999; background: rgba(8,8,14,0.75); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; animation: aw-fade-overlay-in 0.15s ease-out; }
 .loading-spinner { width: 28px; height: 28px; border: 2.5px solid rgba(var(--accent-rgb), 0.2); border-top-color: var(--accent-1); border-right-color: var(--accent-2); border-radius: 50%; animation: aw-spin 0.75s linear infinite; box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.3); }
+.aw-init-error { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.aw-init-error p { font-size: 14px; color: var(--label-secondary); max-width: 320px; line-height: 1.5; }
+.aw-init-error button { padding: 8px 20px; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--accent); color: #fff; border: none; transition: filter 0.12s; }
+.aw-init-error button:hover { filter: brightness(1.1); }
 
 .error-boundary { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; padding: 32px; text-align: center; }
 .error-boundary-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.25); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--system-red); margin-bottom: 8px; }
@@ -1941,7 +2029,7 @@ button:focus:not(:focus-visible) { outline: none; }
   background: var(--glass-bg-heavy);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-top: 0.5px solid var(--glass-border-strong);
+  border-top: 1px solid var(--glass-border-strong);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
   animation: aw-fade-in 0.12s ease-out;
 }
@@ -1962,7 +2050,9 @@ button:focus:not(:focus-visible) { outline: none; }
 .explorer-confirm-btn {
   padding: 5px 12px;
   border-radius: 8px;
-  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  /* Whole pixels only — Chromium snaps fractional borders, so 0.5px can
+     collapse to 0 or round to 1 unpredictably. */
+  border: 1px solid rgba(255, 255, 255, 0.1);
   background: var(--bg-hover, #1e1e2e);
   color: var(--label);
   font-family: var(--font-ui);
@@ -1995,3 +2085,962 @@ button:focus:not(:focus-visible) { outline: none; }
    original rounded corners. */
 .aw-pane, .pane-container,
 .aw-pane-status, .pane-statusbar { border-radius: 0; }
+
+/* =====================================================
+   UI POLISH v2 — HugeIcons + Uiverse-inspired micro-interactions
+   (layered on top of the existing design system; all original
+   class names preserved so the e2e suite keeps passing)
+   ===================================================== */
+
+/* ─── Global press feedback & springy motion ─── */
+.aw-winbtn, .aw-sidebar-collapse-btn, .aw-ws-search-btn, .aw-tab-add,
+.aw-pane-btn, .aw-explorer-head-btn, .aw-explorer-back, .aw-ws-action-btn,
+.profile-remove-btn, .terminal-search-btn, .theme-dropdown-trigger, .aw-settings-btn {
+  transition:
+    background 0.15s var(--ease-out-soft),
+    color 0.15s var(--ease-out-soft),
+    border-color 0.15s var(--ease-out-soft),
+    box-shadow 0.2s var(--ease-out-soft),
+    transform 0.12s var(--ease-spring);
+}
+.aw-winbtn:active, .aw-sidebar-collapse-btn:active, .aw-ws-search-btn:active,
+.aw-tab-add:active, .aw-pane-btn:active, .aw-explorer-head-btn:active,
+.aw-explorer-back:active:not(:disabled), .aw-ws-action-btn:active,
+.profile-remove-btn:active, .aw-settings-btn:active { transform: scale(0.86); }
+
+/* ─── Scrollbars: accent-tinted, thin, consistent rails ───
+   One treatment everywhere: 5px rail, transparent track, subtle accent
+   thumb that only intensifies on hover. The terminal viewport (xterm) gets
+   overflow-y: auto below so its rail disappears when there is no scrollback
+   instead of painting a permanent stripe down the pane's right edge. */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-2-rgb), 0.12));
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.45), rgba(var(--accent-2-rgb), 0.3)); }
+
+/* xterm handles its own scrollback (wheel, keys, the ↑N/M scrollback pill).
+   Hide the native rail entirely: with it visible, xterm reserves a ~23px
+   scrollbar gutter and the screen never fills the pane — a permanent dead
+   stripe down the right edge. Without it the terminal text spans the full
+   width. */
+.xterm-viewport { overflow-y: auto !important; }
+.xterm-viewport::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+
+/* ─── Custom range sliders (settings) — glowing thumb + live fill track ───
+   Robust geometry: the input is as tall as the thumb (20px) so the knob can
+   never be clipped, and the 6px track lives on ::-webkit-slider-runnable-track,
+   which Chromium centers in the input box automatically. The old recipe (6px
+   input + negative-margin thumb) rendered the knob as a flattened/off-center
+   disc on some displays — the margin only needs to re-center the thumb on the
+   narrower track now. */
+.preferences-content-body input[type="range"],
+.fontSize-slider-container input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  height: 20px;
+  background: transparent;
+  outline: none; cursor: pointer;
+}
+.preferences-content-body input[type="range"]::-webkit-slider-runnable-track,
+.fontSize-slider-container input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 99px;
+  background:
+    linear-gradient(90deg,
+      var(--accent) 0 var(--slider-fill, 50%),
+      rgba(255,255,255,0.09) var(--slider-fill, 50%) 100%);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.4);
+  transition: box-shadow 0.2s var(--ease-out-soft);
+}
+.preferences-content-body input[type="range"]:hover::-webkit-slider-runnable-track,
+.fontSize-slider-container input[type="range"]:hover::-webkit-slider-runnable-track {
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.4), 0 0 16px -4px var(--accent-glow);
+}
+.preferences-content-body input[type="range"]::-webkit-slider-thumb,
+.fontSize-slider-container input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 20px; height: 20px; border-radius: 50%;
+  /* (track 6px − thumb 20px) / 2 — centers the thumb on the runnable track. */
+  margin-top: -7px;
+  background: radial-gradient(circle at 35% 30%, #fff, #dcdcf0);
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.14), 0 2px 10px rgba(0,0,0,0.45);
+  cursor: grab;
+  transition: transform 0.14s var(--ease-spring), box-shadow 0.18s var(--ease-out-soft);
+}
+.preferences-content-body input[type="range"]::-webkit-slider-thumb:hover,
+.fontSize-slider-container input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0.18), 0 0 20px var(--accent-glow), 0 2px 10px rgba(0,0,0,0.45);
+}
+.preferences-content-body input[type="range"]:active::-webkit-slider-thumb,
+.fontSize-slider-container input[type="range"]:active::-webkit-slider-thumb {
+  cursor: grabbing; transform: scale(1.28);
+  box-shadow: 0 0 0 8px rgba(var(--accent-rgb), 0.2), 0 0 26px var(--accent-glow);
+}
+.preferences-content-body input[type="range"]::-moz-range-thumb,
+.fontSize-slider-container input[type="range"]::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--accent);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.14), 0 2px 10px rgba(0,0,0,0.45);
+  cursor: grab;
+}
+.preferences-content-body input[type="range"]::-moz-range-track,
+.fontSize-slider-container input[type="range"]::-moz-range-track {
+  height: 6px; border-radius: 99px;
+  background:
+    linear-gradient(90deg,
+      var(--accent) 0 var(--slider-fill, 50%),
+      rgba(255,255,255,0.09) var(--slider-fill, 50%) 100%);
+}
+
+/* ─── Settings tabs: segmented pill control ─── */
+.preferences-tabs { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px 10px; }
+.preferences-tab-button {
+  border: none; margin: 0;
+  padding: 9px 12px; border-radius: 10px;
+  display: flex; align-items: center; gap: 10px;
+  position: relative; overflow: hidden;
+  transition: background 0.16s var(--ease-out-soft), color 0.16s var(--ease-out-soft),
+    box-shadow 0.22s var(--ease-out-soft), transform 0.14s var(--ease-spring);
+}
+.preferences-tab-button:hover { transform: translateX(2px); background: rgba(255,255,255,0.05); }
+.preferences-tab-button.active {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.06));
+  color: var(--accent); font-weight: 600; border-left: none; padding-left: 12px;
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.22), 0 6px 22px -12px var(--accent-glow);
+}
+.preferences-tab-button.active::before {
+  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px;
+  border-radius: 99px; background: var(--accent-gradient);
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+.preferences-tab-button svg { transition: transform 0.18s var(--ease-spring); }
+.preferences-tab-button.active svg { transform: scale(1.18); filter: drop-shadow(0 0 6px var(--accent-glow)); }
+
+/* ─── Primary CTA buttons: sheen sweep on hover ─── */
+.aw-cta-btn, .aw-form-submit, .preferences-done-btn, .confirm-danger, .aw-browse-btn {
+  position: relative; overflow: hidden;
+}
+.aw-cta-btn::after, .aw-form-submit::after, .preferences-done-btn::after,
+.confirm-danger::after, .aw-browse-btn::after {
+  content: ''; position: absolute; top: 0; left: -70%; width: 45%; height: 100%;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,0.45), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s var(--ease-out-soft);
+  pointer-events: none;
+}
+.aw-cta-btn:hover::after, .aw-form-submit:hover:not(:disabled)::after,
+.preferences-done-btn:hover::after, .confirm-danger:hover::after,
+.aw-browse-btn:hover::after { left: 140%; }
+
+/* ─── Workspace cards: lift + gradient avatar ─── */
+.aw-ws-card {
+  transition: background 0.15s var(--ease-out-soft), border-color 0.15s var(--ease-out-soft),
+    box-shadow 0.22s var(--ease-out-soft), transform 0.16s var(--ease-spring);
+}
+.aw-ws-card:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -12px rgba(0,0,0,0.7); }
+.aw-ws-card:active { transform: translateY(0) scale(0.985); }
+.aw-ws-card.active:hover { transform: translateY(-1px); box-shadow: 0 0 26px -8px var(--accent-glow), 0 8px 24px -12px rgba(0,0,0,0.6); }
+.aw-ws-avatar {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-2-rgb), 0.14));
+  border: 1px solid rgba(var(--accent-rgb), 0.32);
+  transition: transform 0.16s var(--ease-spring), box-shadow 0.2s var(--ease-out-soft), background 0.2s;
+}
+.aw-ws-card:hover .aw-ws-avatar { transform: scale(1.1) rotate(-3deg); }
+.aw-ws-card.active .aw-ws-avatar {
+  background: var(--accent-gradient); color: #fff; border-color: transparent;
+  box-shadow: 0 2px 14px -2px var(--accent-glow);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+.aw-ws-card:hover .aw-ws-actions { opacity: 1; }
+
+/* ─── Terminal tab: active pill glow ─── */
+.aw-tab {
+  transition: background 0.15s var(--ease-out-soft), color 0.15s var(--ease-out-soft),
+    border-color 0.15s var(--ease-out-soft), transform 0.14s var(--ease-spring),
+    box-shadow 0.2s var(--ease-out-soft);
+}
+.aw-tab:hover { transform: translateY(-1px); }
+.aw-tab.focused {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.16), rgba(var(--accent-rgb), 0.05));
+  border-color: rgba(var(--accent-rgb), 0.3);
+  box-shadow: 0 2px 16px -6px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+/* Breathing glow on the focused tab's dot — opacity + transform ONLY. The old
+   keyframes animated box-shadow: a repaint every frame, 24/7 while a tab is
+   focused, and with hardware acceleration disabled that's constant CPU paint.
+   The glow is now a radial pseudo-element that breathes via scale/opacity. */
+.aw-tab.focused .aw-tab-dot {
+  position: relative;
+  animation: none;
+}
+.aw-tab.focused .aw-tab-dot::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.55) 0%, transparent 70%);
+  animation: aw-dot-breathe 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes aw-dot-breathe {
+  0%, 100% { opacity: 0.3; transform: scale(0.55); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+.aw-tab-add:hover { transform: rotate(90deg) scale(1.08); }
+
+/* ─── Pane toolbar: floating glass chips ─── */
+.aw-pane-actions {
+  background: rgba(10,10,18,0.6);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 6px 22px -8px rgba(0,0,0,0.6);
+  transform: translateY(-4px);
+  transition: opacity 0.16s var(--ease-out-soft), transform 0.22s var(--ease-spring),
+    background 0.16s;
+}
+.aw-pane:hover .aw-pane-actions, .aw-pane.focused .aw-pane-actions { transform: translateY(0); }
+.aw-pane-btn { border-radius: 6px; }
+.aw-pane-btn:hover { transform: translateY(-1px); }
+.aw-pane-btn:active { transform: scale(0.88); }
+
+/* ─── Focused pane: subtle gradient top highlight ─── */
+.aw-pane.focused::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+  opacity: 0.85; pointer-events: none; z-index: 30;
+}
+
+/* ─── Context menu: origin-anchored scale-in ─── */
+.aw-ctx-menu {
+  animation: aw-ctx-in 0.14s var(--ease-spring);
+}
+@keyframes aw-ctx-in {
+  from { opacity: 0; scale: 0.92; translate: 0 -6px; }
+  to   { opacity: 1; scale: 1; translate: 0 0; }
+}
+.aw-ctx-item { transition: background 0.12s var(--ease-out-soft), transform 0.1s var(--ease-spring); }
+.aw-ctx-item:hover { transform: translateX(2px); }
+
+/* ─── Empty state: breathing command icon + gradient ring ─── */
+.aw-empty-icon {
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.12), rgba(var(--accent-2-rgb), 0.05));
+  border-color: rgba(var(--accent-rgb), 0.3);
+  color: var(--accent);
+  box-shadow: 0 4px 24px -6px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.08);
+  animation: aw-icon-breathe 3s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes aw-icon-breathe {
+  /* Transform-only float; the static box-shadow stays put. Animating the
+     shadow would repaint the icon + glow region on every frame. */
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.aw-empty-icon svg { filter: drop-shadow(0 0 8px var(--accent-glow)); }
+
+/* ─── Toast: progress rail + springy entrance ─── */
+.toast-item {
+  position: relative; overflow: hidden;
+  animation: aw-toast-in 0.32s var(--ease-spring);
+}
+.toast-progress {
+  position: absolute; left: 0; bottom: 0; height: 2.5px; width: 100%;
+  transform-origin: left; opacity: 0.85;
+  background: var(--accent);
+  animation: toast-progress 3s linear forwards;
+}
+.toast-item.success .toast-progress { background: var(--system-green); }
+.toast-item.error .toast-progress { background: var(--system-red); }
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+.toast-icon { box-shadow: 0 0 10px -2px currentColor; }
+
+/* ─── Theme dropdown: smooth panel + item hover slide ─── */
+.theme-dropdown-panel {
+  animation: aw-pop 0.18s var(--ease-spring);
+  border-color: rgba(var(--accent-rgb), 0.2);
+}
+.theme-dropdown-item { transition: background 0.12s, color 0.12s, transform 0.14s var(--ease-spring), border-color 0.12s; }
+.theme-dropdown-item:hover { transform: translateX(3px); }
+.theme-dropdown-swatch, .theme-dropdown-item-swatch { transition: transform 0.2s var(--ease-spring), box-shadow 0.2s; }
+.theme-dropdown-item:hover .theme-dropdown-item-swatch { transform: scale(1.12); box-shadow: 0 0 12px -2px currentColor; }
+
+/* ─── File explorer rows: subtle slide on hover ─── */
+.aw-file-row { transition: background 0.12s var(--ease-out-soft), border-color 0.12s, padding-left 0.16s var(--ease-spring); }
+.aw-file-row:hover { padding-left: 11px; background: rgba(var(--accent-rgb), 0.06); border-color: rgba(var(--accent-rgb), 0.14); }
+.aw-file-row.selected { background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-rgb), 0.22); }
+.aw-explorer-head-btn { border-radius: 6px; }
+.aw-explorer-head-btn:hover { transform: translateY(-1px); }
+
+/* ─── Search inputs: icon glow on focus ─── */
+.aw-ws-search:focus-within,
+.aw-explorer-search:focus {
+  border-color: rgba(var(--accent-rgb), 0.4);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1), 0 0 18px -6px var(--accent-glow);
+}
+
+/* ─── Gutter: springy accent pulse on drag ─── */
+.aw-gutter { transition: background 0.15s, box-shadow 0.2s var(--ease-spring); }
+.aw-gutter:hover, .aw-gutter.active {
+  background: var(--accent-gradient);
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+
+/* ─── Loading overlay: gradient conic spinner ─── */
+.loading-spinner {
+  background: conic-gradient(from 0deg, transparent 10%, var(--accent-1), var(--accent-2));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  border: none; box-shadow: 0 0 28px -4px var(--accent-glow);
+  width: 30px; height: 30px;
+}
+
+/* ─── Sidebar footer buttons: unified boundary + glow ─── */
+.cssbuttons-io-button:hover { box-shadow: 0 4px 22px -8px var(--accent-glow); }
+.aw-settings-btn:hover { box-shadow: 0 4px 18px -8px var(--accent-glow); }
+
+/* ─── Create-workspace card: animated gradient top border ─── */
+.aw-create-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
+  background-size: 200% 100%;
+  animation: aw-border-flow 4s linear infinite;
+  opacity: 0.8;
+}
+@keyframes aw-border-flow {
+  from { background-position: 0% 0; }
+  to   { background-position: 200% 0; }
+}
+.aw-create-card-icon {
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.2), rgba(var(--accent-2-rgb), 0.08));
+  border-color: rgba(var(--accent-rgb), 0.35);
+  box-shadow: 0 4px 20px -6px var(--accent-glow);
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s;
+}
+.aw-create-card:hover .aw-create-card-icon { transform: scale(1.06) rotate(-4deg); }
+
+/* ─── Settings dialog entrance: spring scale ─── */
+.preferences-dialog {
+  animation: aw-dialog-in 0.34s var(--ease-spring);
+}
+@keyframes aw-dialog-in {
+  from { opacity: 0; transform: translate(-50%, -47%) scale(0.95); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Toast message takes the flexible slot next to the icon. */
+.toast-message { flex: 1; min-width: 0; }
+
+/* =====================================================
+   UI POLISH v3 — VISIBLE AT REST
+   Real, rest-state visual upgrades (no hover required).
+   ===================================================== */
+
+/* ─── Titlebar: gradient brand strip + accent workspace name ─── */
+.aw-titlebar {
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), 0.07) 0%, transparent 60%),
+    color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
+}
+.aw-titlebar-title {
+  color: var(--label-secondary);
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  opacity: 0.9;
+}
+.aw-winbtn { border-radius: 6px; }
+.aw-titlebar-winctl { gap: 3px; }
+
+/* ─── Sidebar: visible glass header + accent section label ─── */
+.aw-sidebar {
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), 0.045) 0%, transparent 140px),
+    color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 100%), transparent);
+}
+.aw-sidebar-head {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.1) 0%, rgba(var(--accent-rgb), 0.02) 100%);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.18);
+}
+.aw-sidebar-brand { font-size: 13.5px; }
+.aw-sidebar-section {
+  padding-top: 14px;
+  color: var(--label-tertiary);
+  font-size: 10px;
+}
+.aw-ws-count { box-shadow: 0 0 8px -2px var(--accent-glow); }
+
+/* ─── Workspace cards: always-visible accent identity ─── */
+.aw-ws-card {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.05) 0%, rgba(255,255,255,0.015) 100%);
+}
+.aw-ws-card.active {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.16) 0%, rgba(var(--accent-rgb), 0.05) 100%);
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+.aw-ws-avatar {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-2-rgb), 0.16));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 0 10px -4px var(--accent-glow);
+}
+.aw-ws-card.active .aw-ws-avatar {
+  background: var(--accent-gradient);
+  box-shadow: 0 2px 14px -2px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.aw-ws-name { font-weight: 600; }
+
+/* ─── Empty-state hero: aurora backdrop + gradient title ─── */
+.aw-empty-title {
+  font-size: 34px;
+  letter-spacing: -0.05em;
+  background: linear-gradient(120deg, var(--label) 30%, var(--accent) 60%, var(--accent-2) 90%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.aw-empty-icon {
+  width: 64px; height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.2) 0%, rgba(var(--accent-2-rgb), 0.06) 100%);
+}
+/* Slow drifting aurora behind hero content — the FIRST thing you see. */
+.aw-empty::after {
+  background:
+    radial-gradient(420px 260px at 30% 35%, rgba(var(--accent-rgb), 0.1), transparent 65%),
+    radial-gradient(420px 260px at 70% 60%, rgba(var(--accent-2-rgb), 0.08), transparent 65%);
+  opacity: 0.9;
+  will-change: transform;
+  animation: aw-aurora-drift 14s ease-in-out infinite alternate;
+  width: 100%; height: 100%;
+}
+@keyframes aw-aurora-drift {
+  /* Transform-only: translating/scaling an already-painted gradient layer is
+     pure compositor work. Animating opacity on a window-sized layer forced a
+     full-screen alpha blend EVERY frame — a constant GPU cost behind every
+     interaction, which is exactly what read as "laggy". The layers now hold a
+     static opacity and promote themselves via will-change (see below). */
+  0%   { transform: translate(-50%, -50%) scale(1); }
+  100% { transform: translate(-46%, -54%) scale(1.15); }
+}
+
+/* ─── Terminal tab bar: accent underline rail ─── */
+.aw-tabbar {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.05) 0%, rgba(0,0,0,0.18) 100%);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.16);
+}
+.aw-tab { height: 32px; border-radius: 9px; }
+.aw-tab.focused {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.2) 0%, rgba(var(--accent-rgb), 0.07) 100%);
+  border-color: rgba(var(--accent-rgb), 0.4);
+  box-shadow: 0 2px 18px -6px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.aw-tab-add { border-radius: 8px; }
+
+/* ─── Pane chrome: visible gradient frame at rest ─── */
+.aw-pane {
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), 0.04) 0%, transparent 56px),
+    color-mix(in srgb, var(--bg-terminal) calc(var(--window-opacity, 1) * 100%), transparent);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+}
+.aw-pane.focused {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.22), 0 0 36px -10px var(--accent-glow), 0 4px 18px rgba(0,0,0,0.5);
+}
+.aw-pane-status {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.12) 0%, rgba(0,0,0,0.2) 40%);
+}
+
+/* ─── New Workspace button: gradient-filled at rest (visible pop) ─── */
+.cssbuttons-io-button {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(var(--accent-rgb), 0.1) 100%);
+  border-color: rgba(var(--accent-rgb), 0.6);
+  color: var(--accent);
+}
+.cssbuttons-io-button .icon {
+  background: var(--accent-gradient);
+  border-color: transparent;
+  box-shadow: 0 0 14px -3px var(--accent-glow);
+}
+.cssbuttons-io-button .icon svg { color: #fff; }
+
+/* ─── Settings: make the dialog chrome visible at rest ─── */
+.preferences-sidebar {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.08) 0%, rgba(0,0,0,0.16) 100%);
+}
+.preferences-sidebar-header {
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.15);
+}
+.preferences-sidebar-header svg {
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+.preferences-tab-button.active {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.24) 0%, rgba(var(--accent-rgb), 0.08) 100%);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.3), 0 6px 24px -12px var(--accent-glow);
+}
+
+/* =====================================================
+   AURORA DOCK — FULL REDESIGN (v4)
+   A new visual identity: floating rounded surfaces on a
+   deep aurora-lit stage. Everything below is structural
+   and visible at rest — not hover polish.
+   ===================================================== */
+
+/* ─── New stage tokens ─── */
+:root, .theme-chrono-obsidian, .theme-dracula, .theme-neon-noir,
+.theme-one-dark, .theme-github-dark, .theme-oceanic, .theme-monokai,
+.theme-cyberpunk, .theme-nord, .theme-synthwave84, .theme-catppuccin,
+.theme-tokyo-night, .theme-ayu-mirage, .theme-everforest, .theme-rose-pine {
+  --dock-gap: 8px;
+  --dock-radius: 16px;
+  --dock-shadow: 0 10px 34px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.035);
+}
+
+/* ─── Stage: the whole window gets a living aurora wash ─── */
+.aw-app {
+  background:
+    radial-gradient(1100px 600px at 82% -12%, rgba(var(--accent-2-rgb), 0.10), transparent 62%),
+    radial-gradient(900px 520px at -8% 108%, rgba(var(--accent-rgb), 0.09), transparent 60%),
+    color-mix(in srgb, var(--bg-window) calc(var(--window-opacity, 1) * 100%), transparent);
+  position: relative;
+}
+.aw-app::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(500px 260px at 18% 0%, rgba(var(--accent-rgb), 0.05), transparent 70%),
+    radial-gradient(500px 260px at 88% 100%, rgba(var(--accent-2-rgb), 0.05), transparent 70%);
+  opacity: 0.9;
+  will-change: transform;
+  animation: aw-aurora-drift 18s ease-in-out infinite alternate;
+}
+
+/* ─── Titlebar: slim, floating on the stage ─── */
+.aw-titlebar {
+  height: 42px; min-height: 42px;
+  background: transparent;
+  border-bottom: none;
+  padding: 0 8px;
+  gap: 8px;
+}
+.aw-titlebar::after { display: none; }
+.aw-titlebar-spacer { display: none; }
+.aw-titlebar-title {
+  /* True centering: absolutely centered on the bar. margin:auto can't center
+     against the window-controls cluster — its auto margin and the winctl's
+     margin-left:auto split the free space three ways, shoving the title a
+     third of the way across instead of dead-center. */
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 12.5px; font-weight: 700; letter-spacing: 0.02em;
+  padding: 6px 18px; border-radius: 99px;
+  border: 1px solid rgba(255,255,255,0.08);
+  max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* Gradient text clipped to the glyphs; the border paints the pill shape
+     around it (background-clip:text clips all backgrounds to the text, so a
+     fill would only tint the glyphs themselves). */
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.aw-titlebar-winctl {
+  order: 2; margin-left: auto;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px; padding: 3px; gap: 1px;
+}
+.aw-winbtn { border-radius: 7px; width: 30px; height: 26px; }
+.aw-winbtn:hover { background: rgba(255,255,255,0.09); }
+
+/* ─── Body: floating docks on the aurora stage ─── */
+.aw-body {
+  padding: 0 var(--dock-gap) var(--dock-gap);
+  gap: var(--dock-gap);
+}
+
+/* ─── Sidebar: floating glass dock ─── */
+.aw-sidebar {
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: var(--dock-radius);
+  box-shadow: var(--dock-shadow);
+  margin: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), 0.05) 0%, transparent 160px),
+    color-mix(in srgb, var(--bg-sidebar) calc(var(--window-opacity, 1) * 96%), transparent);
+}
+.aw-sidebar.closed {
+  position: absolute;
+  top: 0; bottom: var(--dock-gap);
+  left: var(--dock-gap);
+  width: var(--sidebar-width, 240px);
+  transform: translateX(calc(-100% - var(--dock-gap)));
+  opacity: 0;
+  pointer-events: none;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: var(--dock-radius);
+  z-index: 20;
+}
+.aw-sidebar-grip { right: -3px; }
+
+/* Sidebar header: compact icon-forward */
+.aw-sidebar-head {
+  height: 44px; padding: 0 12px; gap: 8px;
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.12) 0%, transparent 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.aw-sidebar-brand { font-size: 13px; letter-spacing: -0.02em; }
+.aw-sidebar-head-logo { gap: 9px; }
+.aw-sidebar-collapse-btn {
+  width: 28px; height: 28px; border-radius: 9px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.aw-sidebar-collapse-btn:hover { background: rgba(var(--accent-rgb), 0.14); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.3); }
+
+/* Section header: label + pill count */
+.aw-sidebar-section {
+  padding: 9px 12px 5px;
+  font-size: 9.5px; letter-spacing: 0.12em;
+  color: var(--label-tertiary);
+}
+.aw-ws-count {
+  background: rgba(var(--accent-rgb), 0.14);
+  border-color: rgba(var(--accent-rgb), 0.3);
+  box-shadow: 0 0 10px -3px var(--accent-glow);
+  font-size: 9.5px;
+}
+.aw-ws-search-btn {
+  width: 24px; height: 24px; border-radius: 8px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+}
+.aw-ws-search-btn:hover { background: rgba(var(--accent-rgb), 0.12); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.3); }
+.aw-ws-search {
+  margin: 2px 12px 6px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.035);
+  border: 1px solid rgba(255,255,255,0.07);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
+}
+
+/* Workspace list: dock cards with per-workspace gradient identity */
+.aw-ws-list { padding: 2px 8px 8px; }
+.aw-ws-card {
+  padding: 7px 8px;
+  margin-bottom: 4px;
+  border-radius: 13px;
+  /* Visible 2px boundary — the same recipe as the footer buttons, so the
+     whole sidebar reads as one consistent set of bounded controls. */
+  border: 2px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.028);
+  transition: background 0.16s var(--ease-out-soft), border-color 0.16s, transform 0.16s var(--ease-spring), box-shadow 0.22s;
+}
+.aw-ws-card:hover {
+  background: rgba(255,255,255,0.05);
+  border-color: rgba(var(--accent-rgb), 0.45);
+  transform: translateX(2px);
+  box-shadow: 0 6px 20px -10px rgba(0,0,0,0.6);
+}
+.aw-ws-card.active {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.18) 0%, rgba(var(--accent-rgb), 0.05) 100%);
+  border-color: rgba(var(--accent-rgb), 0.7);
+  box-shadow: 0 0 24px -8px var(--accent-glow), 0 8px 24px -12px rgba(0,0,0,0.6);
+  transform: translateX(0);
+}
+.aw-ws-card.active::before {
+  left: -2px; width: 3px; top: 10px; bottom: 10px;
+  border-radius: 0 4px 4px 0;
+}
+.aw-ws-avatar {
+  width: 28px; height: 28px; border-radius: 9px;
+  font-size: 12.5px;
+  /* per-workspace hue is set inline via --ws-hue in the component */
+  background: linear-gradient(135deg, hsl(var(--ws-hue, 260) 78% 60%), hsl(calc(var(--ws-hue, 260) + 45) 72% 46%));
+  border: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+  box-shadow: 0 3px 10px -3px hsl(var(--ws-hue, 260) 78% 60% / 0.55), inset 0 1px 0 rgba(255,255,255,0.28);
+}
+.aw-ws-card.active .aw-ws-avatar {
+  box-shadow: 0 4px 14px -2px hsl(var(--ws-hue, 260) 78% 60% / 0.7), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.aw-ws-name { font-size: 13px; font-weight: 600; color: var(--label); }
+.aw-ws-card:not(.active) .aw-ws-name { color: var(--label-secondary); }
+.aw-ws-term-count {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 6px;
+  font-size: 9.5px;
+}
+.aw-ws-card.active .aw-ws-term-count { background: rgba(var(--accent-rgb), 0.14); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.25); }
+
+/* Group rows */
+.aw-group-row {
+  padding: 6px 8px; margin: 6px 0 2px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.025);
+}
+.aw-group-row:hover { background: rgba(255,255,255,0.05); color: var(--label-tertiary); }
+
+/* Sidebar footer: docked action row */
+.aw-sidebar-footer {
+  padding: 8px;
+  gap: 6px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  background: linear-gradient(0deg, rgba(var(--accent-rgb), 0.06) 0%, transparent 80%);
+}
+.cssbuttons-io-button {
+  height: 40px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.24) 0%, rgba(var(--accent-rgb), 0.1) 100%);
+  /* 2px boundary — matches the workspace cards and settings button. */
+  border: 2px solid rgba(var(--accent-rgb), 0.6);
+  font-size: 12.5px;
+}
+.cssbuttons-io-button:hover {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  border-color: transparent;
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px -10px var(--accent-glow);
+}
+.cssbuttons-io-button:hover .cssbuttons-io-label { color: #fff; }
+.cssbuttons-io-button .icon {
+  background: var(--accent-gradient);
+  border: none;
+  box-shadow: 0 0 16px -4px var(--accent-glow);
+}
+.cssbuttons-io-button .icon svg { color: #fff; }
+.aw-settings-btn {
+  width: 40px; height: 40px;
+  border-radius: 11px;
+  border: 2px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.04);
+}
+.aw-settings-btn:hover {
+  background: rgba(var(--accent-rgb), 0.14);
+  border-color: rgba(var(--accent-rgb), 0.5);
+}
+
+/* ─── Explorer: floating dock, matching the sidebar language ─── */
+.aw-explorer {
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: var(--dock-radius);
+  box-shadow: var(--dock-shadow);
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), 0.05) 0%, transparent 140px),
+    var(--bg-sidebar);
+}
+.aw-explorer-head {
+  height: 44px; padding: 0 12px; gap: 6px;
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.12) 0%, transparent 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.aw-explorer-title-row svg { color: var(--accent); filter: drop-shadow(0 0 6px var(--accent-glow)); }
+.aw-explorer-head-btn {
+  width: 26px; height: 26px; border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.aw-explorer-head-btn:hover { background: rgba(var(--accent-rgb), 0.12); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.3); }
+.aw-explorer-breadcrumb { padding: 7px 10px; }
+.aw-explorer-search-wrap { padding: 5px 10px 7px; }
+.aw-explorer-search {
+  border-radius: 8px;
+  background: rgba(255,255,255,0.035);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
+}
+.aw-file-row { border-radius: 9px; padding: 6px 9px; margin: 0 2px; border: 1px solid rgba(255,255,255,0.05); }
+.aw-file-row:hover { background: rgba(var(--accent-rgb), 0.07); border-color: rgba(var(--accent-rgb), 0.22); }
+.aw-file-row.selected { background: rgba(var(--accent-rgb), 0.13); border-color: rgba(var(--accent-rgb), 0.32); }
+.aw-explorer-empty { padding: 28px 12px; }
+
+/* ─── Main stage: floating dock with the terminal area inside ─── */
+.aw-main {
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: var(--dock-radius);
+  box-shadow: var(--dock-shadow);
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), 0.03) 0%, transparent 120px),
+    color-mix(in srgb, var(--bg-content) calc(var(--window-opacity, 1) * 96%), transparent);
+}
+/* With the sidebar collapsed the dock keeps its full radius (the body still
+   insets it by --dock-gap, so nothing touches the window edge). */
+.aw-main.expanded { border-top-left-radius: var(--dock-radius); }
+
+/* ─── Terminal tab bar: floating pill rail ─── */
+.aw-tabbar {
+  height: 44px; min-height: 44px;
+  padding: 0 10px; gap: 5px;
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.07) 0%, rgba(0,0,0,0.1) 100%);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.12);
+}
+.aw-tab {
+  height: 30px; padding: 0 10px 0 8px;
+  border-radius: 9px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+  gap: 6px;
+  font-weight: 500;
+}
+.aw-tab:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); transform: translateY(-1px); }
+.aw-tab.focused {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.24) 0%, rgba(var(--accent-rgb), 0.08) 100%);
+  border-color: rgba(var(--accent-rgb), 0.45);
+  box-shadow: 0 4px 18px -6px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.1);
+}
+.aw-tab-dot { width: 7px; height: 7px; }
+.aw-tab-add {
+  width: 28px; height: 28px; border-radius: 9px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.aw-tab-add:hover { background: rgba(var(--accent-rgb), 0.14); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.35); transform: rotate(90deg) scale(1.05); }
+
+/* ─── Split view & panes: floating cards (square terminal kept) ─── */
+.aw-split-view { padding: 6px; background: transparent; }
+.aw-split-h, .aw-split-v { background: transparent; gap: 6px; }
+/* Orientation-specific gutters: each stretches along its split axis only.
+   (Width for horizontal splits, height for vertical — never both, or the
+   drag handle collapses to an 8x8 dot and the gap balloons to ~24px.) */
+.aw-split-h > .aw-gutter { width: 6px; height: auto; align-self: stretch; }
+.aw-split-v > .aw-gutter { height: 6px; width: auto; align-self: stretch; }
+.aw-gutter { background: rgba(255,255,255,0.06); border-radius: 99px; }
+.aw-pane {
+  border-radius: 0;
+  border: 1px solid rgba(255,255,255,0.09);
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), 0.05) 0%, transparent 60px),
+    color-mix(in srgb, var(--bg-terminal) calc(var(--window-opacity, 1) * 100%), transparent);
+  box-shadow: 0 6px 22px -8px rgba(0,0,0,0.5);
+}
+.aw-pane.focused {
+  border-color: rgba(var(--accent-rgb), 0.5);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.25), 0 0 40px -10px var(--accent-glow), 0 8px 26px -8px rgba(0,0,0,0.55);
+}
+.aw-pane-actions {
+  top: 6px; right: 6px;
+  background: rgba(12,12,20,0.72);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 9px;
+  padding: 3px;
+  box-shadow: 0 8px 26px -8px rgba(0,0,0,0.7);
+}
+.aw-pane-btn { width: 24px; height: 24px; border-radius: 6px; }
+.aw-pane-status {
+  height: 22px; padding: 0 10px;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.14) 0%, rgba(0,0,0,0.28) 40%);
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+.aw-pane-status-text { font-size: 9.5px; letter-spacing: 0.08em; }
+
+/* ─── Empty states: hero card on the stage ─── */
+.aw-empty::before { display: none; }
+.aw-empty::after {
+  background:
+    radial-gradient(520px 300px at 30% 32%, rgba(var(--accent-rgb), 0.12), transparent 65%),
+    radial-gradient(520px 300px at 72% 58%, rgba(var(--accent-2-rgb), 0.1), transparent 65%);
+}
+.aw-empty-logo { margin-bottom: 12px; }
+.aw-empty-icon {
+  width: 60px; height: 60px; border-radius: 18px;
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.22) 0%, rgba(var(--accent-2-rgb), 0.07) 100%);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  box-shadow: 0 8px 40px -8px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.aw-empty-title { font-size: 32px; }
+.aw-empty-credit {
+  padding: 4px 14px; border-radius: 99px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  font-size: 9.5px;
+}
+
+/* ─── Create workspace card: floating glass panel ─── */
+.aw-create-card {
+  border-radius: 20px;
+  background: var(--glass-bg-heavy);
+  backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 32px 90px rgba(0,0,0,0.75), 0 0 60px -20px var(--accent-glow);
+}
+.aw-create-card-icon {
+  width: 54px; height: 54px; border-radius: 16px;
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.25) 0%, rgba(var(--accent-2-rgb), 0.08) 100%);
+  box-shadow: 0 6px 24px -6px var(--accent-glow);
+}
+
+/* ─── Settings dialog: floating glass panel ─── */
+.preferences-dialog {
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgba(var(--accent-rgb), 0.05) 0%, transparent 140px),
+    var(--bg-window);
+  border: 1px solid rgba(255,255,255,0.11);
+  box-shadow: 0 40px 110px rgba(0,0,0,0.85), 0 0 80px -24px var(--accent-glow);
+  overflow: hidden;
+}
+.preferences-sidebar {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.1) 0%, rgba(0,0,0,0.12) 100%);
+  border-right: 1px solid rgba(255,255,255,0.06);
+  padding: 12px 0;
+}
+.preferences-sidebar-header {
+  padding: 10px 18px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.preferences-sidebar-header svg {
+  color: var(--accent);
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+.preferences-tabs { padding: 10px 10px; }
+.preferences-tab-button {
+  padding: 10px 14px; border-radius: 11px;
+  font-size: 13px;
+}
+.preferences-tab-button.active {
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.26) 0%, rgba(var(--accent-rgb), 0.08) 100%);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 8px 28px -12px var(--accent-glow);
+}
+.preferences-tab-button.active::before { width: 4px; top: 24%; bottom: 24%; }
+.preferences-content-body { padding: 20px 24px; gap: 16px; }
+.preferences-section {
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px;
+  padding: 14px 16px;
+  gap: 12px;
+}
+.preferences-label { font-size: 12.5px; letter-spacing: 0.01em; }
+.fontSize-slider-container {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+}
+.preferences-dialog-footer {
+  padding: 12px 24px;
+  background: rgba(0,0,0,0.2);
+  border-top: 1px solid rgba(255,255,255,0.07);
+}
+
+/* ─── Confirm dialog: aligned with the new language ─── */
+.confirm-dialog {
+  border-radius: 20px;
+  background: var(--glass-bg-heavy);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-top: 1px solid rgba(248,113,113,0.4);
+  box-shadow: 0 32px 90px rgba(0,0,0,0.75);
+}
+.confirm-icon { border-radius: 13px; }
+
+/* ─── Toasts: floating glass pills ─── */
+.toast-item {
+  border-radius: 13px;
+  border: 1px solid rgba(255,255,255,0.09);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.6), 0 0 30px -12px var(--accent-glow);
+}

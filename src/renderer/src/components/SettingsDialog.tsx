@@ -89,30 +89,99 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     updateSettings: s.updateSettings
   })))
   const [activeTab, setActiveTab] = useState<TabType>('appearance')
+  const [exiting, setExiting] = useState(false)
   const profileTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout>>()
   const [opacityDraft, setOpacityDraft] = useState<number>(settings.opacity ?? 100)
+  const [fontSizeDraft, setFontSizeDraft] = useState<number>(settings.fontSize ?? 13)
+  // Latest settings for effects that must not re-run on every slider tick.
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+
+  // Coalesce rapid slider ticks into at most one store commit per animation
+  // frame. Native range inputs fire at up to 120Hz while dragging, but every
+  // commit re-fits each terminal (font size) and re-applies window opacity
+  // (a full repaint in software rendering) — committing per raw tick saturated
+  // the main thread and made both sliders feel laggy and unresponsive. The rAF
+  // batches all ticks within a frame into a single commit, capped at display
+  // refresh rate.
+  const pendingSettingsRef = useRef<Parameters<typeof updateSettings>[0] | null>(null)
+  const commitRafRef = useRef<number | null>(null)
+
+  const flushPendingSettings = () => {
+    commitRafRef.current = null
+    const pending = pendingSettingsRef.current
+    pendingSettingsRef.current = null
+    if (pending) void updateSettings(pending)
+  }
+
+  const queueSettingsCommit = (partial: Parameters<typeof updateSettings>[0]) => {
+    pendingSettingsRef.current = { ...pendingSettingsRef.current, ...partial }
+    if (commitRafRef.current !== null) return
+    commitRafRef.current = requestAnimationFrame(flushPendingSettings)
+  }
   const dialogRef = useRef<HTMLDivElement>(null)
   const cleanupRef = useRef<(() => void) | null>(null)
+  // True once the dialog has actually been opened. The exit branch below must
+  // never run on first mount: it would render a phantom `.preferences-overlay
+  // exiting` at boot, and since the effect's cleanup clears the exit timer on
+  // every dependency change, a re-render during that window stranded the
+  // overlay forever — blocking all pointer events.
+  const wasOpenRef = useRef(false)
 
   useEffect(() => {
-    if (!open) return
-    if (dialogRef.current) {
-      dialogRef.current.style.left = ''
-      dialogRef.current.style.top = ''
-      dialogRef.current.style.transform = ''
+    if (open) {
+      const firstOpen = !wasOpenRef.current
+      wasOpenRef.current = true
+      // A close timer left over from a previous session must not fire into a
+      // freshly re-opened dialog.
+      if (exitTimerRef.current) { clearTimeout(exitTimerRef.current); exitTimerRef.current = undefined }
+      setExiting(false)
+      // Only reset the drag position when transitioning closed -> open; the
+      // opacity slider re-renders this effect on every tick and must not yank
+      // a manually-dragged dialog back to center.
+      if (firstOpen && dialogRef.current) {
+        dialogRef.current.style.left = ''
+        dialogRef.current.style.top = ''
+        dialogRef.current.style.transform = ''
+      }
+      setOpacityDraft(settingsRef.current.opacity ?? 100)
+      setFontSizeDraft(settingsRef.current.fontSize ?? 13)
+      return
     }
-    setOpacityDraft(settings.opacity ?? 100)
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+    // Closed: animate out only if the dialog was actually opened before.
+    // handleClose owns the normal exit — it clears wasOpenRef BEFORE its timer
+    // resolves, so this fallback can't re-trigger a second exit animation when
+    // open flips false after onClose() (that made the dialog vanish, reappear
+    // at full opacity, and fade out a second time). This branch is only a
+    // defensive net for external closes that skip handleClose.
+    if (!open && !exiting && wasOpenRef.current) {
+      setExiting(true)
+      exitTimerRef.current = setTimeout(() => {
+        setExiting(false)
+        wasOpenRef.current = false
+        onClose()
+      }, 250)
     }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [open, onClose, settings.opacity])
+    return () => {
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
+    }
+  }, [open, onClose])
 
   useEffect(() => {
     return () => {
       if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
       if (cleanupRef.current) cleanupRef.current()
+      // Flush any pending coalesced slider commit so the last dragged value
+      // persists even if the dialog unmounts mid-drag.
+      if (commitRafRef.current !== null) {
+        cancelAnimationFrame(commitRafRef.current)
+        commitRafRef.current = null
+        const pending = pendingSettingsRef.current
+        pendingSettingsRef.current = null
+        if (pending) void updateSettings(pending)
+      }
     }
   }, [])
 
@@ -171,7 +240,21 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     cleanupRef.current = onMouseUp
   }, [])
 
-  if (!open) return null
+  if (!open && !exiting) return null
+
+  const handleClose = () => {
+    // Break the close loop: clear wasOpenRef BEFORE the timer resolves so the
+    // effect's fallback can't fire a second exit when open flips false after
+    // onClose(). Otherwise the dialog faded out, then flashed back at full
+    // opacity for a second fade — "Done → closes → reappears → vanishes".
+    wasOpenRef.current = false
+    if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
+    setExiting(true)
+    exitTimerRef.current = setTimeout(() => {
+      setExiting(false)
+      onClose()
+    }, 250)
+  }
 
   const scheduleProfilesUpdate = (profiles: TerminalProfile[]) => {
     if (profileTimerRef.current) clearTimeout(profileTimerRef.current)
@@ -181,10 +264,10 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   }
 
   return (
-    <div className="preferences-overlay" onClick={onClose}>
+    <div className={`preferences-overlay${exiting ? ' exiting' : ''}`} onClick={handleClose}>
       <div
         ref={dialogRef}
-        className="preferences-dialog"
+        className={`preferences-dialog${exiting ? ' dialog-exit' : ''}`}
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -200,6 +283,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             <span className="preferences-sidebar-title">Settings</span>
           </div>
 
+          <div className="preferences-tabs">
           <button 
             className={`preferences-tab-button${activeTab === 'appearance' ? ' active' : ''}`}
             onClick={() => setActiveTab('appearance')}
@@ -220,6 +304,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             </svg>
             Terminal
           </button>
+          </div>
         </div>
 
         {/* Right Content Area */}
@@ -242,12 +327,13 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     min={50} 
                     max={100} 
                     value={opacityDraft} 
+                    style={{ ['--slider-fill' as string]: `${((opacityDraft - 50) / 50) * 100}%` }}
                     onChange={(e) => {
                       const next = parseInt(e.target.value, 10)
                       setOpacityDraft(next)
-                      // Commit on every tick so the translucency previews live
-                      // while dragging (the store debounces the IPC itself).
-                      updateSettings({ opacity: next })
+                      // Preview live, but coalesce store commits to one per
+                      // frame — a full-window repaint per raw tick felt laggy.
+                      queueSettingsCommit({ opacity: next })
                     }}
                   />
                   <span style={{ fontSize: 11, opacity: 0.6 }}>Opaque</span>
@@ -259,7 +345,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
               <div className="preferences-section">
                 <div className="fontSize-header-row">
                   <label className="preferences-label">Terminal Font Size</label>
-                  <div className="fontSize-badge">{settings.fontSize}px</div>
+                  <div className="fontSize-badge">{fontSizeDraft}px</div>
                 </div>
                 
                 <div className="fontSize-slider-container">
@@ -269,12 +355,14 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     min={10} 
                     max={24} 
                     step={0.5} 
-                    value={settings.fontSize} 
+                    value={fontSizeDraft} 
+                    style={{ ['--slider-fill' as string]: `${((fontSizeDraft - 10) / 14) * 100}%` }}
                     onChange={(e) => {
-                      // Commit on every tick so the font resizes live while
-                      // dragging (the store debounces the IPC itself). Half-px
-                      // steps make the slider continuous instead of chunked.
-                      updateSettings({ fontSize: parseFloat(e.target.value) })
+                      // Preview live, but coalesce store commits to one per
+                      // frame — re-fitting every terminal per raw tick felt laggy.
+                      const next = parseFloat(e.target.value)
+                      setFontSizeDraft(next)
+                      queueSettingsCommit({ fontSize: next })
                     }}
                   />
                   <span style={{ fontSize: 18 }}>A</span>
@@ -366,7 +454,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
           </div>
 
           <div className="preferences-dialog-footer">
-            <button className="preferences-done-btn" onClick={onClose}>
+            <button className="preferences-done-btn" onClick={handleClose}>
               Done
             </button>
           </div>

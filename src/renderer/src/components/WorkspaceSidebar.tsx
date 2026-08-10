@@ -24,10 +24,11 @@ const MAX_SIDEBAR_WIDTH = 500
 
 const isMac = typeof window !== 'undefined' && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent)
 
+// HugeIcons "sidebar-left-01" (stroke-rounded) — panel toggle glyph.
 const SidebarToggleIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-    <line x1="9" y1="3" x2="9" y2="21" />
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 12C2 8.25027 2 6.3754 2.95491 5.06107C3.26331 4.6366 3.6366 4.26331 4.06107 3.95491C5.3754 3 7.25027 3 11 3H13C16.7497 3 18.6246 3 19.9389 3.95491C20.3634 4.26331 20.7367 4.6366 21.0451 5.06107C22 6.3754 22 8.25027 22 12C22 15.7497 22 17.6246 21.0451 18.9389C20.7367 19.3634 20.3634 19.7367 19.9389 20.0451C18.6246 21 16.7497 21 13 21H11C7.25027 21 5.3754 21 4.06107 20.0451C3.6366 19.7367 3.26331 19.3634 2.95491 18.9389C2 17.6246 2 15.7497 2 12Z" />
+    <path d="M9.5 3.5L9.5 20.5" />
   </svg>
 )
 
@@ -299,9 +300,9 @@ export default function WorkspaceSidebar({
         </div>
         {!searchOpen && (
           <button className="aw-ws-search-btn" onClick={() => { setSearchOpen(true); setTimeout(() => searchRef.current?.focus(), 0) }} title="Search workspaces">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 17L21 21" />
+              <path d="M19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19C15.4183 19 19 15.4183 19 11Z" />
             </svg>
           </button>
         )}
@@ -348,7 +349,12 @@ export default function WorkspaceSidebar({
               </button>
             )}
 
-            {(!group || !collapsedGroups.has(group)) && items.map((ws) => (
+            {(!group || !collapsedGroups.has(group)) && items.map((ws) => {
+              // Deterministic per-workspace identity: hash the name to a hue so
+              // every workspace gets its own gradient avatar that stays stable.
+              let hue = 260
+              for (let i = 0; i < ws.name.length; i++) hue = (hue * 31 + ws.name.charCodeAt(i)) % 360
+              return (
               <div
                 key={ws.id}
                 className={[
@@ -370,8 +376,8 @@ export default function WorkspaceSidebar({
                 onDrop={(e) => handleDrop(e, ws.id)}
                 onDragEnd={handleDragEnd}
               >
-                {/* Avatar */}
-                <div className="aw-ws-avatar">
+                {/* Avatar — gradient identity from --ws-hue (see styles.css) */}
+                <div className="aw-ws-avatar" style={{ ['--ws-hue' as string]: hue }}>
                   {ws.name.charAt(0).toUpperCase()}
                 </div>
 
@@ -422,7 +428,8 @@ export default function WorkspaceSidebar({
                   </button>
                 </div>
               </div>
-            ))}
+            )
+            })}
           </div>
         ))}
 
