@@ -3,7 +3,7 @@ import { Workspace, TerminalTab, LayoutNode, DropZone, Settings, ThemeType } fro
 import {
   genId, makePane, makeSplit,
   findPaneByTerminal, findPaneById,
-  replaceNode, replaceSplitNode, findLastPane,
+  replaceNode, replaceSplitNode, findLargestPane,
   removeNode, splitAtPane, collectPaneIds
 } from './layoutUtils'
 import { XTERM_THEMES } from '../themes'
@@ -14,6 +14,25 @@ import {
 import { disposeTerminal } from '../components/TerminalPane'
 
 let settingsDebounceTimer: ReturnType<typeof setTimeout> | undefined
+// Latest settings known to the store — flushed synchronously to disk on
+// beforeunload so a quit inside the 200ms IPC debounce window doesn't lose the
+// final slider/toggle value (localStorage would otherwise be overwritten by the
+// stale on-disk copy at next launch).
+let lastSyncedSettings: Settings | null = null
+
+function flushSettingsSync(): void {
+  const s = lastSyncedSettings
+  if (!s || typeof window === 'undefined') return
+  try {
+    window.electronAPI.settings.flush(s)
+  } catch (err) {
+    console.warn('[store] settings flush on quit failed', err)
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', flushSettingsSync)
+}
 
 interface WorkspaceState {
   workspaces: Workspace[]
@@ -138,6 +157,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   updateSettings: async (partial: Partial<Settings>) => {
     const merged = { ...get().settings, ...partial }
+    lastSyncedSettings = merged
     persistSettings(merged)
     set({ settings: merged })
 
@@ -315,8 +335,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (!existing) {
         layouts[workspaceId] = makePane(id)
       } else {
-        const lastId = findLastPane(existing)
-        layouts[workspaceId] = replaceNode(existing, lastId, (pane) =>
+        // Split the pane with the most area so new terminals don't carve
+        // progressively smaller slivers out of the last pane (each new tab got
+        // 50% of the previous pane's area before).
+        const largestId = findLargestPane(existing)
+        layouts[workspaceId] = replaceNode(existing, largestId, (pane) =>
           makeSplit(DEFAULT_SPLIT_DIR, pane, makePane(id))
         )
       }
@@ -421,7 +444,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const targetPane = findPaneById(root, targetPaneId)
       if (!targetPane) return { draggedTerminalId: null }
 
-      const { root: updated } = splitAtPane(root, targetPaneId, draggedId, zone)
+      const updated = splitAtPane(root, targetPaneId, draggedId, zone)
 
       const layouts = { ...s.layouts, [activeWsId]: updated }
       return { layouts, draggedTerminalId: null, focusedTerminalId: draggedId }
@@ -468,7 +491,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     const root = s.layouts[activeWsId]
     const focusedPaneId = root && focusedId ? findPaneByTerminal(root, focusedId) : null
-    const targetPaneId = focusedPaneId || (root ? findLastPane(root) : null)
+    const targetPaneId = focusedPaneId || (root ? findLargestPane(root) : null)
 
     const newTermId = s.addTerminal(activeWsId)
 
@@ -477,7 +500,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         const curRoot = s.layouts[activeWsId]
         if (!curRoot) return {}
         const zone: DropZone = dir === 'h' ? 'right' : 'bottom'
-        const { root: updated } = splitAtPane(curRoot, targetPaneId, newTermId, zone)
+        const updated = splitAtPane(curRoot, targetPaneId, newTermId, zone)
         return {
           layouts: { ...s.layouts, [activeWsId]: updated },
           focusedTerminalId: newTermId

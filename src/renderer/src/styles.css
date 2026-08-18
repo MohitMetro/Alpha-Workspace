@@ -1412,10 +1412,14 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-gutter:hover, .split-gutter:hover, .aw-gutter.active, .split-gutter.dragging { background: var(--accent-gradient); box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.5); }
 
 .aw-pane-drop, .pane-drop-target { flex: 1; display: flex; position: relative; overflow: hidden; min-width: 0; min-height: 0; padding: 1px; }
-.aw-pane-fullscreen, .pane-fullscreen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; padding: 1px; }
+/* Inset (not flush) so the single/expanded terminal floats like a split pane and
+   clears the dock's `border-radius` clip — otherwise the dock rounds its corners
+   and cuts the border line at the bottom-left/right. 6px matches .aw-split-view's
+   padding so a lone terminal aligns with a single split pane. */
+.aw-pane-fullscreen, .pane-fullscreen { position: absolute; inset: 6px; display: flex; flex-direction: column; overflow: hidden; padding: 1px; }
 
 .aw-pane, .pane-container {
-  flex: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 11px;
+  flex: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 0;
   border: 1px solid rgba(255,255,255,0.06);
   /* Terminal surface follows window opacity; the xterm canvas is transparent
      (see TerminalPane), so this color is what you actually see behind text. */
@@ -1442,10 +1446,12 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-pane-btn.close:hover, .pane-close-btn:hover { color: var(--system-red); background: rgba(248,113,113,0.14); }
 
 .aw-pane-term, .pane-terminal { flex: 1; display: flex; overflow: hidden; min-height: 0; }
-.aw-pane-term .terminal-instance, .pane-terminal .terminal-instance { flex: 1; min-width: 0; min-height: 0; }
+/* The xterm canvas is a composited element; clip it here so it never pokes
+   past the pane's square corners. */
+.aw-pane-term .terminal-instance, .pane-terminal .terminal-instance { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .aw-pane-term .terminal-instance .xterm, .pane-terminal .terminal-instance .xterm { height: 100%; width: 100%; padding: 8px; }
 
-.aw-pane-status, .pane-statusbar { display: flex; align-items: center; gap: 6px; height: 22px; min-height: 22px; padding: 0 10px; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.18); border-radius: 0 0 11px 11px; flex-shrink: 0; }
+.aw-pane-status, .pane-statusbar { display: flex; align-items: center; gap: 6px; height: 22px; min-height: 22px; padding: 0 10px; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.18); flex-shrink: 0; }
 .aw-pane-status-dot, .pane-status-badge { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
 .aw-pane-status-text, .pane-status-text { font-size: 9px; font-weight: 600; color: var(--label-quaternary); font-family: var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .aw-pane-status-spacer, .pane-status-spacer { flex: 1; }
@@ -1901,7 +1907,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .aw-ctx-item.danger:hover, .explorer-context-item.danger:hover { background: rgba(248,113,113,0.12); }
 .aw-ctx-sep, .term-context-separator, .explorer-context-separator { height: 1px; background: rgba(255,255,255,0.06); margin: 4px 6px; }
 
-.scrollback-indicator { position: absolute; bottom: 28px; right: 10px; z-index: 10; background: var(--glass-bg-heavy); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.09); border-radius: 6px; padding: 2px 8px; font-size: 9px; font-weight: 600; font-family: var(--font-mono); color: var(--label-tertiary); pointer-events: none; opacity: 0.85; }
+.scrollback-indicator { position: absolute; bottom: 28px; right: 10px; z-index: 10; background: var(--glass-bg-heavy); border: 1px solid rgba(255,255,255,0.09); border-radius: 6px; padding: 2px 8px; font-size: 9px; font-weight: 600; font-family: var(--font-mono); color: var(--label-tertiary); pointer-events: none; opacity: 0.92; }
 
 .terminal-search-bar { position: absolute; top: 48px; right: 10px; z-index: 50; display: flex; align-items: center; gap: 4px; background: var(--glass-bg-heavy); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; padding: 4px 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.4); animation: aw-fade-in 0.2s var(--ease-out-soft); }
 .terminal-search-input { width: 160px; padding: 4px 8px; background: var(--bg-inset); border: 1px solid rgba(255,255,255,0.08); border-radius: 5px; color: var(--label); font-family: inherit; font-size: 11px; outline: none; }
@@ -2127,7 +2133,7 @@ button:focus:not(:focus-visible) { outline: none; }
    scrollbar gutter and the screen never fills the pane — a permanent dead
    stripe down the right edge. Without it the terminal text spans the full
    width. */
-.xterm-viewport { overflow-y: auto !important; }
+.xterm-viewport { overflow-y: auto !important; overscroll-behavior: contain; }
 .xterm-viewport::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
 
 /* ─── Custom range sliders (settings) — glowing thumb + live fill track ───

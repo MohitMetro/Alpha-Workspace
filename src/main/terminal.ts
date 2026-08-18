@@ -54,12 +54,16 @@ function shellIsLaunchable(candidate: string): boolean {
       }
     }
   }
-  // POSIX: accept if it is an existing file or resolvable on PATH.
+  // POSIX: accept if it is an existing file or a plain command name resolvable
+  // on PATH. We guard against interpolating untrusted input into a shell
+  // command — only bare names (no path separators or shell metacharacters) are
+  // passed to `command -v`, so a malicious profile can never inject a command.
   try {
     if (require('fs').existsSync(candidate)) return true
   } catch {
     // ignore
   }
+  if (/[/"'\\$`;&|<>()*?\s]/.test(candidate)) return false
   try {
     execSync(`command -v "${candidate}"`, { stdio: 'ignore', timeout: 3000 })
     return true
