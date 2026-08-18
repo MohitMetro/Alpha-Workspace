@@ -24,7 +24,9 @@ const api = {
   },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
-    update: (updates: Record<string, unknown>) => ipcRenderer.invoke('settings:update', updates)
+    update: (updates: Record<string, unknown>) => ipcRenderer.invoke('settings:update', updates),
+    // Synchronous — for beforeunload flush; blocks until main writes the file.
+    flush: (updates: Record<string, unknown>) => ipcRenderer.sendSync('settings:flush', updates)
   },
   terminal: {
     create: (workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) =>

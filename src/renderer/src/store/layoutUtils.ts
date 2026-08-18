@@ -50,9 +50,21 @@ export function replaceSplitNode(root: LayoutNode, targetId: string, fn: (n: Spl
   return root
 }
 
-export function findLastPane(node: LayoutNode): string {
-  if (node.type === 'pane') return node.id
-  return findLastPane(node.children[1])
+// Pane with the largest effective area (product of split weights along its
+// path). New terminals split this pane so they get the biggest possible share.
+export function findLargestPane(node: LayoutNode): string {
+  let best = { id: '', area: -1 }
+  const walk = (n: LayoutNode, area: number) => {
+    if (n.type === 'pane') {
+      if (area > best.area) best = { id: n.id, area }
+      return
+    }
+    const [w0] = n.weights
+    walk(n.children[0], area * w0)
+    walk(n.children[1], area * (1 - w0))
+  }
+  walk(node, 1)
+  return best.id
 }
 
 export function removeNode(root: LayoutNode, targetId: string): LayoutNode | null {
@@ -71,7 +83,7 @@ export function splitAtPane(
   targetPaneId: string,
   draggedTid: string,
   zone: DropZone
-): { root: LayoutNode; oldPaneId: string | null } {
+): LayoutNode {
   const draggedNewPane = makePane(draggedTid)
 
   let newRoot = replaceNode(root, targetPaneId, (pane) => {
@@ -91,7 +103,7 @@ export function splitAtPane(
     if (afterRemove) newRoot = afterRemove
   }
 
-  return { root: newRoot, oldPaneId }
+  return newRoot
 }
 
 
