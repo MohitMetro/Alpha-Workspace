@@ -41,7 +41,12 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null)
   const [hasSelection, setHasSelection] = useState(false)
-  const [scrollInfo, setScrollInfo] = useState<{ cursor: number; total: number } | null>(null)
+  // Scrolling updates the indicator by writing the DOM directly (via ref)
+  // rather than through React state: routing every scroll frame through a
+  // setState + re-render was the main source of terminal scroll jank, and the
+  // indicator's backdrop blur made each of those repaints expensive.
+  const scrollInfoRef = useRef<HTMLDivElement>(null)
+  const lastScrollKeyRef = useRef<string>('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchMatches, setSearchMatches] = useState<{ current: number; total: number } | null>(null)
@@ -102,9 +107,10 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
 
     const container = containerRef.current
     let cached = terminalCache.get(terminalId)
+    let term: Terminal
 
     if (!cached) {
-        const term = new Terminal({
+        term = new Terminal({
         cursorBlink: true,
         cursorStyle: settings.cursorStyle || 'bar',
         cursorWidth: 2,
@@ -112,6 +118,10 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
         fontSize: settings.fontSize || 13,
         lineHeight: 1.4,
         fontWeight: '400',
+        // Higher than the default (1) so a single wheel notch scrolls several
+        // lines at once instead of one — wheel/trackpad scrolling feels
+        // responsive rather than stepping line-by-line.
+        scrollSensitivity: 3,
         fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, monospace",
         theme: themedTerminalColors(settings.theme),
         allowTransparency: true
@@ -131,39 +141,6 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
       // overflow-y:auto viewport, so reserving 0 is correct and makes the
       // text padding symmetric (8px all around).
       ;(term as unknown as { _core: { viewport: { scrollBarWidth: number } } })._core.viewport.scrollBarWidth = 0
-
-      term.onData((data) => {
-        window.electronAPI.terminal.write(terminalId, data)
-
-        if (data === '\r' || data === '\n') {
-          const buffer = term.buffer.active
-          const line = buffer.getLine(buffer.cursorY)
-          if (line) {
-            const text = line.translateToString(true) || ''
-            const cdMatch = text.match(/^\s*cd\s+([^\s;]+)/)
-            if (cdMatch) {
-              const path = cdMatch[1].replace(/^['"]|['"]$/g, '')
-              useWorkspaceStore.getState().setTerminalCwd(terminalId, path)
-            }
-          }
-        }
-      })
-
-      let scrollRaf = 0
-      term.onScroll(() => {
-        if (scrollRaf) return
-        scrollRaf = requestAnimationFrame(() => {
-          scrollRaf = 0
-          const buffer = term.buffer.active
-          const cursor = buffer.baseY + buffer.cursorY
-          const total = buffer.length
-          setScrollInfo(cursor < total - 1 ? { cursor, total } : null)
-        })
-      })
-
-      term.onResize(({ cols, rows }) => {
-        window.electronAPI.terminal.resize(terminalId, cols, rows)
-      })
 
       cached = { term, fitAddon, searchAddon }
       terminalCache.set(terminalId, cached)
@@ -187,13 +164,64 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
         }
       }).catch(() => {})
     } else {
-      const { term } = cached
+      term = cached.term
       if (term.element) {
         container.appendChild(term.element)
       }
     }
 
-    const { term } = cached
+    // These listeners live on the cached xterm instance, which outlives a
+    // single pane mount. Register them on every mount and dispose on unmount:
+    // otherwise a remount would either stack duplicate handlers (duplicate
+    // onData re-sends keystrokes; duplicate onScroll multiplies scroll work
+    // and janks) or, after the first unmount, leave the terminal with no
+    // listeners at all.
+    const dataDisposable = term.onData((data) => {
+      window.electronAPI.terminal.write(terminalId, data)
+
+      if (data === '\r' || data === '\n') {
+        const buffer = term.buffer.active
+        const line = buffer.getLine(buffer.cursorY)
+        if (line) {
+          const text = line.translateToString(true) || ''
+          const cdMatch = text.match(/^\s*cd\s+([^\s;]+)/)
+          if (cdMatch) {
+            const path = cdMatch[1].replace(/^['"]|['"]$/g, '')
+            useWorkspaceStore.getState().setTerminalCwd(terminalId, path)
+          }
+        }
+      }
+    })
+
+    let scrollRaf = 0
+    const scrollDisposable = term.onScroll(() => {
+      if (scrollRaf) return
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0
+        const buffer = term.buffer.active
+        const cursor = buffer.baseY + buffer.cursorY
+        const total = buffer.length
+        const el = scrollInfoRef.current
+        if (!el) return
+        if (cursor < total - 1) {
+          const key = `${cursor}/${total}`
+          if (key !== lastScrollKeyRef.current) {
+            lastScrollKeyRef.current = key
+            el.textContent = `↑ ${cursor} / ${total}`
+            el.title = `${cursor} / ${total} lines`
+          }
+          el.style.display = 'block'
+        } else if (lastScrollKeyRef.current !== '') {
+          lastScrollKeyRef.current = ''
+          el.style.display = 'none'
+        }
+      })
+    })
+
+    const resizeDisposable = term.onResize(({ cols, rows }) => {
+      window.electronAPI.terminal.resize(terminalId, cols, rows)
+    })
+
     termRef.current = cached
 
     const doFit = () => {
@@ -244,6 +272,9 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
       if (resizeRaf) cancelAnimationFrame(resizeRaf)
       cleanupData()
+      dataDisposable.dispose()
+      scrollDisposable.dispose()
+      resizeDisposable.dispose()
       resizeObserver.disconnect()
       try {
         if (term.element && term.element.parentElement) {
@@ -454,11 +485,7 @@ export default function TerminalPane({ terminalId, visible, resizeKey }: Termina
   return (
     <>
       <div ref={containerRef} className="terminal-instance" onClick={() => focusTerminal(terminalId)} onContextMenu={handleContextMenu} onDragOver={handleDragOver} onDrop={handleDrop} />
-      {scrollInfo && (
-        <div className="scrollback-indicator" title={`${scrollInfo.cursor} / ${scrollInfo.total} lines`}>
-          ↑ {scrollInfo.cursor} / {scrollInfo.total}
-        </div>
-      )}
+      <div ref={scrollInfoRef} className="scrollback-indicator" style={{ display: 'none' }} />
       {searchOpen && (
         <div className="terminal-search-bar">
           <input

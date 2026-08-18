@@ -229,8 +229,11 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     }
   }, [width])
 
+  const rootAncestry = useMemo(() => getAncestry(directory), [directory])
   const currentPath = pathStack[pathStack.length - 1]
-  const canGoBack = !pathUtils.isRoot(currentPath)
+  // The explorer is scoped to the workspace: never navigate above the
+  // workspace root (which also keeps every readdir inside the FS sandbox).
+  const canGoBack = pathStack.length > rootAncestry.length
 
   useEffect(() => {
     setPathStack(getAncestry(directory))
@@ -266,21 +269,31 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
       setSearchQuery('')
       setPathStack((s) => [...s, file.path])
     } else {
-      window.electronAPI.fs.openPath(file.path)
+      // openPath rejects when the file is outside the workspace roots (the
+      // explorer can navigate above the root) — surface that instead of
+      // leaving an unhandled rejection.
+      window.electronAPI.fs.openPath(file.path).catch((err) => {
+        console.error('[FileExplorer] open failed:', err)
+        const msg = err instanceof Error ? err.message : String(err)
+        setError(/Access denied|outside workspace/.test(msg)
+          ? 'Cannot open — file is outside workspace roots'
+          : 'Failed to open file')
+      })
     }
   }, [])
 
   const handleBack = useCallback(() => {
     setPendingDelete(null)
     setSearchQuery('')
-    setPathStack((s) => (s.length > 1 ? s.slice(0, -1) : s))
-  }, [])
+    setPathStack((s) => (s.length > rootAncestry.length ? s.slice(0, -1) : s))
+  }, [rootAncestry.length])
 
   const handleCrumb = useCallback((index: number) => {
     setPendingDelete(null)
     setSearchQuery('')
-    setPathStack((s) => s.slice(0, index + 1))
-  }, [])
+    const base = rootAncestry.length - 1
+    setPathStack((s) => s.slice(0, base + index + 1))
+  }, [rootAncestry.length])
 
   const handleContextMenu = useCallback((e: React.MouseEvent, file: FileItem) => {
     e.preventDefault()
@@ -338,7 +351,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
     [files, searchQuery]
   )
 
-  const allCrumbs = pathStack.map((p, i) => {
+  const allCrumbs = pathStack.slice(rootAncestry.length - 1).map((p, i) => {
     const label = pathUtils.isRoot(p) ? p : basename(p)
     return { path: p, label, index: i }
   })
@@ -353,6 +366,10 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      // Don't hijack keys while the user is working in a terminal pane or the
+      // tab bar — only act when focus is on the page body or the explorer.
+      const t = e.target as HTMLElement
+      if (t.closest('.terminal-instance, .aw-pane-term, .aw-tabbar, .aw-pane-actions')) return
       if (contextMenu) { setContextMenu(null); return }
       if (pendingDelete) { setPendingDelete(null); return }
       if (creating) return
@@ -528,7 +545,7 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
                 />
               </div>
             )}
-            {!pathUtils.isRoot(currentPath) && !creating && (
+            {pathStack.length > rootAncestry.length && !creating && (
               <div
                 className="aw-file-row up-dir"
                 onClick={handleBack}
@@ -560,8 +577,26 @@ export default function FileExplorer({ workspaceName, directory, onClose }: File
       </div>
 
       {contextMenu && (
-        <div className="aw-ctx-menu" style={{ left: contextMenu.x, top: contextMenu.y }}>
-          <button className="aw-ctx-item" onClick={() => { window.electronAPI.fs.openPath(contextMenu.file.path); setContextMenu(null) }}>
+        <div
+          className="aw-ctx-menu"
+          style={{
+            left: Math.min(contextMenu.x, window.innerWidth - 132),
+            top: Math.min(contextMenu.y, window.innerHeight - 84)
+          }}
+        >
+          <button
+            className="aw-ctx-item"
+            onClick={() => {
+              window.electronAPI.fs.openPath(contextMenu.file.path).catch((err) => {
+                console.error('[FileExplorer] open failed:', err)
+                const msg = err instanceof Error ? err.message : String(err)
+                setError(/Access denied|outside workspace/.test(msg)
+                  ? 'Cannot open — file is outside workspace roots'
+                  : 'Failed to open file')
+              })
+              setContextMenu(null)
+            }}
+          >
             Open
           </button>
           <div className="aw-ctx-sep" />

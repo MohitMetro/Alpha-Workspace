@@ -135,9 +135,12 @@ function writeWorkspaces(workspaces: Workspace[]): void {
   writeFileSync(workspacesFile, JSON.stringify(workspaces, null, 2), 'utf-8')
 }
 
+// Must match the renderer's DEFAULT_THEME (src/renderer/src/constants.ts). If
+// these disagree, a fresh install flashes one theme then snaps to the other
+// once settings load from disk.
 function ensureSettingsFile(): void {
   if (!existsSync(settingsFile)) {
-    writeFileSync(settingsFile, JSON.stringify({ theme: 'neon-noir', fontSize: 13 }, null, 2), 'utf-8')
+    writeFileSync(settingsFile, JSON.stringify({ theme: 'chrono-obsidian', fontSize: 13 }, null, 2), 'utf-8')
   }
 }
 
@@ -147,11 +150,11 @@ function readSettings(): Record<string, unknown> {
     const raw = readFileSync(settingsFile, 'utf-8')
     const parsed = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return { theme: 'neon-noir', fontSize: 13 }
+      return { theme: 'chrono-obsidian', fontSize: 13 }
     }
     return parsed
   } catch {
-    return { theme: 'neon-noir', fontSize: 13 }
+    return { theme: 'chrono-obsidian', fontSize: 13 }
   }
 }
 
@@ -281,6 +284,22 @@ function createWindow(): void {
   mainWindow.on('maximize', saveWindowState)
   mainWindow.on('unmaximize', saveWindowState)
 
+  // The debounced save can lose the final position if the window is closed
+  // within its 500ms window — flush synchronously on close so the last
+  // geometry always persists.
+  mainWindow.on('close', () => {
+    if (stateSaveTimer) clearTimeout(stateSaveTimer)
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    const bounds = mainWindow.getBounds()
+    writeWindowState({
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      isMaximized: mainWindow.isMaximized()
+    })
+  })
+
   if (effectiveUrl) {
     mainWindow.loadURL(effectiveUrl)
   } else {
@@ -309,7 +328,7 @@ function registerIpcHandlers(): void {
   })
 
   ipcMain.handle('app:getHomeDir', () => {
-    return require('os').homedir()
+    return homedir()
   })
 
   ipcMain.handle('app:setIcon', (_e, pngDataUrl: string) => {
@@ -351,6 +370,19 @@ function registerIpcHandlers(): void {
     return settings
   }))
 
+  // Synchronous flush used by the renderer's beforeunload handler so the last
+  // slider/toggle change is written to disk even if the app quits inside the
+  // debounce window (an invoke's reply would be dropped with the renderer).
+  ipcMain.on('settings:flush', (_e, updates: Record<string, unknown>) => {
+    try {
+      if (updates && typeof updates === 'object' && !Array.isArray(updates)) {
+        writeSettings({ ...readSettings(), ...updates })
+      }
+    } catch (err) {
+      console.error('[IPC] settings:flush failed', err)
+    }
+  })
+
   ipcMain.handle('workspace:create', (_e, name: string, directory?: string) => {
     const trimmed = (name || '').trim().slice(0, 100)
     if (!trimmed) throw new Error('Workspace name is required')
@@ -377,6 +409,10 @@ function registerIpcHandlers(): void {
     }
     const resolved = safeResolve(dirPath)
     if (!resolved) return []
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: directory is outside workspace roots')
+    }
     try {
       await fs.access(resolved)
     } catch {
@@ -417,6 +453,7 @@ function registerIpcHandlers(): void {
       if (err instanceof Error && /too large|outside workspace|Invalid path/.test(err.message)) {
         throw err
       }
+      console.error('[IPC] fs:readfile failed:', err)
       return ''
     }
   })
@@ -453,6 +490,10 @@ function registerIpcHandlers(): void {
     if (hasNullByte(filePath)) throw new Error('Invalid path')
     const resolved = safeResolve(filePath)
     if (!resolved) throw new Error('Invalid path')
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: path is outside workspace roots')
+    }
     await fs.writeFile(resolved, content, 'utf-8')
     return true
   }))
@@ -462,6 +503,10 @@ function registerIpcHandlers(): void {
     if (hasNullByte(dirPath)) throw new Error('Invalid path')
     const resolved = safeResolve(dirPath)
     if (!resolved) throw new Error('Invalid path')
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: path is outside workspace roots')
+    }
     await fs.mkdir(resolved, { recursive: true })
     return true
   }))
@@ -471,6 +516,10 @@ function registerIpcHandlers(): void {
     if (hasNullByte(targetPath)) throw new Error('Invalid path')
     const resolved = safeResolve(targetPath)
     if (!resolved) throw new Error('Path does not exist')
+    const roots = getWorkspaceRoots()
+    if (!isWithinWorkspaceRoots(resolved, roots)) {
+      throw new Error('Access denied: path is outside workspace roots')
+    }
     await fs.rm(resolved, { recursive: true, force: true })
     return true
   }))

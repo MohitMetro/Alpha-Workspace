@@ -54,12 +54,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string) => void }) {
   const [exiting, setExiting] = useState(false)
   const exitTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  // The re-entry guard lives in a ref, NOT in the `exiting` state: if the
+  // callback depended on `exiting`, flipping it would give the callback a new
+  // identity, the auto-dismiss effect would re-run, and its cleanup would
+  // cancel the 380ms removal timer it had JUST started — leaving the toast in
+  // the DOM (invisible but click-blocking) forever.
+  const exitingRef = useRef(false)
 
   const triggerExit = useCallback(() => {
-    if (exiting) return
+    if (exitingRef.current) return
+    exitingRef.current = true
     setExiting(true)
     exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 380)
-  }, [toast.id, onDismiss, exiting])
+  }, [toast.id, onDismiss])
 
   useEffect(() => {
     const timer = setTimeout(() => triggerExit(), 3000)

@@ -3,6 +3,17 @@ import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { Workspace } from '../types'
 import Logo from './Logo'
+import { pathUtils } from '../utils/path'
+
+// Last two path segments, separator-agnostic (the old split('/') rendered
+// whole Windows paths because they use backslashes).
+function formatWsPath(dir: string): string {
+  const anc = pathUtils.getAncestry(dir)
+  if (anc.length === 0) return dir
+  const leaf = pathUtils.basename(anc[anc.length - 1])
+  const parent = anc.length >= 2 ? pathUtils.basename(anc[anc.length - 2]) : ''
+  return parent ? `${parent} / ${leaf}` : leaf
+}
 
 interface SidebarProps {
   open: boolean
@@ -252,6 +263,17 @@ export default function WorkspaceSidebar({
     }
   }, [])
 
+  // Dismiss the group-name modal on outside click (Enter/Escape already close).
+  useEffect(() => {
+    if (!groupInputWsId) return
+    const handler = (e: MouseEvent) => {
+      const t = e.target as HTMLElement
+      if (!t.closest('.aw-ctx-menu')) setGroupInputWsId(null)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [groupInputWsId])
+
   const handleEditKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') finishEdit()
     else if (e.key === 'Escape') setEditingId(null)
@@ -398,7 +420,7 @@ export default function WorkspaceSidebar({
                       <div className="aw-ws-name">{ws.name}</div>
                       {ws.directory && (
                         <div className="aw-ws-path">
-                          {ws.directory.split('/').slice(-2).join('/')}
+                          {formatWsPath(ws.directory)}
                         </div>
                       )}
                     </>
@@ -451,7 +473,10 @@ export default function WorkspaceSidebar({
       {ctxMenu && (
         <div
           className="aw-ctx-menu"
-          style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          style={{
+            left: Math.min(ctxMenu.x, window.innerWidth - 168),
+            top: Math.min(ctxMenu.y, window.innerHeight - 96)
+          }}
           onMouseLeave={() => setCtxMenu(null)}
         >
           <button

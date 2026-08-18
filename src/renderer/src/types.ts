@@ -81,6 +81,8 @@ export interface ElectronAPI {
   settings: {
     get: () => Promise<Settings>
     update: (updates: Partial<Settings>) => Promise<Settings>
+    /** Synchronous write-to-disk, used by the renderer's beforeunload flush. */
+    flush: (updates: Partial<Settings>) => void
   }
   terminal: {
     create: (workspaceId: string, terminalId: string, profileCommand?: string, profileArgs?: string[]) => Promise<boolean>
