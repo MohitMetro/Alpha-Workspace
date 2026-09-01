@@ -1,0 +1,157 @@
+/* ————————————————————————————————
+   Token-based Theme Architecture — Premium Desktop
+   ———————————————————————————————— */
+:root {
+  /* core — refined graphite, not pure black */
+  --bg: #0B0D10;
+  --bg-elevated: #111318;
+  --surface: #16181E;
+  --surface-hover: #1C1F27;
+  --surface-active: #242833;
+  --surface-elevated: #1E212A;
+  --surface-control: #1E212A;
+  --surface-control-hover: #252836;
+  --border: #21232E;
+  --border-subtle: #1A1C23;
+  --border-strong: #2A2E3B;
+  --border-default: #23252F;
+  --text-primary: #E6E8EE;
+  --text-secondary: #9AA0B2;
+  --text-muted: #747A8A;
+  --text-inverse: #0B0C0F;
+  --accent: #7C5CFC;
+  --accent-hover: #6A4AE0;
+  --accent-muted: rgba(124,92,252,0.14);
+  --accent-subtle: rgba(124,92,252,0.12);
+  --accent-border: rgba(124,92,252,0.32);
+  --success: #4CAF7A;
+  --warning: #D9A25B;
+  --danger: #E06262;
+  --sidebar-bg: #0D0E13;
+  --topbar-bg: #0F1116;
+  --terminal-bg: #0C0E14;
+  --terminal-fg: #C9D1D9;
+  --selection: rgba(124,92,252,0.28);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.45);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.45), 0 1px 3px rgba(0,0,0,0.35);
+  --shadow-lg: 0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+  /* Apple-like system stack */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, Geist, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SFMono-Regular", "SF Mono", "Geist Mono", "Cascadia Code", "JetBrains Mono", ui-monospace, monospace;
+  --font-display: var(--font-sans);
+  --density-mult: 1;
+  --terminal-font-size: 13px;
+  --terminal-line-height: 1.55;
+  --terminal-padding: 14px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+}
+
+/* Theme variants — graphite/charcoal, subtle hierarchy L0-L3 */
+[data-theme="midnight"] {
+  --bg: #0B0D10; --bg-elevated: #0F1115; --surface: #151920; --surface-hover: #1B1F2B; --surface-active:#222838; --surface-elevated:#1A1E2A; --surface-control:#1E2230; --surface-control-hover:#242836;
+  --border:#21232E; --border-subtle:#181A23; --border-strong:#2A2E3E; --border-default:#1E202B;
+  --sidebar-bg:#0A0C0F; --topbar-bg:#0E1014; --terminal-bg:#0D0F14; --terminal-fg:#CBD3DE;
+}
+[data-theme="carbon"] {
+  --bg: #0F1114; --bg-elevated: #14171A; --surface: #1A1E24; --surface-hover:#212733; --surface-active:#2A3040; --surface-elevated:#1F2430; --surface-control:#242A38;
+  --border:#242A36; --border-subtle:#1A1E28; --border-strong:#2E3546; --sidebar-bg:#0C0E11; --topbar-bg:#12151A; --terminal-bg:#0E1116;
+}
+[data-theme="graphite"] {
+  --bg: #111113; --bg-elevated: #171719; --surface: #1E1E20; --surface-hover:#27272A; --surface-active:#303033; --surface-elevated:#242426; --surface-control:#2A2A2E;
+  --border:#2A2A2E; --border-subtle:#1E1E20; --border-strong:#333338; --sidebar-bg:#0E0E0F; --topbar-bg:#151517; --terminal-bg:#191A1D; --terminal-fg:#E2E2E6;
+}
+[data-theme="dracula"] {
+  --bg: #0E0E1E; --bg-elevated: #15152E; --surface: #1C1C38; --surface-hover:#222244; --surface-active:#2C2C52; --surface-elevated:#202038; --surface-control:#24244A;
+  --border:#2A2A52; --border-subtle:#1E1E3A; --border-strong:#33336A; --accent:#BD93F9; --accent-hover:#A77EDE; --accent-subtle:rgba(189,147,249,0.14); --accent-border:rgba(189,147,249,0.32); --sidebar-bg:#0F0F24; --topbar-bg:#14142E; --terminal-bg:#0F0F1E;
+}
+[data-theme="tokyo"] {
+  --bg: #090D1A; --bg-elevated: #0F152A; --surface: #151C34; --surface-hover:#1B2442; --surface-active:#243050; --surface-elevated:#1A2340; --surface-control:#1E2A4A;
+  --border:#212E4E; --border-subtle:#181F36; --border-strong:#2C3A5E; --accent:#7AA2F7; --accent-hover:#5E87E5; --accent-subtle:rgba(122,162,247,0.14); --accent-border:rgba(122,162,247,0.32); --sidebar-bg:#0B0F1E; --topbar-bg:#0F1528; --terminal-bg:#0A0E1E;
+}
+[data-theme="nord"] {
+  --bg: #0D1218; --bg-elevated: #111A22; --surface: #1B242E; --surface-hover:#212D3A; --surface-active:#2C3A4A; --surface-elevated:#1F2D3A; --surface-control:#243446;
+  --border:#26364A; --border-subtle:#1C2836; --border-strong:#2E4156; --accent:#88C0D0; --accent-hover:#6FB0C4; --accent-subtle:rgba(136,192,208,0.14); --accent-border:rgba(136,192,208,0.32); --sidebar-bg:#0A1016; --topbar-bg:#111C26; --terminal-bg:#0F171E;
+}
+[data-theme="githubDark"] {
+  --bg: #0A0E14; --bg-elevated: #11161F; --surface: #1A202A; --surface-hover:#1F2732; --surface-active:#2A333E; --surface-elevated:#1E262E; --surface-control:#212A36;
+  --border:#242E3A; --border-subtle:#1B222E; --border-strong:#2D3746; --accent:#8957E5; --accent-hover:#7A4BD1; --accent-subtle:rgba(137,87,229,0.14); --accent-border:rgba(137,87,229,0.32); --sidebar-bg:#080B10; --topbar-bg:#0D1117; --terminal-bg:#010409; --terminal-fg:#E6EDF3;
+}
+[data-theme="light"] {
+  --bg: #F7F8F9; --bg-elevated: #FFFFFF; --surface: #FFFFFF; --surface-hover:#F0F2F4; --surface-active:#E6E8EB; --surface-elevated:#FFFFFF; --surface-control:#FFFFFF;
+  --border:#E4E6E9; --border-subtle:#EDEEF0; --border-strong:#D0D3D8; --border-default:#E0E3E6;
+  --text-primary:#0B0E14; --text-secondary:#5A5E6B; --text-muted:#808592; --sidebar-bg:#EFF1F3; --topbar-bg:#FFFFFF; --terminal-bg:#F6F8FA; --terminal-fg:#1F2328;
+}
+
+/* Density */
+[data-density="compact"] { --density-mult: 0.85; }
+[data-density="comfortable"] { --density-mult: 1; }
+[data-density="spacious"] { --density-mult: 1.15; }
+
+/* ————————————————— reset ————————————————— */
+* { margin:0; padding:0; box-sizing:border-box; }
+*::before, *::after { box-sizing:border-box; }
+html, body, #root { height:100%; width:100%; overflow:hidden; }
+html { scrollbar-gutter: stable; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02","cv03","cv04","cv11";
+  user-select: none;
+  overscroll-behavior: none;
+}
+button, input, select, textarea { font-family: inherit; }
+
+/* Premium desktop scrollbars — thin, low contrast */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--border-strong) 70%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text-muted) 45%, transparent); background-clip: content-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--border-strong) 60%, transparent) transparent; }
+
+/* smooth native scrolling for app panels (not xterm) */
+.scroll-smooth { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { .scroll-smooth { scroll-behavior: auto; } }
+
+/* focus — subtle accent ring */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; outline-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+button:focus-visible, a:focus-visible { border-radius: var(--radius-sm); }
+
+/* utilities */
+.no-scrollbar::-webkit-scrollbar { display:none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* xterm overrides — refined */
+.xterm { height: 100%; padding: var(--terminal-padding); }
+.xterm-viewport { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--border-strong) 50%, transparent) transparent; }
+.xterm-viewport::-webkit-scrollbar { width: 8px; }
+.xterm-viewport::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--border-strong) 55%, transparent); border: 2px solid transparent; background-clip: content-box; border-radius: 999px; }
+.xterm-screen { font-variant-ligatures: normal; font-feature-settings: "liga" 1, "calt" 1; }
+
+/* animations — Apple-like 120-180ms */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* typography scale */
+h1,h2,h3 { letter-spacing: -0.02em; font-weight: 600; }
+small, .text-muted { color: var(--text-muted); }
+.mono { font-family: var(--font-mono); }
